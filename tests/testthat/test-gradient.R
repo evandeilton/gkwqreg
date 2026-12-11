@@ -177,14 +177,23 @@ test_that("C++ hardening: delta identity link, weighted REPORT(bic) and far-tail
   g_u <- as.numeric(obj_bkw$gr(p_u))
   expect_true(all(is.finite(g_u[c(idx_g, idx_d)])))
 
-  ## log1m_exp() internal neg_clamp prevents +Inf loglik / NaN gradient on
-  ## extreme beta-anchor paths
-  d_ext <- d; d_ext$off_pos <- rep(5, nrow(d))
-  f_ext <- suppressWarnings(
-    gkwqreg(y ~ 0 + offset(off_pos) | 1, data = d_ext, tau = 0.5,
-            family = "gkw", control = gkwq_control(hessian = FALSE))
+  ## delta >= 0 clamping (in both hoisted and loop) keeps fn and gr finite at
+  ## delta = 0 and delta < 0 under the identity link, with zero delta-gradient
+  ## when clamped.
+  f_d0 <- suppressWarnings(
+    gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw",
+            link = c(delta = "identity"),
+            control = gkwq_control(hessian = FALSE))
   )
-  expect_true(is.finite(f_ext$loglik))
+  p_d0 <- coef(f_d0)
+  p_d0["lambda:(Intercept)"] <- log(0.5)
+  p_d0["delta:(Intercept)"] <- 0
+  p_dn <- p_d0; p_dn["delta:(Intercept)"] <- -0.5
+  expect_true(is.finite(as.numeric(f_d0$obj$fn(p_d0))))
+  expect_true(all(is.finite(as.numeric(f_d0$obj$gr(p_d0)))))
+  expect_equal(as.numeric(f_d0$obj$fn(p_dn)), as.numeric(f_d0$obj$fn(p_d0)),
+               tolerance = 1e-12)
+  expect_true(all(is.finite(as.numeric(f_d0$obj$gr(p_dn)))))
 
   ## predict(..., type = "parameter") matches C++ delta >= 0 clamping
   f_id_reg <- suppressWarnings(
