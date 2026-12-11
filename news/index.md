@@ -72,3 +72,52 @@ Generalized Kumaraswamy families.
   `obj$he()` and never the naive `J'HJ` sandwich of the unreparametrized
   Hessian.
 - Weights and offsets are applied inside the likelihood.
+
+### Hardening and fixes
+
+- `inst/include/gkwq_atomic.hpp`: factored `exp(L)` out of the
+  incomplete-beta series derivatives so `L - log_dbeta` cancels
+  algebraically (`x*(1-x)/peff`), avoiding `0 * Inf` NaNs in far tails
+  and cancellation at large shapes, and guarded `qbeta_safe` against
+  underflow to `0` or `1`.
+- `src/gkwqreg.cpp`: aligned `hoisted` clamping with the observation
+  loop, clamped `delta >= 0` for non-log links (mirrored in
+  [`predict()`](https://rdrr.io/r/stats/predict.html)), guarded 0-column
+  quantile design matrices and `delta * log(1 - v^lambda)` underflow,
+  and aligned `REPORT(bic)` with `log(sum(w))`.
+- [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md):
+  safely handles no-intercept, factor-only, rank-deficient and single
+  0-column formula parts; rejects 0-total-parameter models (`y ~ 0 | 0`)
+  before reaching TMB; aligns the `offset` argument with `subset` and
+  `na.action` inside
+  [`model.frame()`](https://rdrr.io/r/stats/model.frame.html); validates
+  `start_method = "user"` lengths; maps `reltol` to `factr` for
+  `method = "L-BFGS-B"`; checks gradient finiteness at candidate starts
+  and reported optima; removes spurious `NaNs produced` warnings on
+  non-PD information matrices; and fixes double evaluation of
+  `subset`/`weights`/`offset` in multi-`tau` fits.
+- [`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md):
+  resamples per-part design matrices, offsets, weights and response
+  directly via `.gkwq_fit_one()` (with `hessian = FALSE`), supporting
+  inline transformations ([`log()`](https://rdrr.io/r/base/Log.html),
+  [`I()`](https://rdrr.io/r/base/AsIs.html),
+  [`poly()`](https://rdrr.io/r/stats/poly.html)) without leaking caller
+  scope and checking column rank on positive-weight rows.
+- [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md),
+  [`coef.gkwqregs()`](https://evandeilton.github.io/gkwqreg/reference/gkwqregs-methods.md),
+  [`fitted.gkwqregs()`](https://evandeilton.github.io/gkwqreg/reference/gkwqregs-methods.md),
+  [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  and
+  [`plot.gkwq_process()`](https://evandeilton.github.io/gkwqreg/reference/plot.gkwq_process.md):
+  exact weighted null quantile for `pseudo_r1` and weighted diagnostic
+  panels 4–5; cached
+  [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md)
+  when `y = FALSE`; safe matrix/list returns for single-coefficient and
+  multi-part `gkwqregs` extractors;
+  [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  allows link/offset and cross-anchor comparisons while rejecting
+  mismatched weights or observations; and
+  [`plot.gkwq_process()`](https://evandeilton.github.io/gkwqreg/reference/plot.gkwq_process.md)
+  handles `hessian = FALSE` and named `reference` vectors cleanly.

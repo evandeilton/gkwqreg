@@ -99,14 +99,20 @@ percentile interval.
 
 ## Details
 
-Each replicate re-evaluates the original call on the resampled data.
-Only `subset` is stripped from that call, having already been applied in
-building the model frame. Everything else that is indexed by observation
-is carried across and reindexed with the resampled rows: prior
-`weights`, an `offset` argument, and
+Each replicate refits the model directly on the resampled per-part
+design matrices, offsets, prior weights and response (without
+re-evaluating the original formula or computing unused Hessians).
+Everything indexed by observation is carried across and reindexed with
+the resampled rows: prior `weights`, an `offset` argument,
 [`offset()`](https://rdrr.io/r/stats/offset.html) terms written into any
-part of the formula. A weighted or offset fit is therefore bootstrapped
-as the estimator it actually is.
+part of the formula, and inline covariate transformations such as
+[`log()`](https://rdrr.io/r/base/Log.html) or
+[`poly()`](https://rdrr.io/r/stats/poly.html). A weighted, offset or
+transformed fit is therefore bootstrapped as the estimator it actually
+is, and pairs resamples that lose full column rank on the
+positive-weight rows (for instance by dropping a rare factor level) are
+recorded as failed replicates rather than silently altering the model
+dimension.
 
 ## Why pairs is the default
 

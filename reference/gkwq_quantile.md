@@ -135,7 +135,7 @@ g <- expand.grid(t = c(.01, .1, .25, .5, .75, .9, .99), a = c(.5, 1, 2.5),
                  L = c(.6, 1, 2))
 max(abs(gkwq_quantile(g$t, g$a, g$b, g$gm, g$d, g$L) -
         gkwdist::qgkw(g$t, g$a, g$b, g$gm, g$d, g$L)))
-#> [1] 2.738261e-14
+#> [1] 5.551115e-16
 ## [1] 0
 
 ## The identity that anchoring inverts. Fix a level and a target quantile,

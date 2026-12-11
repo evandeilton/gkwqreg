@@ -121,11 +121,11 @@ cmp <- suppressWarnings(
   compare_families(fit, families = c("kw", "ekw", "kkw", "bkw", "beta")))
 cmp
 #>   family anchor df   logLik       AIC       BIC    pinball converged
-#> 1   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
-#> 2     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
-#> 3    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396188      TRUE
-#> 4    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
-#> 5    kkw   beta  8 287.9018 -559.8037 -530.2269 0.01396189      TRUE
+#> 1    kkw   beta  8 308.4985 -600.9971 -571.4203 0.01396705      TRUE
+#> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
+#> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
+#> 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE
+#> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
 ```
 
 This is worth dwelling on, because it is the situation the documentation
@@ -156,7 +156,7 @@ cv <- sapply(c("kw", "ekw", "bkw", "beta"), function(fam) {
 })
 round(cv, 6)
 #>       kw      ekw      bkw     beta 
-#> 0.014742 0.014257 0.014254 0.014583
+#> 0.014742 0.014257 0.014252 0.014583
 ```
 
 Five-fold cross-validated pinball loss is the number to act on.

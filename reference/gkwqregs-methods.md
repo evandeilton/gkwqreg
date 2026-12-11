@@ -54,11 +54,15 @@ residuals(object, ...)
 
 - [`coef()`](https://rdrr.io/r/stats/coef.html): a numeric matrix with
   one row per coefficient and one column per quantile level, the columns
-  named by level.
+  named by level, whenever each level returns a plain numeric vector
+  (the default `part = NULL` or a single `part`). When multiple parts
+  are requested (`part = c(...)`), returns a named list (by
+  `"tau=<level>"`) matching `object$fits`.
 
 - [`fitted()`](https://rdrr.io/r/stats/fitted.values.html): a numeric
-  matrix with one row per observation and one column per level, holding
-  each fit's conditional quantiles.
+  matrix with one row per observation and one column per level for
+  `"quantile"` and `"mean"`; a named list (by `"tau=<level>"`) of
+  parameter data frames for `type = "parameter"`.
 
 - [`logLik()`](https://rdrr.io/r/stats/logLik.html): never returns; it
   raises an error explaining why.

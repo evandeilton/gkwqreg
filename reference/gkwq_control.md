@@ -140,8 +140,9 @@ space is genuinely unconstrained.
 
 `maxit` and `reltol` are translated to whichever optimizer is in use
 (`iter.max` and `eval.max = 2 * maxit` with `rel.tol` for `nlminb`;
-`maxit` and `reltol` for `optim`). Raise `maxit` when the optimizer
-reports a non-zero convergence code, which
+`maxit` and `factr` mapped from `reltol` for `"L-BFGS-B"`; `maxit` and
+`reltol` for the other `optim` methods). Raise `maxit` when the
+optimizer reports a non-zero convergence code, which
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
 turns into a warning and
 [`summary()`](https://rdrr.io/r/base/summary.html) repeats. If more
@@ -399,7 +400,7 @@ g_warm <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw")
 g_cold <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw",
                   control = gkwq_control(warm_start = FALSE))
 max(abs(coef(g_warm) - coef(g_cold)))
-#> [1] 2.570388e-06
+#> [1] 2.570373e-06
 ## A negligible difference is the check that warm starting only saves time.
 
 ## -------------------------------------------------------------------------

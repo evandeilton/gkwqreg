@@ -21,7 +21,7 @@ g <- expand.grid(t = c(.05, .5, .95), a = c(.5, 2), b = c(.7, 3),
                  gm = c(.8, 2), d = c(0, 2), L = c(.6, 2))
 max(abs(gkwq_quantile(g$t, g$a, g$b, g$gm, g$d, g$L) -
         gkwdist::qgkw(g$t, g$a, g$b, g$gm, g$d, g$L)))
-#> [1] 2.879641e-15
+#> [1] 3.330669e-16
 ```
 
 Now fix \tau, set \mu = Q(\tau), and rearrange. The master identity is
@@ -223,7 +223,7 @@ only the **product** is identified:
 yv <- c(.2, .5, .8)
 max(abs(gkwdist::pgkw(yv, 1.5, 2, 3, 0, 0.7) -     # gamma*lambda = 2.1
         gkwdist::pgkw(yv, 1.5, 2, 0.7, 0, 3)))     # gamma*lambda = 2.1
-#> [1] 5.551115e-17
+#> [1] 1.110223e-16
 ```
 
 The \lambda-anchor is therefore inadmissible whenever \delta=0 with

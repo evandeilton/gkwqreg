@@ -98,7 +98,7 @@ dim(S)                          # 300 x 5: one row per observation
 #> [1] 300   5
 round(colSums(S), 6)            # all zero to 1e-4: a stationary point
 #>    mu:(Intercept)             mu:x1            mu:x21 alpha:(Intercept) 
-#>         -0.000142         -0.000045         -0.000103          0.000013 
+#>         -0.000142         -0.000046         -0.000103          0.000013 
 #>          alpha:x1 
 #>          0.000110 
 

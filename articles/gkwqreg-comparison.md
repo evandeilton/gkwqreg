@@ -65,7 +65,7 @@ knitr::kable(out, digits = c(2, 5, 5, 5, 5, 10))
 |  tau | gkwqreg_b0 | gkwqreg_b1 | unitq_b0 | unitq_b1 |   max_diff |
 |-----:|-----------:|-----------:|---------:|---------:|-----------:|
 | 0.25 |   -0.48739 |    0.84984 | -0.48739 |  0.84984 | 1.1600e-08 |
-| 0.50 |    0.35985 |    1.06736 |  0.35985 |  1.06737 | 3.3983e-06 |
+| 0.50 |    0.35985 |    1.06736 |  0.35985 |  1.06737 | 3.3982e-06 |
 | 0.75 |    1.25924 |    1.36879 |  1.25924 |  1.36879 | 4.1230e-07 |
 
 On the author’s machine the two agree to between `1.2e-08` and
@@ -88,7 +88,6 @@ d <- local({
 anova(gkwqreg(y ~ x, data = d, tau = .5, family = "kw"),
       gkwqreg(y ~ x, data = d, tau = .5, family = "ekw"),
       gkwqreg(y ~ x, data = d, tau = .5, family = "kkw"))
-#> Warning in sqrt(d): NaNs produced
 #> Warning: the information matrix is not positive definite, so 1 standard
 #> error(s) are unavailable. This is the signature of a parameter drifting along a
 #> flat ridge; a smaller sub-family usually fixes it.
