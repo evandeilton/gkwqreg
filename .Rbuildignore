@@ -1,4 +1,5 @@
 ^\.github$
+^\.claude$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^_pkgdown\.yml$

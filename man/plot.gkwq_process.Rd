@@ -37,11 +37,11 @@ columns wide with as many rows as needed; supply one and the other is
 derived. The previous \code{\link[graphics:par]{graphics::par()}} settings are restored on exit.}
 
 \item{reference}{Optional numeric vector of horizontal reference values, drawn
-as a dashed line and included in the vertical range of the panel. It is
-indexed \strong{positionally against all rows of \code{x$coef}}, not against the
-selected subset, so it must have length \code{nrow(x$coef)} and follow the order
-of \code{rownames(x$coef)}; use \code{NA} for coefficients that need no line. A shorter
-vector is not recycled and simply produces no line.}
+as a dashed line and included in the vertical range of the panel. If named
+(matching entries of \code{rownames(x$coef)}), values are looked up by
+coefficient name so a named subset works directly; if unnamed, it is
+indexed positionally against all rows of \code{x$coef} (use \code{NA} for
+coefficients that need no line; a shorter unnamed vector is not recycled).}
 
 \item{...}{Currently unused; accepted for compatibility with the \code{plot}
 generic.}

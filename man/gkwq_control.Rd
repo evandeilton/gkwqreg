@@ -102,7 +102,8 @@ positive by construction, so the parameter space is genuinely unconstrained.
 
 \code{maxit} and \code{reltol} are translated to whichever optimizer is in use
 (\code{iter.max} and \code{eval.max = 2 * maxit} with \code{rel.tol} for \code{nlminb}; \code{maxit}
-and \code{reltol} for \code{optim}). Raise \code{maxit} when the optimizer reports a non-zero
+and \code{factr} mapped from \code{reltol} for \code{"L-BFGS-B"}; \code{maxit} and \code{reltol} for
+the other \code{optim} methods). Raise \code{maxit} when the optimizer reports a non-zero
 convergence code, which \code{\link[=gkwqreg]{gkwqreg()}} turns into a warning and \code{summary()}
 repeats. If more iterations do not help, \code{"BFGS"} is the usual second attempt
 and \code{"Nelder-Mead"} a slow, derivative-free fallback for a badly scaled

@@ -37,9 +37,13 @@ evaluate every fit, with the same requirements as
 \value{
 \itemize{
 \item \code{coef()}: a numeric matrix with one row per coefficient and one column per
-quantile level, the columns named by level.
+quantile level, the columns named by level, whenever each level returns a
+plain numeric vector (the default \code{part = NULL} or a single \code{part}). When
+multiple parts are requested (\code{part = c(...)}), returns a named list (by
+\code{"tau=<level>"}) matching \code{object$fits}.
 \item \code{fitted()}: a numeric matrix with one row per observation and one column
-per level, holding each fit's conditional quantiles.
+per level for \code{"quantile"} and \code{"mean"}; a named list (by \code{"tau=<level>"})
+of parameter data frames for \code{type = "parameter"}.
 \item \code{logLik()}: never returns; it raises an error explaining why.
 \item \code{summary()}: a list of \code{"summary.gkwqreg"} objects, one per level.
 \item \code{predict()}: runs \code{predict()} on each fit and binds the results into a

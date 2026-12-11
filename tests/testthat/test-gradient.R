@@ -135,3 +135,64 @@ test_that("the AD gradient matches numDeriv on every anchor branch", {
     }
   }
 })
+
+test_that("C++ hardening: delta identity link, weighted REPORT(bic) and far-tail atomics", {
+  d <- sim_kw(n = 120, seed = 13)
+
+  ## delta >= 0 clamping keeps identity link finite even if optimizer probes < 0
+  f_id <- suppressWarnings(
+    gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw",
+            link = c(delta = "identity"))
+  )
+  expect_true(is.finite(f_id$loglik))
+  expect_true(all(f_id$parameter_vectors$delta >= 0))
+
+  ## REPORT(bic) matches R's effective-sample-size BIC under weights
+  fw <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+                weights = rep(3, nrow(d)))
+  expect_equal(as.numeric(fw$obj$report(coef(fw))$bic), BIC(fw),
+               tolerance = 1e-10)
+
+  ## Factored incomplete-beta atomics stay finite and accurate at large shapes
+  ## where exp(L) underflows and exp(-log_dbeta) overflows independently.
+  for (fam in c("beta", "bkw")) {
+    obj <- make_obj(fam, d, tau = 0.05)
+    p <- obj$par; p[] <- 0
+    ## Push delta large (delta ~ 200) on the log scale
+    idx_d <- grep("^beta", names(p))
+    p[tail(idx_d, 1L)] <- log(200)
+    g_ad <- as.numeric(obj$gr(p))
+    g_num <- numDeriv::grad(obj$fn, p)
+    expect_true(all(is.finite(g_ad)), info = fam)
+    expect_lt(max(abs(g_ad - g_num)) / max(1, max(abs(g_num))), 1e-6,
+              label = sprintf("factored atomic gradient at large delta (%s)", fam))
+  }
+
+  ## qbeta_safe underflow to z == 0 must NOT poison gamma/delta partials with NaN
+  obj_bkw <- make_obj("bkw", d, tau = 0.1)
+  p_u <- obj_bkw$par; p_u[] <- 0
+  idx_g <- grep("^beta3", names(p_u))[1L]
+  idx_d <- grep("^beta4", names(p_u))[1L]
+  p_u[idx_g] <- log(1e-4)  # qbeta(0.1, 1e-4, 2) == 0
+  g_u <- as.numeric(obj_bkw$gr(p_u))
+  expect_true(all(is.finite(g_u[c(idx_g, idx_d)])))
+
+  ## log1m_exp() internal neg_clamp prevents +Inf loglik / NaN gradient on
+  ## extreme beta-anchor paths
+  d_ext <- d; d_ext$off_pos <- rep(5, nrow(d))
+  f_ext <- suppressWarnings(
+    gkwqreg(y ~ 0 + offset(off_pos) | 1, data = d_ext, tau = 0.5,
+            family = "gkw", control = gkwq_control(hessian = FALSE))
+  )
+  expect_true(is.finite(f_ext$loglik))
+
+  ## predict(..., type = "parameter") matches C++ delta >= 0 clamping
+  f_id_reg <- suppressWarnings(
+    gkwqreg(y ~ x | 1 | 1 | x, data = d, tau = 0.5, family = "kkw",
+            link = c(delta = "identity"),
+            control = gkwq_control(hessian = FALSE))
+  )
+  pv_pred <- predict(f_id_reg, newdata = data.frame(x = c(-10, 0, 10)),
+                     type = "parameter")
+  expect_true(all(pv_pred$delta >= 0))
+})

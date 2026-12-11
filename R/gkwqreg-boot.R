@@ -155,13 +155,17 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #' @param ... Unused; present for future extension.
 #'
 #' @details
-#' Each replicate re-evaluates the original call on the resampled data. Only
-#' `subset` is stripped from that call, having already been applied in building
-#' the model frame. Everything else that is indexed by observation is carried
-#' across and reindexed with the resampled rows: prior `weights`, an `offset`
-#' argument, and `offset()` terms written into any part of the formula. A
-#' weighted or offset fit is therefore bootstrapped as the estimator it
-#' actually is.
+#' Each replicate refits the model directly on the resampled per-part design
+#' matrices, offsets, prior weights and response (without re-evaluating the
+#' original formula or computing unused Hessians). Everything indexed by
+#' observation is carried across and reindexed with the resampled rows: prior
+#' `weights`, an `offset` argument, `offset()` terms written into any part of
+#' the formula, and inline covariate transformations such as `log()` or
+#' `poly()`. A weighted, offset or transformed fit is therefore bootstrapped as
+#' the estimator it actually is, and pairs resamples that lose full column rank
+#' on the positive-weight rows (for instance by dropping a rare factor level)
+#' are recorded as failed replicates rather than silently altering the model
+#' dimension.
 #'
 #' @section Why pairs is the default:
 #' The whole bargain of parametric quantile regression is that it buys
@@ -302,76 +306,73 @@ gkwq_boot <- function(object, R = 200L, type = c("pairs", "parametric"),
          call. = FALSE)
   }
 
-  cl <- object$call
+  ## Resample the already-built per-part design matrices, offsets, weights and
+  ## response, and refit directly through .gkwq_fit_one() rather than
+  ## re-evaluating the original call against the model frame. The model frame
+  ## stores transformed terms (log(x), I(x^2), poly(x, 2)) and offset() terms
+  ## under their deparsed call names rather than raw variable names, so
+  ## re-evaluating the formula on resampled rows of mf either fails ("object
+  ## not found") or -- worse -- silently pulls the unresampled variable out of
+  ## the caller's environment. Resampling the design matrices also avoids
+  ## dropping rare factor levels silently (rank-deficient resamples are skipped
+  ## explicitly) and skips computing R unused Hessians.
   mf <- object$model
   n <- nrow(mf)
-  ## Prior weights, if any, live in the model frame under "(weights)".
-  wcol <- if ("(weights)" %in% names(mf)) as.numeric(mf[["(weights)"]]) else NULL
-  ## An `offset` ARGUMENT is resolved from the caller's environment when the
-  ## stored call is re-evaluated, so it comes back at its original length and
-  ## is added to resampled rows -- the weights defect below, in another guise.
-  ## offset() terms written inside the formula need no such care: they sit in
-  ## the model frame and are resampled with it. Recovering the argument on its
-  ## own therefore means subtracting those terms from the assembled mu offset.
-  ocol <- as.numeric(object$offsets[["mu"]]) -
-    .gkwq_part_offset(object$terms[["mu"]], mf, n)
-  if (all(ocol == 0)) ocol <- NULL
-  ## offset() TERMS inside the formula need care of their own, and for the
-  ## opposite reason. The model frame stores each one under its deparsed call,
-  ## "offset(o)" or "offset(log(z))", which is not a name any formula can
-  ## resolve. Re-evaluating the term on the refit therefore either fails
-  ## outright, when the variable is not in scope, or -- worse, and the usual
-  ## case -- silently reaches past the resampled data to the ORIGINAL variable
-  ## in the caller's environment, so the replicates carry row i's offset on
-  ## resampled row i. Pointing each offset() at an accessible column of the
-  ## resampled model frame removes both failure modes at once, and works for an
-  ## arbitrary expression because the column already holds evaluated values.
-  ocols <- grep("^offset\\(", names(mf), value = TRUE)
-  omap <- stats::setNames(as.list(sprintf(".gkwq_off%d", seq_along(ocols))), ocols)
-  fml_r <- if (length(ocols)) {
-    .gkwq_alias_offsets(
-      stats::as.formula(paste(deparse(object$formula), collapse = " "),
-                        env = environment(object$formula)), omap)
-  } else NULL
-  p <- length(object$coefficients)
-  resp <- names(mf)[1L]
+  parts <- object$parts
+  X <- stats::setNames(
+    lapply(parts, function(p) stats::model.matrix(object, part = p)),
+    parts
+  )
+  offsets <- object$offsets
+  weights <- object$weights %||% rep(1, n)
+  ctrl_r <- object$control
+  ctrl_r$hessian <- FALSE
+  ctrl_r$silent <- TRUE
+  y_obs <- if (!is.null(object$y)) {
+    object$y
+  } else {
+    .gkwq_validate_y(stats::model.response(mf, "numeric"), ctrl_r$eps_y)
+  }
 
+  p <- length(object$coefficients)
   reps <- matrix(NA_real_, R, p,
                  dimnames = list(NULL, names(object$coefficients)))
   sims <- if (type == "parametric") simulate.gkwqreg(object, nsim = R) else NULL
 
   for (r in seq_len(R)) {
     idx <- if (type == "pairs") sample.int(n, n, replace = TRUE) else seq_len(n)
-    d <- if (type == "pairs") mf[idx, , drop = FALSE]
-         else { z <- mf; z[[resp]] <- sims[[r]]; z }
-    ## Carry the prior weights into the refit. The model frame stores them in a
-    ## column called "(weights)", which is not a usable variable name, so they
-    ## are copied to a plain column and named in the call. Dropping them --
-    ## which this did before version 0.1.0 -- silently bootstraps a WEIGHTED fit
-    ## as though it were unweighted, and the replicates then centre on the wrong
-    ## estimate.
-    cl_r <- cl
-    cl_r$data <- quote(d)
-    cl_r$subset <- NULL
-    cl_r$weights <- NULL
-    if (!is.null(wcol)) {
-      d[[".gkwq_w"]] <- wcol[idx]
-      cl_r$weights <- as.name(".gkwq_w")
+    y_r <- if (type == "pairs") {
+      y_obs[idx]
+    } else {
+      tryCatch(.gkwq_validate_y(sims[[r]], ctrl_r$eps_y), error = function(e) NULL)
     }
-    cl_r$offset <- NULL
-    if (!is.null(ocol)) {
-      d[[".gkwq_o"]] <- ocol[idx]
-      cl_r$offset <- as.name(".gkwq_o")
+    if (is.null(y_r)) next
+
+    w_r <- weights[idx]
+    if (sum(w_r) <= 0) next
+
+    X_r <- stats::setNames(
+      lapply(parts, function(nm) X[[nm]][idx, , drop = FALSE]),
+      parts
+    )
+    if (type == "pairs") {
+      pos_w <- w_r > 0
+      full_rank <- any(pos_w) && all(vapply(X_r, function(m) {
+        ncol(m) == 0L || qr(m[pos_w, , drop = FALSE])$rank == ncol(m)
+      }, logical(1)))
+      if (!full_rank) next
     }
-    if (length(ocols)) {
-      ## d is already mf[idx, ], so these columns carry the resampled values.
-      for (k in ocols) d[[omap[[k]]]] <- d[[k]]
-      cl_r$formula <- fml_r
-    }
-    f <- suppressWarnings(try(eval(cl_r, list(d = d), parent.frame()),
-                              silent = TRUE))
-    if (!inherits(f, "try-error") && isTRUE(f$convergence == 0)) {
-      reps[r, ] <- f$coefficients
+    O_r <- stats::setNames(lapply(parts, function(nm) offsets[[nm]][idx]), parts)
+    md_r <- list(y = y_r, X = X_r, weights = w_r, offsets = O_r,
+                 terms = object$terms)
+
+    f <- suppressWarnings(try(
+      .gkwq_fit_one(y_r, md_r, object$spec, object$tau, object$link,
+                    object$link_scale, ctrl_r),
+      silent = TRUE
+    ))
+    if (!inherits(f, "try-error") && isTRUE(f$opt$convergence == 0)) {
+      reps[r, ] <- f$opt$par
     }
   }
 

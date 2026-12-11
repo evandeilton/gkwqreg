@@ -61,13 +61,17 @@ information matrix that is barely positive definite, or simply a
 distributional assumption one would rather not lean on.
 }
 \details{
-Each replicate re-evaluates the original call on the resampled data. Only
-\code{subset} is stripped from that call, having already been applied in building
-the model frame. Everything else that is indexed by observation is carried
-across and reindexed with the resampled rows: prior \code{weights}, an \code{offset}
-argument, and \code{offset()} terms written into any part of the formula. A
-weighted or offset fit is therefore bootstrapped as the estimator it
-actually is.
+Each replicate refits the model directly on the resampled per-part design
+matrices, offsets, prior weights and response (without re-evaluating the
+original formula or computing unused Hessians). Everything indexed by
+observation is carried across and reindexed with the resampled rows: prior
+\code{weights}, an \code{offset} argument, \code{offset()} terms written into any part of
+the formula, and inline covariate transformations such as \code{log()} or
+\code{poly()}. A weighted, offset or transformed fit is therefore bootstrapped as
+the estimator it actually is, and pairs resamples that lose full column rank
+on the positive-weight rows (for instance by dropping a rare factor level)
+are recorded as failed replicates rather than silently altering the model
+dimension.
 }
 \section{Why pairs is the default}{
 

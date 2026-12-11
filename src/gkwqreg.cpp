@@ -36,22 +36,6 @@
 // Tape-safe numerics
 // ---------------------------------------------------------------------
 
-// log(1 - exp(lx)) for lx < 0, via TMB's stable atomic.  Replaces
-// gkwreg's `if (log_x < -30) return 0` shortcut, which loses up to
-// 6.5e4 of log-likelihood once beta is large -- routine under the beta
-// anchor -- and zeroes the derivative w.r.t. alpha (SPEC N3).
-template <class Type>
-inline Type log1m_exp(const Type &lx) {
-  return logspace_sub(Type(0.0), lx);
-}
-
-// Smooth clamp to [eps, 1-eps].  CondExp, not an asDouble branch.
-template <class Type>
-inline Type clamp01(const Type &x, const Type &eps) {
-  Type lo = CppAD::CondExpLt(x, eps, eps, x);
-  return CppAD::CondExpGt(lo, Type(1.0) - eps, Type(1.0) - eps, lo);
-}
-
 // Force a log-scale quantity to stay strictly negative.  The floor is the
 // smallest normalised double, NOT the parameter-positivity floor: these two
 // jobs need very different magnitudes.  A 1e-12 floor here would distort log v
@@ -63,6 +47,27 @@ inline Type clamp01(const Type &x, const Type &eps) {
 template <class Type>
 inline Type neg_clamp(const Type &x) {
   return CppAD::CondExpGt(x, Type(-GKWQ_LOG_FLOOR), Type(-GKWQ_LOG_FLOOR), x);
+}
+
+// log(1 - exp(lx)) for lx < 0, via TMB's stable atomic.  Replaces
+// gkwreg's `if (log_x < -30) return 0` shortcut, which loses up to
+// 6.5e4 of log-likelihood once beta is large -- routine under the beta
+// anchor -- and zeroes the derivative w.r.t. alpha (SPEC N3).
+// Deliberately NOT clamped globally: a degenerate region must keep returning
+// a non-finite objective so that starting-value selection and the optimizer's
+// line search reject it, rather than see a finite value with an infinite
+// gradient. R/gkwqreg-core.R flags any fit whose reported optimum has a
+// non-finite objective or gradient.
+template <class Type>
+inline Type log1m_exp(const Type &lx) {
+  return logspace_sub(Type(0.0), lx);
+}
+
+// Smooth clamp to [eps, 1-eps].  CondExp, not an asDouble branch.
+template <class Type>
+inline Type clamp01(const Type &x, const Type &eps) {
+  Type lo = CppAD::CondExpLt(x, eps, eps, x);
+  return CppAD::CondExpGt(lo, Type(1.0) - eps, Type(1.0) - eps, lo);
 }
 
 template <class Type>
@@ -198,7 +203,9 @@ inline Type log_dgkw(const Type &y, const GkwPar<Type> &p,
           + (p.g * p.L - Type(1.0)) * lv;
 
   if (!delta_is_zero) {
-    Type lu = neg_clamp(log1m_exp(p.L * lv));           // log(1 - v^L)
+    // Inner clamp: with delta clamped at 0 (identity/sqrt links), 0 * (-Inf)
+    // from an underflowed p.L * lv would otherwise give NaN.
+    Type lu = neg_clamp(log1m_exp(neg_clamp(p.L * lv)));  // log(1 - v^L)
     ll += p.d * lu;
   }
   return ll;
@@ -240,7 +247,7 @@ Type objective_function<Type>::operator()() {
   int n = y.size();
 
   // ---- linear predictors ---------------------------------------------
-  vector<Type> eta1 = X1 * beta1 + O1;
+  vector<Type> eta1 = (X1.cols() > 0) ? vector<Type>(X1 * beta1 + O1) : O1;
   vector<Type> eta2 = (X2.cols() > 0) ? vector<Type>(X2 * beta2 + O2) : O2;
   vector<Type> eta3 = (X3.cols() > 0) ? vector<Type>(X3 * beta3 + O3) : O3;
   vector<Type> eta4 = (X4.cols() > 0) ? vector<Type>(X4 * beta4 + O4) : O4;
@@ -265,9 +272,8 @@ Type objective_function<Type>::operator()() {
   Type lz_const = Type(0.0);
   bool hoisted  = needs_lz && (z_is_scalar == 1);
   if (hoisted) {
-    GkwPar<Type> p0;
-    p0.a = fixed_val(0); p0.b = fixed_val(1); p0.g = fixed_val(2);
-    p0.d = fixed_val(3); p0.L = fixed_val(4);
+    Type g0 = fixed_val(2);
+    Type d0 = fixed_val(3);
     Type pv0[4];
     pv0[0] = inv_link(eta2(0), link_type(1), link_scale(1));
     pv0[1] = inv_link(eta3(0), link_type(2), link_scale(2));
@@ -275,15 +281,12 @@ Type objective_function<Type>::operator()() {
     pv0[3] = inv_link(eta5(0), link_type(4), link_scale(4));
     for (int j = 0; j < 4; j++) {
       switch (par_id(j)) {
-        case 1: p0.a = pv0[j]; break;
-        case 2: p0.b = pv0[j]; break;
-        case 3: p0.g = pv0[j]; break;
-        case 4: p0.d = pv0[j]; break;
-        case 5: p0.L = pv0[j]; break;
+        case 3: g0 = pos_clamp(pv0[j], Type(tiny)); break;
+        case 4: d0 = pos_clamp(pv0[j], Type(0.0));  break;
         default: break;
       }
     }
-    lz_const = log_z(Type(tau), p0.g, p0.d, z_mode);
+    lz_const = log_z(Type(tau), g0, d0, z_mode);
   }
 
   for (int i = 0; i < n; i++) {
@@ -306,7 +309,7 @@ Type objective_function<Type>::operator()() {
         case 1: p.a = pos_clamp(pv[j], Type(tiny)); break;
         case 2: p.b = pos_clamp(pv[j], Type(tiny)); break;
         case 3: p.g = pos_clamp(pv[j], Type(tiny)); break;
-        case 4: p.d = pv[j];                        break;  // delta >= 0 only
+        case 4: p.d = pos_clamp(pv[j], Type(0.0));  break;  // delta >= 0 only
         case 5: p.L = pos_clamp(pv[j], Type(tiny)); break;
         default: break;
       }
@@ -340,7 +343,7 @@ Type objective_function<Type>::operator()() {
                 + beta4.size() + beta5.size();
   Type deviance = Type(2.0) * nll;
   Type aic      = deviance + Type(2.0) * Type(k);
-  Type bic      = deviance + Type(k) * log(Type(n));
+  Type bic      = deviance + Type(k) * log(wsum);
 
   // ADREPORT stacked in coefficient order, so sdreport()'s delta-method
   // covariance of the stacked vector IS the coefficient vcov, in exactly

@@ -270,8 +270,11 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
     }
   }
 
+  w <- x$weights
+  if (is.null(w)) w <- rep(1, length(y))
+
   if (show[4L]) {
-    cov_emp <- mean(y <= fitv)
+    cov_emp <- sum(w * (y <= fitv)) / sum(w)
     plot(fitv, y, xlab = sprintf("fitted %s-quantile", format(tau)),
          ylab = "observed", main = "Observed vs fitted quantile",
          pch = 19, cex = 0.5, col = "grey30", ...)
@@ -282,24 +285,25 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
 
   if (show[5L]) {
     rs <- as.numeric(y <= fitv) - tau
-    br <- stats::quantile(fitv, probs = seq(0, 1, length.out = nbins + 1L),
-                          names = FALSE)
-    br <- unique(br)
+    br <- unique(.gkwq_wquantile(fitv, w, seq(0, 1, length.out = nbins + 1L)))
     if (length(br) > 2L) {
       g <- base::cut(fitv, br, include.lowest = TRUE)
-      m <- tapply(rs, g, mean)
-      cnt <- tapply(rs, g, length)
-      ctr <- tapply(fitv, g, mean)
-      ## Binomial band: sd of the bin mean under correct calibration.
-      band <- 1.96 * sqrt(tau * (1 - tau) / cnt)
-      yl <- range(c(m - band, m + band, 0), na.rm = TRUE)
-      plot(ctr, m, ylim = yl, xlab = sprintf("fitted %s-quantile", format(tau)),
-           ylab = expression(paste("mean of  ", 1, "{y" <= "Q} - ", tau)),
-           main = "Calibration by fitted value", pch = 19, cex = 0.5,
-           col = "steelblue4", ...)
-      graphics::arrows(ctr, m - band, ctr, m + band, angle = 90, code = 3,
-                       length = 0.03, col = "steelblue")
-      graphics::abline(h = 0, col = "firebrick", lwd = 2)
+      cnt <- tapply(w, g, sum)
+      ok <- !is.na(cnt) & cnt > 0
+      if (any(ok)) {
+        m <- (tapply(w * rs, g, sum) / cnt)[ok]
+        ctr <- (tapply(w * fitv, g, sum) / cnt)[ok]
+        ## Binomial band: sd of the bin mean under correct calibration.
+        band <- 1.96 * sqrt(tau * (1 - tau) / cnt[ok])
+        yl <- range(c(m - band, m + band, 0), na.rm = TRUE)
+        plot(ctr, m, ylim = yl, xlab = sprintf("fitted %s-quantile", format(tau)),
+             ylab = expression(paste("mean of  ", 1, "{y" <= "Q} - ", tau)),
+             main = "Calibration by fitted value", pch = 19, cex = 0.5,
+             col = "steelblue4", ...)
+        graphics::arrows(ctr, m - band, ctr, m + band, angle = 90, code = 3,
+                         length = 0.03, col = "steelblue")
+        graphics::abline(h = 0, col = "firebrick", lwd = 2)
+      }
     }
   }
 

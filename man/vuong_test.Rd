@@ -8,9 +8,10 @@ vuong_test(object, object2, correction = TRUE)
 }
 \arguments{
 \item{object, object2}{Two \code{"gkwqreg"} fits at the same quantile level and
-over the same observations. The order matters only through the sign of the
-statistic: \code{object} is model 1 and \code{object2} is model 2. The two may differ
-in family, in anchor, in the covariates entering any part, or in all three.}
+over the same observations and weights. The order matters only through the
+sign of the statistic: \code{object} is model 1 and \code{object2} is model 2. The
+two may differ in family, in anchor, in covariates, in link functions, or
+in offsets.}
 
 \item{correction}{Logical. If \code{TRUE}, the default, apply the BIC-style
 dimension correction described below, which penalizes whichever model
@@ -159,12 +160,12 @@ different questions and their likelihoods are not commensurable; fits on
 different samples give differences \eqn{m_i} that are not paired.
 
 Two further situations stop with an error rather than returning a value.
-Comparing a fit with itself -- the same family, the same anchor, and
-identical covariates in every part -- is refused, since there would then be
-no second model left for the test to weigh against the first; merely
-sharing a family and anchor does not trigger this, and two fits that share
-both but differ in their covariates remain two different models and are
-compared normally. Separately, if the per-observation differences
+Comparing a fit with itself -- the same family, anchor, covariates, links,
+link scales and offsets in every part -- is refused, since there would then
+be no second model left for the test to weigh against the first; differing
+in any of those (for instance, two link functions on the same family and
+covariates) remains a valid non-nested comparison. Separately, if the
+per-observation differences
 \eqn{m_i} (\eqn{\tilde m_i} under \code{correction = TRUE}) happen to be
 numerically constant across every observation, their sample variance
 \eqn{s^2} is zero and \eqn{Z} is \code{0/0}: an undefined statistic, not a tie,

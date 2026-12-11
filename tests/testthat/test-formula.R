@@ -100,3 +100,168 @@ test_that("an offset() term is resampled with the rows it belongs to", {
   expect_gt(b_nui$n_ok, 30L)
   expect_lt(max(abs(colMeans(b_nui$replicates, na.rm = TRUE) - coef(f_nui))), 0.3)
 })
+
+test_that("the offset argument aligns with subset and na.action", {
+  ## Passing `offset` outside model.frame() left it at nrow(data) while
+  ## subset and na.omit shrank the model frame, causing a length error -- and
+  ## NAs in `offset` itself were never filtered out.
+  set.seed(12)
+  d <- sim_kw(n = 200)
+  d$off <- stats::rnorm(200, 0, 0.3)
+
+  f_sub_arg <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+                       offset = off, subset = x > 0)
+  f_sub_fml <- gkwqreg(y ~ x + offset(off), data = d, tau = 0.5, family = "kw",
+                       subset = x > 0)
+  expect_equal(nobs(f_sub_arg), sum(d$x > 0))
+  expect_equal(f_sub_arg$loglik, f_sub_fml$loglik, tolerance = 1e-8)
+  expect_equal(coef(f_sub_arg), coef(f_sub_fml), tolerance = 1e-6)
+
+  d_na <- d
+  d_na$x[c(1L, 5L)] <- NA
+  d_na$off[c(10L, 20L)] <- NA
+  f_na_arg <- gkwqreg(y ~ x, data = d_na, tau = 0.5, family = "kw",
+                      offset = off)
+  f_na_fml <- gkwqreg(y ~ x + offset(off), data = d_na, tau = 0.5,
+                      family = "kw")
+  expect_equal(nobs(f_na_arg), 196L)
+  expect_equal(f_na_arg$loglik, f_na_fml$loglik, tolerance = 1e-8)
+  expect_equal(coef(f_na_arg), coef(f_na_fml), tolerance = 1e-6)
+})
+
+test_that("gkwq_boot handles transformed covariates without leaking caller scope", {
+  ## Resampling rows of mf and re-evaluating the formula failed on log(z),
+  ## I(x^2) or poly(x, 2) because mf columns are named "log(z)", not "z" --
+  ## and if a variable named `z` happened to exist in the caller's environment,
+  ## the bootstrap silently pulled the unresampled variable instead of failing.
+  set.seed(21)
+  d <- sim_kw(n = 180)
+  d$z_priv <- stats::runif(180, 1, 5)
+  ## Deliberately place a decoy in the calling environment to verify it is
+  ## never consulted.
+  z_priv <- rep(100, 180)
+
+  f_log <- gkwqreg(y ~ log(z_priv) + I(x^2), data = d, tau = 0.5, family = "kw")
+  b_log <- suppressWarnings(gkwq_boot(f_log, R = 25, seed = 9))
+  expect_gt(b_log$n_ok, 20L)
+  expect_lt(max(abs(colMeans(b_log$replicates, na.rm = TRUE) - coef(f_log))), 0.25)
+
+  f_poly <- gkwqreg(y ~ poly(x, 2) | log(z_priv), data = d, tau = 0.5,
+                    family = "kw")
+  b_poly <- suppressWarnings(gkwq_boot(f_poly, R = 20, seed = 9))
+  expect_gt(b_poly$n_ok, 15L)
+
+  ## Also works when fitted with y = FALSE (model frame still holds response)
+  ## and for parametric bootstrap on transformed covariates.
+  f_noy <- gkwqreg(y ~ log(z_priv), data = d, tau = 0.5, family = "kw",
+                   y = FALSE)
+  b_noy <- suppressWarnings(gkwq_boot(f_noy, R = 15, seed = 9))
+  expect_gt(b_noy$n_ok, 10L)
+  b_par <- suppressWarnings(gkwq_boot(f_log, R = 15, type = "parametric", seed = 9))
+  expect_gt(b_par$n_ok, 10L)
+
+  ## Rare factor level + zero weights: rank check runs on positive-weight rows
+  ## and skips resamples that drop the rare level rather than corrupting reps.
+  d_rare <- d
+  d_rare$rare <- factor(c(rep("r", 3L), rep("c", nrow(d) - 3L)))
+  d_rare$w0 <- c(rep(1, 3L), rep(1, nrow(d) - 13L), rep(0, 10L))
+  f_rare <- gkwqreg(y ~ x + rare, data = d_rare, tau = 0.5, family = "kw",
+                    weights = w0)
+  b_rare <- suppressWarnings(gkwq_boot(f_rare, R = 30, seed = 1))
+  expect_equal(ncol(b_rare$replicates), length(coef(f_rare)))
+  expect_gt(b_rare$n_ok, 15L)
+})
+
+test_that("no-intercept, factor-only, 0-column and rank-deficient formulas work safely", {
+  set.seed(31)
+  d <- sim_kw(n = 180)
+  d$g <- factor(rep(c("a", "b", "c"), length.out = 180))
+  d$z <- stats::runif(180, 0.5, 2)
+  d$off <- stats::rnorm(180, 0, 0.2)
+
+  ## No-intercept mu and no-intercept nuisance parts
+  for (fml in list(y ~ 0 + x, y ~ 0 + g, y ~ x | 0 + z, y ~ x | 0 + g)) {
+    f <- gkwqreg(fml, data = d, tau = 0.5, family = "kw")
+    expect_equal(f$convergence, 0, info = deparse(fml))
+    expect_true(all(is.finite(coef(f))), info = deparse(fml))
+  }
+
+  ## Factor-only nuisance with identity link and nuisance offsets
+  f_id <- gkwqreg(y ~ x | 0 + g, data = d, tau = 0.5, family = "kw",
+                  link = c(alpha = "identity"))
+  expect_equal(f_id$convergence, 0)
+  expect_true(all(is.finite(coef(f_id))))
+
+  d$off_neg <- rep(-10, nrow(d))
+  d$off_big <- rep(50, nrow(d))
+  f_on <- gkwqreg(y ~ x | 1 + offset(off_neg), data = d, tau = 0.5,
+                  family = "kw", link = c(alpha = "identity"))
+  expect_equal(f_on$convergence, 0)
+  f_ob <- gkwqreg(y ~ x | 1 + offset(off_big), data = d, tau = 0.5,
+                  family = "kw", link = c(alpha = "log"))
+  expect_equal(f_ob$convergence, 0)
+
+  ## Single 0-column part (offset-only) works in fitting AND predict(newdata=)
+  f_0mu <- gkwqreg(y ~ 0 + offset(off), data = d, tau = 0.5, family = "kw")
+  expect_equal(names(coef(f_0mu)), "alpha:(Intercept)")
+  expect_true(all(is.finite(coef(f_0mu))))
+  expect_length(predict(f_0mu, newdata = d[1:5, ]), 5L)
+
+  d$off_const <- rep(log(2), nrow(d))
+  f_0nui <- gkwqreg(y ~ x | 0 + offset(off_const),
+                    data = d, tau = 0.5, family = "kw")
+  expect_equal(names(coef(f_0nui)), c("mu:(Intercept)", "mu:x"))
+  expect_true(all(is.finite(coef(f_0nui))))
+  expect_length(predict(f_0nui, newdata = d[1:5, ]), 5L)
+
+  ## Wrong length in user-supplied start (especially on 0-column part) errors
+  expect_error(
+    gkwqreg(y ~ 0 + offset(off), data = d, tau = 0.5, family = "kw",
+            control = gkwq_control(start_method = "user",
+                                   start = list(mu = c(0, 1), alpha = 0.5))),
+    "has length 2, expected 0"
+  )
+
+  ## Rank-deficient design matrix does not crash .gkwq_start()
+  d_col <- d; d_col$x2 <- 2 * d_col$x
+  f_rd <- suppressWarnings(gkwqreg(y ~ x + x2, data = d_col, tau = 0.5,
+                                   family = "kw",
+                                   control = gkwq_control(hessian = FALSE)))
+  expect_true(is.finite(f_rd$loglik))
+
+  ## 0-total-parameter model is refused cleanly (would segfault TMB otherwise)
+  expect_error(gkwqreg(y ~ 0 | 0, data = d, tau = 0.5, family = "kw"),
+               "no parameters to estimate")
+
+  ## Intercept-only pre-fit also survives no-intercept parts (kkw triggers auto prefit)
+  f_kkw <- suppressWarnings(gkwqreg(y ~ 0 + g, data = d, tau = 0.5, family = "kkw"))
+  expect_true(is.finite(f_kkw$loglik))
+
+  ## n == 1 with offset() does not crash rowSums() in .gkwq_part_offset()
+  f_n1 <- suppressWarnings(
+    gkwqreg(y ~ 0 + offset(off), data = data.frame(y = 0.4, off = 0.2),
+            tau = 0.5, family = "kw", control = gkwq_control(hessian = FALSE))
+  )
+  expect_true(is.finite(f_n1$loglik))
+})
+
+test_that("missing `data` resolves local weights/offset/subset even with base-function names", {
+  d <- sim_kw(n = 120)
+  y <- d$y; x <- d$x
+  w <- rep(c(1, 5), each = 60)
+  off <- stats::rnorm(120, 0, 0.25)
+  sub <- x > 0
+
+  fml <- y ~ x
+  environment(fml) <- list2env(list(y = y, x = x), parent = globalenv())
+
+  ## Caller variables literally named `weights`, `offset`, `subset` must NOT
+  ## resolve to stats::weights / stats::offset / base::subset and get dropped.
+  fit_w <- function(f, weights) gkwqreg(f, tau = 0.5, family = "kw", weights = weights)
+  fit_o <- function(f, offset)  gkwqreg(f, tau = 0.5, family = "kw", offset = offset)
+  fit_s <- function(f, subset)  gkwqreg(f, tau = 0.5, family = "kw", subset = subset)
+
+  expect_equal(sum(fit_w(fml, weights = w)$weights), sum(w))
+  expect_equal(fit_o(fml, offset = off)$offsets$mu, off)
+  expect_equal(fit_s(fml, subset = sub)$nobs, sum(sub))
+})

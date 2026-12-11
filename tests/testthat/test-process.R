@@ -148,6 +148,11 @@ test_that("pinball loss matches the check-loss definition", {
   expect_equal(pinball(f), mean(e * (0.7 - (e < 0))), tolerance = 1e-10)
   expect_equal(pinball(f), f$pinball, tolerance = 1e-10)
   expect_equal(pinball(f), mean(residuals(f, "check")), tolerance = 1e-10)
+
+  ## When y = FALSE, pinball() must return the cached value rather than
+  ## silently computing 0 from an empty `NULL - q` difference.
+  f_noy <- gkwqreg(y ~ x, data = d, tau = 0.7, family = "kw", y = FALSE)
+  expect_equal(pinball(f_noy), f$pinball, tolerance = 1e-10)
 })
 
 test_that("compare_families ranks families and Vuong compares anchors", {
@@ -217,5 +222,39 @@ test_that("panel 6 degrades gracefully, rather than crashing, without a hessian"
   grDevices::png(pf); on.exit(unlink(pf), add = TRUE)
   expect_silent(plot(f, which = 6))
   expect_silent(plot(f, which = 1:6, nsim = 10))
+  grDevices::dev.off()
+})
+
+test_that("plot.gkwq_process degrades gracefully without a hessian", {
+  ## When hessian = FALSE, lower and upper bands are entirely NA; ylim must
+  ## still include coef so plot() draws the point-estimate path instead of
+  ## failing with "need finite 'ylim' values".
+  skip_if_not(capabilities("png"))
+  d <- sim_kw(n = 150)
+  fits <- gkwqreg(y ~ x, data = d, tau = c(0.25, 0.5, 0.75), family = "kw",
+                  control = gkwq_control(hessian = FALSE))
+  qp <- quantile_process(fits)
+  pf <- tempfile(fileext = ".png")
+  grDevices::png(pf); on.exit(unlink(pf), add = TRUE)
+  expect_silent(plot(qp))
+  expect_silent(plot(qp, parm = "mu:x"))
+  expect_silent(plot(qp, parm = "mu:x", reference = c("mu:x" = 1.1)))
+  grDevices::dev.off()
+})
+
+test_that("weighted diagnostic plots (panels 4-5) and .gkwq_wquantile boundary cases hold", {
+  wq <- gq(".gkwq_wquantile")
+  expect_equal(wq(c(0.1, 0.2, 0.5, 0.9), c(1e17, 1e17, 1, 1), c(0, 1)),
+               c(0.1, 0.9))
+  expect_equal(wq(c(0.1, 0.9), c(1e-300, 1e30), c(0, 1)), c(0.1, 0.9))
+  expect_true(all(is.na(wq(c(0.2, 0.5), c(0, 0), c(0.5)))))
+
+  skip_if_not(capabilities("png"))
+  d <- sim_kw(n = 150)
+  d$w <- rep(c(1, 5, 0), length.out = 150)
+  fw <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", weights = w)
+  pf <- tempfile(fileext = ".png")
+  grDevices::png(pf); on.exit(unlink(pf), add = TRUE)
+  expect_silent(plot(fw, which = 4:5, nbins = 8))
   grDevices::dev.off()
 })

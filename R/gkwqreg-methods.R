@@ -864,7 +864,10 @@ summary.gkwqreg <- function(object, level = 0.95,
   ## not disagree.
   se <- if (is.null(V)) object$se else {
     d <- diag(V)
-    ifelse(d > 0, sqrt(d), NA_real_)
+    s <- rep(NA_real_, length(d))
+    pos <- is.finite(d) & d > 0
+    s[pos] <- sqrt(d[pos])
+    s
   }
   names(se) <- names(cf)
   z <- cf / se
@@ -894,10 +897,10 @@ summary.gkwqreg <- function(object, level = 0.95,
     ## anything. With unit weights this is the plain mean, as before.
     w <- object$weights
     if (is.null(w)) w <- rep(1, length(y))
-    null_q <- stats::quantile(y, probs = object$tau, names = FALSE, type = 7)
+    null_q <- .gkwq_wquantile(y, w, object$tau)
     e0 <- y - null_q
     pin0 <- sum(w * e0 * (object$tau - (e0 < 0))) / sum(w)
-    pseudo_r1 <- if (pin0 > 0) 1 - object$pinball / pin0 else NA_real_
+    pseudo_r1 <- if (is.finite(pin0) && pin0 > 0) 1 - object$pinball / pin0 else NA_real_
     coverage <- sum(w * (y <= object$fitted.values)) / sum(w)
     resid_summary <- stats::quantile(rq[is.finite(rq)], c(0, .25, .5, .75, 1),
                                      names = FALSE)
@@ -1001,8 +1004,7 @@ print.gkwqregs <- function(x, ...) {
   cat(sprintf("\n%d Generalized Kumaraswamy quantile regressions (family: %s, anchor: %s)\n",
               length(x$taus), x$family, x$anchor))
   cat("\nCall:\n"); print(x$call)
-  cf <- sapply(x$fits, function(f) f$coefficients)
-  colnames(cf) <- format(x$taus, trim = TRUE)
+  cf <- coef(x)
   cat("\nCoefficients by tau:\n")
   print(round(cf, 4))
   invisible(x)
@@ -1037,9 +1039,13 @@ print.gkwqregs <- function(x, ...) {
 #'
 #' @return
 #' * `coef()`: a numeric matrix with one row per coefficient and one column per
-#'   quantile level, the columns named by level.
+#'   quantile level, the columns named by level, whenever each level returns a
+#'   plain numeric vector (the default `part = NULL` or a single `part`). When
+#'   multiple parts are requested (`part = c(...)`), returns a named list (by
+#'   `"tau=<level>"`) matching `object$fits`.
 #' * `fitted()`: a numeric matrix with one row per observation and one column
-#'   per level, holding each fit's conditional quantiles.
+#'   per level for `"quantile"` and `"mean"`; a named list (by `"tau=<level>"`)
+#'   of parameter data frames for `type = "parameter"`.
 #' * `logLik()`: never returns; it raises an error explaining why.
 #' * `summary()`: a list of `"summary.gkwqreg"` objects, one per level.
 #' * `predict()`: runs `predict()` on each fit and binds the results into a
@@ -1092,16 +1098,31 @@ coef.gkwqregs <- function(object, ...) {
   ## Dispatch through coef() rather than reading $coefficients directly, so
   ## that `...` (e.g. part = "mu") reaches coef.gkwqreg() for each individual
   ## fit, exactly as residuals.gkwqregs() and predict.gkwqregs() already do.
-  cf <- sapply(object$fits, coef, ...)
-  colnames(cf) <- format(object$taus, trim = TRUE)
-  cf
+  ## Bind with do.call(cbind, ...) rather than sapply(): when a selected part
+  ## has a single coefficient (e.g. an intercept-only alpha), sapply() drops
+  ## to a 1-D vector and colnames<- fails; when multiple parts are requested,
+  ## each fit returns a list and is kept as a list rather than mangled into a
+  ## list-matrix.
+  out <- lapply(object$fits, coef, ...)
+  vec <- vapply(out, function(z) is.numeric(z) && is.null(dim(z)), logical(1))
+  if (all(vec) && length(unique(lengths(out))) == 1L) {
+    cf <- do.call(cbind, out)
+    colnames(cf) <- format(object$taus, trim = TRUE)
+    return(cf)
+  }
+  out
 }
 
 #' @rdname gkwqregs-methods
 #' @export
 fitted.gkwqregs <- function(object, ...) {
-  out <- sapply(object$fits, fitted, ...)
-  colnames(out) <- format(object$taus, trim = TRUE)
+  out <- lapply(object$fits, fitted, ...)
+  vec <- vapply(out, function(z) is.numeric(z) && is.null(dim(z)), logical(1))
+  if (all(vec) && length(unique(lengths(out))) == 1L) {
+    res <- do.call(cbind, out)
+    colnames(res) <- format(object$taus, trim = TRUE)
+    return(res)
+  }
   out
 }
 

@@ -161,6 +161,10 @@ pinball <- function(object, newdata = NULL, y = NULL) {
   }
   stopifnot(inherits(object, "gkwqreg"))
   if (is.null(newdata)) {
+    if (is.null(object$y)) {
+      if (!is.null(object$pinball)) return(object$pinball)
+      stop("the response was not retained; refit with y = TRUE.", call. = FALSE)
+    }
     q <- object$fitted.values
     yy <- object$y
     w <- object$weights
@@ -782,11 +786,11 @@ print.gkwq_process <- function(x, ...) {
 #'   columns wide with as many rows as needed; supply one and the other is
 #'   derived. The previous [graphics::par()] settings are restored on exit.
 #' @param reference Optional numeric vector of horizontal reference values, drawn
-#'   as a dashed line and included in the vertical range of the panel. It is
-#'   indexed **positionally against all rows of `x$coef`**, not against the
-#'   selected subset, so it must have length `nrow(x$coef)` and follow the order
-#'   of `rownames(x$coef)`; use `NA` for coefficients that need no line. A shorter
-#'   vector is not recycled and simply produces no line.
+#'   as a dashed line and included in the vertical range of the panel. If named
+#'   (matching entries of `rownames(x$coef)`), values are looked up by
+#'   coefficient name so a named subset works directly; if unnamed, it is
+#'   indexed positionally against all rows of `x$coef` (use `NA` for
+#'   coefficients that need no line; a shorter unnamed vector is not recycled).
 #' @param ... Currently unused; accepted for compatibility with the `plot`
 #'   generic.
 #'
@@ -864,18 +868,32 @@ plot.gkwq_process <- function(x, parm = NULL, parts = "mu", nrow = NULL,
   on.exit(graphics::par(op), add = TRUE)
 
   for (i in keep) {
-    yl <- range(c(x$lower[i, ], x$upper[i, ], reference[i]), na.rm = TRUE)
+    nm_i <- rownames(x$coef)[i]
+    ref_i <- if (is.null(reference)) {
+      NA_real_
+    } else if (!is.null(names(reference))) {
+      if (nm_i %in% names(reference)) reference[[nm_i]] else NA_real_
+    } else if (length(reference) >= i) {
+      reference[i]
+    } else {
+      NA_real_
+    }
+    yl <- range(c(x$coef[i, ], x$lower[i, ], x$upper[i, ], ref_i),
+                na.rm = TRUE, finite = TRUE)
     plot(x$taus, x$coef[i, ], type = "n", ylim = yl, xlab = expression(tau),
          ylab = "coefficient", main = rownames(x$coef)[i])
-    graphics::polygon(c(x$taus, rev(x$taus)),
-                      c(x$lower[i, ], rev(x$upper[i, ])),
-                      col = grDevices::adjustcolor("steelblue", 0.25),
-                      border = NA)
+    ok <- is.finite(x$lower[i, ]) & is.finite(x$upper[i, ])
+    if (sum(ok) >= 2L) {
+      graphics::polygon(c(x$taus[ok], rev(x$taus[ok])),
+                        c(x$lower[i, ok], rev(x$upper[i, ok])),
+                        col = grDevices::adjustcolor("steelblue", 0.25),
+                        border = NA)
+    }
     graphics::lines(x$taus, x$coef[i, ], col = "steelblue4", lwd = 2)
     graphics::points(x$taus, x$coef[i, ], pch = 19, cex = 0.6, col = "steelblue4")
     graphics::abline(h = 0, lty = 3, col = "grey50")
-    if (!is.null(reference) && !is.na(reference[i])) {
-      graphics::abline(h = reference[i], lty = 2, col = "firebrick")
+    if (!is.na(ref_i)) {
+      graphics::abline(h = ref_i, lty = 2, col = "firebrick")
     }
   }
   invisible(x)

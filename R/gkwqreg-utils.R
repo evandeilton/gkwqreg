@@ -173,14 +173,16 @@
 
   ## Only pass weights/offset when they exist: passing NULL still makes
   ## model.frame look the symbol up, and in the formula's environment `weights`
-  ## finds stats::weights.
+  ## finds stats::weights. Passing `offset` into model.frame ensures it is
+  ## subsetted, NA-filtered and length-checked alongside y and the covariates;
+  ## it lands in column "(offset)", separate from any formula offset() terms,
+  ## so reading mf[["(offset)"]] directly avoids the double-counting that
+  ## model.offset(mf) would cause.
   args <- list(formula = fobj, data = data, na.action = na.action,
                drop.unused.levels = TRUE)
   if (!is.null(subset)) args$subset <- subset
   if (!is.null(weights)) args$weights <- weights
-  ## `offset` is deliberately NOT passed to model.frame. It would arrive back
-  ## through model.offset() *in addition to* the per-part offset() terms already
-  ## collected below, and the conditional quantile would receive it twice.
+  if (!is.null(offset)) args$offset <- offset
   mf <- do.call(stats::model.frame, args)
 
   y <- stats::model.response(mf, "numeric")
@@ -203,21 +205,22 @@
     offs[[k]] <- .gkwq_part_offset(mtk, mf, n)
   }
 
+  if (sum(vapply(X, ncol, integer(1))) == 0L) {
+    stop("the model has no parameters to estimate (every part has 0 columns).",
+         call. = FALSE)
+  }
+
   w <- stats::model.weights(mf)
   if (is.null(w)) w <- rep(1, n)
   if (any(w < 0)) stop("negative weights are not allowed.", call. = FALSE)
 
   ## An `offset` ARGUMENT, as opposed to an offset() term inside the formula,
   ## attaches to the conditional quantile: it is the part an offset is normally
-  ## meant for. offset() terms were already collected per part above, so this
-  ## adds the argument only, and adds it once.
-  if (!is.null(offset)) {
-    ov <- as.numeric(offset)
-    if (length(ov) != n) {
-      stop("`offset` has length ", length(ov), " but there are ", n,
-           " observations.", call. = FALSE)
-    }
-    offs[[1L]] <- offs[[1L]] + ov
+  ## meant for. model.frame() stored the subsetted, NA-aligned vector under
+  ## "(offset)", distinct from the per-part offset() columns already collected
+  ## above, so this adds the argument once without double-counting.
+  if ("(offset)" %in% names(mf)) {
+    offs[[1L]] <- offs[[1L]] + as.numeric(mf[["(offset)"]])
   }
 
   list(y = y, X = X, weights = as.numeric(w), offsets = offs,
@@ -262,24 +265,30 @@
   cols <- match(vars[idx], names(mf))
   cols <- cols[!is.na(cols)]
   if (!length(cols)) return(rep(0, n))
-  rowSums(vapply(mf[cols], as.numeric, numeric(n)))
+  Reduce(`+`, lapply(mf[cols], as.numeric))
 }
 
-## Rewrite every offset(<expr>) in a formula to offset(<alias>), where `map` is
-## keyed by the deparsed call -- "offset(log(z))" -- exactly as model.frame()
-## names the corresponding column. Used when refitting against a resampled model
-## frame, where the original expression must not be evaluated again. Recurses
-## through the whole language object, so an offset() in any part is reached.
-.gkwq_alias_offsets <- function(e, map) {
-  if (is.call(e)) {
-    if (identical(e[[1L]], as.name("offset"))) {
-      nm <- map[[paste(deparse(e), collapse = "")]]
-      if (!is.null(nm)) e[[2L]] <- as.name(nm)
-      return(e)
-    }
-    for (i in seq_along(e)[-1L]) e[[i]] <- .gkwq_alias_offsets(e[[i]], map)
-  }
-  e
+## Exact weighted quantile minimising sum(w_i * rho_tau(x_i - q)).
+## Drops non-positive or non-finite weights; scales weights by max(w) to avoid
+## overflow, short-circuits boundary probabilities 0 and 1, and breaks flat
+## interior ties symmetrically at the midpoint (matching type = 2).
+.gkwq_wquantile <- function(x, w, probs) {
+  keep <- is.finite(x) & is.finite(w) & w > 0
+  x <- x[keep]; w <- w[keep]
+  m <- length(x)
+  if (m == 0L) return(rep(NA_real_, length(probs)))
+  ord <- order(x)
+  x <- x[ord]; w <- w[ord]
+  w <- w / max(w)
+  cw <- cumsum(w) / sum(w)
+  vapply(probs, function(p) {
+    if (!is.finite(p)) return(NA_real_)
+    if (p <= 0) return(x[1L])
+    if (p >= 1) return(x[m])
+    idx <- which(cw >= p)[1L]
+    if (is.na(idx)) idx <- m
+    if (idx < m && cw[idx] == p) 0.5 * (x[idx] + x[idx + 1L]) else x[idx]
+  }, numeric(1))
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x

@@ -21,7 +21,8 @@
 #'
 #' `maxit` and `reltol` are translated to whichever optimizer is in use
 #' (`iter.max` and `eval.max = 2 * maxit` with `rel.tol` for `nlminb`; `maxit`
-#' and `reltol` for `optim`). Raise `maxit` when the optimizer reports a non-zero
+#' and `factr` mapped from `reltol` for `"L-BFGS-B"`; `maxit` and `reltol` for
+#' the other `optim` methods). Raise `maxit` when the optimizer reports a non-zero
 #' convergence code, which [gkwqreg()] turns into a warning and `summary()`
 #' repeats. If more iterations do not help, `"BFGS"` is the usual second attempt
 #' and `"Nelder-Mead"` a slow, derivative-free fallback for a badly scaled

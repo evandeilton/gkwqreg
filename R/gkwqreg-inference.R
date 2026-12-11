@@ -340,9 +340,10 @@ print.anova.gkwqreg <- function(x, ...) {
 #' null hypothesis of restriction exists and no degrees of freedom remain.
 #'
 #' @param object,object2 Two `"gkwqreg"` fits at the same quantile level and
-#'   over the same observations. The order matters only through the sign of the
-#'   statistic: `object` is model 1 and `object2` is model 2. The two may differ
-#'   in family, in anchor, in the covariates entering any part, or in all three.
+#'   over the same observations and weights. The order matters only through the
+#'   sign of the statistic: `object` is model 1 and `object2` is model 2. The
+#'   two may differ in family, in anchor, in covariates, in link functions, or
+#'   in offsets.
 #' @param correction Logical. If `TRUE`, the default, apply the BIC-style
 #'   dimension correction described below, which penalizes whichever model
 #'   estimates more coefficients. If `FALSE`, compare the raw per-observation
@@ -460,12 +461,12 @@ print.anova.gkwqreg <- function(x, ...) {
 #' different samples give differences \eqn{m_i} that are not paired.
 #'
 #' Two further situations stop with an error rather than returning a value.
-#' Comparing a fit with itself -- the same family, the same anchor, and
-#' identical covariates in every part -- is refused, since there would then be
-#' no second model left for the test to weigh against the first; merely
-#' sharing a family and anchor does not trigger this, and two fits that share
-#' both but differ in their covariates remain two different models and are
-#' compared normally. Separately, if the per-observation differences
+#' Comparing a fit with itself -- the same family, anchor, covariates, links,
+#' link scales and offsets in every part -- is refused, since there would then
+#' be no second model left for the test to weigh against the first; differing
+#' in any of those (for instance, two link functions on the same family and
+#' covariates) remains a valid non-nested comparison. Separately, if the
+#' per-observation differences
 #' \eqn{m_i} (\eqn{\tilde m_i} under `correction = TRUE`) happen to be
 #' numerically constant across every observation, their sample variance
 #' \eqn{s^2} is zero and \eqn{Z} is `0/0`: an undefined statistic, not a tie,
@@ -546,16 +547,24 @@ vuong_test <- function(object, object2, correction = TRUE) {
   if (!isTRUE(all.equal(object$tau, object2$tau))) {
     stop("both fits must use the same quantile level.", call. = FALSE)
   }
-  if (object$nobs != object2$nobs) {
+  if (object$nobs != object2$nobs ||
+      (!is.null(object$y) && !is.null(object2$y) &&
+       !isTRUE(all.equal(object$y, object2$y)))) {
     stop("both fits must use the same observations.", call. = FALSE)
   }
+  if (!isTRUE(all.equal(object$weights, object2$weights))) {
+    stop("both fits must use the same weights.", call. = FALSE)
+  }
   ## Vuong's statistic is asymptotically standard normal only when the two
-  ## models are non-nested. Under nesting omega^2 tends to zero, n*LR converges
-  ## to a mixture of chi-squares instead, and the N(0,1) reference reports a
-  ## verdict it has no basis for -- kw against ekw gives z = 14.5 here. anova()
-  ## already refuses the reverse mistake; this refuses its own.
-  if (.gkwq_family_nested(object$family, object2$family) ||
-      .gkwq_family_nested(object2$family, object$family)) {
+  ## models are non-nested. Under nesting (same anchor, nested families)
+  ## omega^2 tends to zero, n*LR converges to a mixture of chi-squares instead,
+  ## and the N(0,1) reference reports a verdict it has no basis for -- kw
+  ## against ekw (same anchor) gives z = 14.5 here. Different anchors are NOT
+  ## nested even when one family nests the other (anova() refuses them too), so
+  ## this guard applies only when both fits share the same anchor.
+  if (identical(object$anchor, object2$anchor) &&
+      (.gkwq_family_nested(object$family, object2$family) ||
+       .gkwq_family_nested(object2$family, object$family))) {
     stop("families ", sQuote(object$family), " and ", sQuote(object2$family),
          " are nested, so the Vuong statistic is not standard normal under ",
          "the null. Use anova() for a likelihood-ratio test instead.",
@@ -569,10 +578,13 @@ vuong_test <- function(object, object2, correction = TRUE) {
   ## covariates are still two different models.
   if (identical(object$family, object2$family) &&
       identical(object$anchor, object2$anchor) &&
-      identical(deparse(object$formula), deparse(object2$formula))) {
+      identical(deparse(object$formula), deparse(object2$formula)) &&
+      identical(object$link, object2$link) &&
+      isTRUE(all.equal(object$link_scale, object2$link_scale)) &&
+      isTRUE(all.equal(object$offsets, object2$offsets))) {
     stop("both fits use family ", sQuote(object$family), " with anchor ",
-         sQuote(object$anchor), " and the same covariates; a Vuong test ",
-         "compares two different models.", call. = FALSE)
+         sQuote(object$anchor), " and the same covariates, links and offsets; ",
+         "a Vuong test compares two different models.", call. = FALSE)
   }
   ## n must be length(m): mean() and sd() below divide by the row count, and
   ## sqrt(n) has to sit on the same scale or the two disagree about how many

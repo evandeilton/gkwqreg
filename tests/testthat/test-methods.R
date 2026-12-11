@@ -37,12 +37,29 @@ test_that("V14: the full S3 surface runs on all seven families", {
     expect_type(getCall(f), "language")
     expect_silent(invisible(capture.output(print(family(f)))))
 
-    if (isTRUE(f$convergence == 0)) {
-      ## A converged fit must carry a covariance one can actually use.
+    if (fam %in% c("kw", "ekw", "beta")) {
+      ## Well-identified families on kw data must converge cleanly with a
+      ## positive-definite covariance and no warnings.
+      expect_equal(f$convergence, 0, info = lab)
       ev <- eigen(vcov(f), symmetric = TRUE, only.values = TRUE)$values
-      expect_gt(min(ev), 0)
-      expect_false(anyNA(suppressWarnings(confint(f))))
+      expect_gt(min(ev), 0, label = paste("PD vcov,", lab))
+      expect_false(anyNA(confint(f)), info = lab)
+      expect_length(warns, 0L)
+    }
+
+    if (isTRUE(f$convergence == 0)) {
+      ## A converged fit must have finite estimates; if it stopped on an
+      ## overparametrized ridge (e.g. bkw at gamma = 1 where beta*(delta+1)
+      ## is confounded), the non-PD information matrix must be warned about
+      ## rather than passing silently.
       expect_true(all(is.finite(coef(f))), info = lab)
+      ev <- eigen(vcov(f), symmetric = TRUE, only.values = TRUE)$values
+      if (min(ev) > 0) {
+        expect_false(anyNA(suppressWarnings(confint(f))), info = lab)
+      } else {
+        expect_true(any(grepl("not positive definite", warns, fixed = TRUE)),
+                    label = paste("non-PD information is reported for", lab))
+      }
     } else {
       ## And a fit that did not converge must say so rather than pass quietly.
       expect_true(any(grepl("converge", warns, fixed = TRUE)),
@@ -298,22 +315,29 @@ test_that("a non-positive variance gives NA, never a standard error of zero", {
 
 test_that("summary() weights the loss it compares against the weighted pinball", {
   ## object$pinball comes from the tape, where it is weighted and divided by
-  ## sum(w). summary() built its null loss and its coverage with plain means,
-  ## so Pseudo-R1 = 1 - pinball/pin0 had a weighted numerator over an
-  ## unweighted denominator whenever weights were supplied.
+  ## sum(w). Both the null quantile and the null loss must use the same
+  ## weights so a frequency-weighted fit matches its replicated-row oracle
+  ## and an intercept-only fit can never beat the weighted nonparametric null.
   set.seed(17); n <- 200; x <- stats::runif(n)
   d <- data.frame(y = stats::qbeta(stats::runif(n), 2 + x, 3), x = x,
-                  w = rep(c(1, 5), length.out = n))
+                  w = rep(c(1L, 5L), length.out = n))
+  dr <- d[rep(seq_len(n), times = d$w), ]
 
   fw <- gkwqreg(y ~ x, d, tau = 0.7, family = "kw", weights = w)
+  fr <- gkwqreg(y ~ x, dr, tau = 0.7, family = "kw")
   sw <- summary(fw)
+  sr <- summary(fr)
   expect_equal(sw$coverage,
                sum(d$w * (fw$y <= fitted(fw))) / sum(d$w), tolerance = 1e-12)
+  expect_equal(sw$coverage, sr$coverage, tolerance = 1e-5)
+  expect_equal(sw$pseudo_r1, sr$pseudo_r1, tolerance = 1e-5)
 
-  null_q <- stats::quantile(fw$y, probs = 0.7, names = FALSE, type = 7)
-  e0 <- fw$y - null_q
-  pin0 <- sum(d$w * e0 * (0.7 - (e0 < 0))) / sum(d$w)
-  expect_equal(sw$pseudo_r1, 1 - fw$pinball / pin0, tolerance = 1e-12)
+  ## Under weights correlated with y, an intercept-only fit must not report a
+  ## bogus positive Pseudo-R1.
+  d_corr <- d
+  d_corr$wc <- ifelse(d_corr$y > stats::median(d_corr$y), 10, 1)
+  f_null <- gkwqreg(y ~ 1, d_corr, tau = 0.5, family = "kw", weights = wc)
+  expect_lte(summary(f_null)$pseudo_r1, 1e-12)
 
   ## Unit weights must reproduce the plain means exactly.
   f0 <- gkwqreg(y ~ x, d, tau = 0.7, family = "kw")
@@ -367,11 +391,20 @@ test_that("vuong_test is invariant to a constant reweighting", {
 
   v  <- vuong_test(f1, f2)
   vw <- vuong_test(fw1, fw2)
-  ## tolerance absorbs ordinary optimizer noise between the two independent
-  ## fits; the bug this guards against was a factor of sqrt(3), not a rounding
-  ## error.
-  expect_equal(vw$statistic, v$statistic, tolerance = 1e-6)
-  expect_equal(vw$p.value, v$p.value, tolerance = 1e-6)
+  ## With default reltol = 1e-10, parameter stopping noise is O(sqrt(reltol))
+  ## ~ 1e-5, which enters per-observation loglik_i linearly; 1e-4 absorbs that
+  ## optimizer noise while still catching the sqrt(3) (~73%) scaling bug.
+  expect_equal(vw$statistic, v$statistic, tolerance = 1e-4)
+  expect_equal(vw$p.value, v$p.value, tolerance = 1e-4)
+
+  ## Exact algebraic invariance of vuong_test() at identical parameters:
+  f1s <- f1; f2s <- f2
+  f1s$loglik_i <- 3 * f1$loglik_i; f2s$loglik_i <- 3 * f2$loglik_i
+  f1s$weights <- rep(3, n); f2s$weights <- rep(3, n)
+  f1s$nobs_eff <- 3 * n; f2s$nobs_eff <- 3 * n
+  vs <- vuong_test(f1s, f2s)
+  expect_equal(vs$statistic, v$statistic, tolerance = 1e-14)
+  expect_equal(vs$p.value, v$p.value, tolerance = 1e-14)
 })
 
 test_that("print.summary.gkwqreg only claims log-odds under the logit link", {
@@ -421,4 +454,86 @@ test_that("coef.gkwqregs() and fitted.gkwqregs() forward `...` to each fit", {
   expect_false(isTRUE(all.equal(fit_quantile, fit_mean)))
   expect_equal(unname(fit_mean[, "0.50"]),
                unname(fitted(fits$fits[[2]], type = "mean")))
+
+  ## A single-coefficient part (the default intercept-only alpha) must still
+  ## come back as a 1 x m matrix rather than crashing in colnames<- after
+  ## sapply() drops to a vector; multiple parts return a list rather than a
+  ## mangled list-matrix.
+  cf_alpha <- coef(fits, part = "alpha")
+  expect_true(is.matrix(cf_alpha))
+  expect_equal(dim(cf_alpha), c(1L, 3L))
+  expect_equal(colnames(cf_alpha), c("0.25", "0.50", "0.75"))
+  expect_equal(unname(cf_alpha[1L, "0.50"]),
+               unname(coef(fits$fits[[2]], part = "alpha")))
+
+  cf_both <- coef(fits, part = c("mu", "alpha"))
+  expect_true(is.list(cf_both))
+  expect_length(cf_both, 3L)
+
+  ## fitted(fits, type = "parameter") returns a list rather than mangling
+  ## data frames into a list-matrix.
+  fp <- fitted(fits, type = "parameter")
+  expect_true(is.list(fp))
+  expect_length(fp, 3L)
+  expect_s3_class(fp[[1L]], "data.frame")
+})
+
+test_that("vuong_test compares different links, cross-anchor nested families, and refuses invalid pairs", {
+  d <- sim_kw(n = 200)
+  f_logit   <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+                       link = c(mu = "logit"))
+  f_cloglog <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+                       link = c(mu = "cloglog"))
+  vt <- vuong_test(f_logit, f_cloglog)
+  expect_s3_class(vt, "gkwq_vuong")
+  expect_true(is.finite(vt$statistic))
+
+  ## Cross-anchor nested families (kw/alpha vs ekw/beta) are genuinely non-nested
+  ## (anova refuses them), so vuong_test must accept them.
+  f_kwa <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", anchor = "alpha")
+  f_ekb <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "ekw", anchor = "beta")
+  vt_ca <- vuong_test(f_kwa, f_ekb)
+  expect_s3_class(vt_ca, "gkwq_vuong")
+  expect_true(is.finite(vt_ca$statistic))
+
+  ## Mismatched weights or mismatched response observations are refused
+  fw <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+                weights = rep(2, nrow(d)))
+  expect_error(vuong_test(f_logit, fw), "weights")
+
+  d2 <- sim_kw(n = 200, seed = 99)
+  f_other <- gkwqreg(y ~ x, data = d2, tau = 0.5, family = "kw", anchor = "alpha")
+  expect_error(vuong_test(f_logit, f_other), "same observations")
+})
+
+test_that("all supported optim methods run cleanly without spurious warnings", {
+  d <- sim_kw(n = 150)
+  f_ref <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
+  for (m in c("BFGS", "L-BFGS-B", "CG", "Nelder-Mead")) {
+    f_m <- expect_no_warning(
+      gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw",
+              control = gkwq_control(method = m))
+    )
+    expect_equal(f_m$convergence, 0, info = m)
+    expect_equal(unname(coef(f_m)), unname(coef(f_ref)), tolerance = 1e-3,
+                 info = m)
+  }
+})
+
+test_that("multi-tau fit honours weights/offset/subset even when data has column `ev`", {
+  ## .gkwq_fit_many() used to re-evaluate .gkwq_eval_mf_args() on the already
+  ## evaluated `ev$weights`/`ev$offset`, silently dropping them whenever `data`
+  ## had a column named `ev`.
+  set.seed(5)
+  d <- sim_kw(n = 150)
+  d$ev <- stats::runif(150)
+  d$w  <- rep(c(1, 4), length.out = 150)
+  d$off <- stats::rnorm(150, 0, 0.25)
+
+  fits <- gkwqreg(y ~ x, data = d, tau = c(0.25, 0.75), family = "kw",
+                  weights = w, offset = off, subset = x > -1)
+  f25  <- gkwqreg(y ~ x, data = d, tau = 0.25, family = "kw",
+                  weights = w, offset = off, subset = x > -1)
+  expect_equal(fits$nobs, nobs(f25))
+  expect_equal(unname(coef(fits)[, "0.25"]), unname(coef(f25)), tolerance = 1e-6)
 })

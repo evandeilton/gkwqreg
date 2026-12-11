@@ -78,7 +78,7 @@ inline T lbeta_(const T &p, const T &q) {
 }
 
 // ---------------------------------------------------------------------
-// Series for I_x(p,q) together with dI/dp and dI/dq.
+// Unscaled series for dI/dp and dI/dq, with exp(L) factored out.
 //
 //   I_x(p,q) = exp(L) * S,   L = p log x + q log(1-x) - log p - lbeta(p,q)
 //   S = sum_{k>=0} T_k,      T_0 = 1,  T_k = T_{k-1} * x (p+q+k-1)/(p+k)
@@ -87,22 +87,28 @@ inline T lbeta_(const T &p, const T &q) {
 //   dT_k/dp = dT_{k-1}/dp * r_k + T_{k-1} * x (1-q)/(p+k)^2
 //   dT_k/dq = dT_{k-1}/dq * r_k + T_{k-1} * x /(p+k)
 //
-// Caller must ensure x <= (p+1)/(p+q+2); ibeta_deriv() enforces it via
+// We return Ap = S * dLp + dSp and Aq = S * dLq + dSq, so that
+//   dI/dp = exp(L) * Ap,   dI/dq = exp(L) * Aq.
+// Factoring out exp(L) lets the atomics cancel L against log_dbeta(x,p,q)
+// algebraically (exp(L)/f = x*(1-x)/p), avoiding both 0*Inf NaNs in far tails
+// and catastrophic cancellation in lbeta(p,q) at large shapes.
+//
+// Caller must ensure x <= (p+1)/(p+q+2); ibeta_deriv_scaled() enforces it via
 // the reflection identity, which keeps every r_k < 1 so the terms decay
 // monotonically.  Because gkwqreg constrains delta >= 0, the second
 // shape q = delta+1 is always >= 1, and the decay rate is bounded by
 // r_1 = x(p+q)/(p+1) <= (p+q)/(p+q+2).
 // ---------------------------------------------------------------------
 template <class T>
-inline void ibeta_series(const T &x, const T &p, const T &q,
-                         T &I, T &dIdp, T &dIdq,
-                         int maxit = 2000, double tol = 1e-16) {
-  T L    = p * log(x) + q * log(T(1.0) - x) - log(p) - lbeta_(p, q);
+inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
+                                T &S, T &Ap, T &Aq,
+                                int maxit = 2000, double tol = 1e-16) {
   T dgpq = digamma_bf(p + q);
   T dLp  = log(x)          - T(1.0) / p - (digamma_bf(p) - dgpq);
   T dLq  = log(T(1.0) - x)              - (digamma_bf(q) - dgpq);
 
-  T Tk = T(1.0), S = T(1.0);
+  T Tk = T(1.0);
+  S    = T(1.0);
   T dSp = T(0.0), dSq = T(0.0), dTp = T(0.0), dTq = T(0.0);
 
   for (int k = 1; k <= maxit; k++) {
@@ -118,28 +124,30 @@ inline void ibeta_series(const T &x, const T &p, const T &q,
     if (fabs(asDouble(Tk)) < tol * fabs(asDouble(S))) break;
   }
 
-  T eL = exp(L);
-  I    = eL * S;
-  dIdp = eL * (S * dLp + dSp);
-  dIdq = eL * (S * dLq + dSq);
+  Ap = S * dLp + dSp;
+  Aq = S * dLq + dSq;
 }
 
-// Reflection wrapper: I_x(p,q) = 1 - I_{1-x}(q,p), so the derivatives
-// swap roles and change sign.
+// Reflection wrapper: I_x(p,q) = 1 - I_{1-x}(q,p), so the derivatives swap
+// roles and change sign, and L_eff = p log x + q log(1-x) - log(peff) - lbeta(p,q)
+// satisfies exp(L_eff) / f(x;p,q) = x*(1-x)/peff = c on both branches.
 template <class T>
-inline void ibeta_deriv(const T &x, const T &p, const T &q,
-                        T &I, T &dIdp, T &dIdq) {
-  // See header note: both sides compute the same quantity.
+inline void ibeta_deriv_scaled(const T &x, const T &p, const T &q,
+                               T &Up, T &Uq, T &peff, T &c) {
+  // See header note: both sides yield the identical mathematical ratios in the
+  // atomics below.
   if (asDouble(x) <= asDouble((p + T(1.0)) / (p + q + T(2.0)))) {
-    ibeta_series(x, p, q, I, dIdp, dIdq);
+    T S;
+    ibeta_series_scaled(x, p, q, S, Up, Uq);
+    peff = p;
+    c    = (x / p) * (T(1.0) - x);
   } else {
-    T Ir;
-    T dr_dq;
-    T dr_dp;
-    ibeta_series(T(1.0) - x, q, p, Ir, dr_dq, dr_dp);  // note swapped roles
-    I    = T(1.0) - Ir;
-    dIdp = -dr_dp;
-    dIdq = -dr_dq;
+    T S, Ap_r, Aq_r;
+    ibeta_series_scaled(T(1.0) - x, q, p, S, Ap_r, Aq_r);  // note swapped roles
+    Up   = -Aq_r;
+    Uq   = -Ap_r;
+    peff = q;
+    c    = x * ((T(1.0) - x) / q);
   }
 }
 
@@ -221,16 +229,25 @@ TMB_ATOMIC_STATIC_FUNCTION(
     // ATOMIC_REVERSE  (locals prefixed: the macro's own reverse() already
     // has parameters named p and q)
     Type z_   = ty[0];
-    Type sh1_ = tx[1];
-    Type sh2_ = tx[2];
-    Type inv_f = exp(-gkwq::log_dbeta_(z_, sh1_, sh2_));
-    Type I_;
-    Type dIdp_;
-    Type dIdq_;
-    gkwq::ibeta_deriv(z_, sh1_, sh2_, I_, dIdp_, dIdq_);
-    px[0] =  inv_f * py[0];
-    px[1] = -dIdp_ * inv_f * py[0];
-    px[2] = -dIdq_ * inv_f * py[0];
+    if (asDouble(z_) <= 0.0 || asDouble(z_) >= 1.0) {
+      // Rf_qbeta underflowed to 0 or rounded to 1; downstream pos_clamp/neg_clamp
+      // zeros the sensitivity anyway, whereas log(0) would produce 0*(-Inf)=NaN.
+      px[0] = Type(0.0);
+      px[1] = Type(0.0);
+      px[2] = Type(0.0);
+    } else {
+      Type sh1_ = tx[1];
+      Type sh2_ = tx[2];
+      Type Up_;
+      Type Uq_;
+      Type peff_;
+      Type c_;
+      gkwq::ibeta_deriv_scaled(z_, sh1_, sh2_, Up_, Uq_, peff_, c_);
+      Type inv_f_ = exp(-gkwq::log_dbeta_(z_, sh1_, sh2_));
+      px[0] =  inv_f_ * py[0];
+      px[1] = -c_ * Up_ * py[0];
+      px[2] = -c_ * Uq_ * py[0];
+    }
 )
 
 // =====================================================================
@@ -238,9 +255,9 @@ TMB_ATOMIC_STATIC_FUNCTION(
 //
 //  The implicit anchor of the `beta` family.  Same implicit function
 //  theorem, differentiated the other way round:
-//      dp/dmu  = -f(mu) / (dI/dp)
-//      dp/dq   = -(dI/dq) / (dI/dp)
-//      dp/dtau =  1 / (dI/dp)
+//      dp/dmu  = -f(mu) / (dI/dp)  = -(peff / (mu*(1-mu))) / Up
+//      dp/dq   = -(dI/dq) / (dI/dp) = -Uq / Up
+//      dp/dtau =  1 / (dI/dp)       =  exp(-L_eff) / Up
 // =====================================================================
 TMB_ATOMIC_STATIC_FUNCTION(
     // ATOMIC_NAME
@@ -256,14 +273,16 @@ TMB_ATOMIC_STATIC_FUNCTION(
     Type mu_  = tx[0];
     Type sh2_ = tx[1];
     Type sh1_ = ty[0];
-    Type I_;
-    Type dIdp_;
-    Type dIdq_;
-    gkwq::ibeta_deriv(mu_, sh1_, sh2_, I_, dIdp_, dIdq_);
-    Type inv_dIdp = Type(1.0) / dIdp_;
-    px[0] = -exp(gkwq::log_dbeta_(mu_, sh1_, sh2_)) * inv_dIdp * py[0];
-    px[1] = -dIdq_ * inv_dIdp * py[0];
-    px[2] =  inv_dIdp * py[0];
+    Type Up_;
+    Type Uq_;
+    Type peff_;
+    Type c_;
+    gkwq::ibeta_deriv_scaled(mu_, sh1_, sh2_, Up_, Uq_, peff_, c_);
+    Type Leff_ = sh1_ * log(mu_) + sh2_ * log(Type(1.0) - mu_)
+               - log(peff_) - gkwq::lbeta_(sh1_, sh2_);
+    px[0] = -(peff_ / (mu_ * (Type(1.0) - mu_))) / Up_ * py[0];
+    px[1] = -(Uq_ / Up_) * py[0];
+    px[2] =  exp(-Leff_) / Up_ * py[0];
 )
 
 #endif  // GKWQ_ATOMIC_HPP

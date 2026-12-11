@@ -613,6 +613,45 @@ gkwqreg <- function(formula, data, tau = 0.5,
 ## explode. Hence the quantile-shifted OLS and the feasibility sweep.
 ## ---------------------------------------------------------------------------
 
+## Return coefficient vector c such that X %*% c == 1 everywhere, or NULL when
+## the constant 1 is not in col(X). Fast-paths "(Intercept)" and also detects
+## factor-only designs without an explicit intercept (e.g. `~ 0 + g`).
+.gkwq_const_vec <- function(X) {
+  p <- ncol(X)
+  if (p == 0L) return(NULL)
+  cn <- colnames(X)
+  if (!is.null(cn) && "(Intercept)" %in% cn) {
+    v <- numeric(p)
+    v[match("(Intercept)", cn)] <- 1
+    return(v)
+  }
+  n <- nrow(X)
+  if (p >= n) return(NULL)
+  v <- stats::lm.fit(X, rep(1, n))$coefficients
+  v[is.na(v)] <- 0
+  if (all(is.finite(v)) && max(abs(as.numeric(X %*% v) - 1)) < 1e-8) v else NULL
+}
+
+.gkwq_start_part <- function(Xp, offp, val, link, scale) {
+  pk <- ncol(Xp)
+  if (pk == 0L) return(numeric(0))
+  cp <- .gkwq_const_vec(Xp)
+  gval <- .gkwq_linkfun(max(val, 1e-6), link, scale)
+  if (!is.finite(gval)) gval <- 0
+  if (!is.null(cp)) return((gval - mean(offp)) * cp)
+  ## No constant in col(Xp) (e.g. ~ 0 + z): 0 is safe whenever g^-1(0) > 0
+  ## (log link) and there is no offset; otherwise project the target constant
+  ## onto col(Xp) so the starting shape is positive.
+  if (all(offp == 0) &&
+      is.finite(.gkwq_linkinv(0, link, scale)) &&
+      .gkwq_linkinv(0, link, scale) > 0) {
+    return(numeric(pk))
+  }
+  bk <- stats::lm.fit(Xp, rep(gval, nrow(Xp)) - offp)$coefficients
+  bk[!is.finite(bk)] <- 0
+  bk
+}
+
 .gkwq_start <- function(yv, md, spec, tau, links, scales, control) {
   if (control$start_method == "user") {
     st <- control$start
@@ -620,6 +659,16 @@ gkwqreg <- function(formula, data, tau = 0.5,
     if (length(miss)) {
       stop("`start` is missing parts: ", paste(sQuote(miss), collapse = ", "),
            call. = FALSE)
+    }
+    for (p in spec$parts) {
+      expected <- ncol(md$X[[p]])
+      got <- length(st[[p]])
+      if (got != expected) {
+        stop(sprintf(
+          "`start` part %s has length %d, expected %d.",
+          sQuote(p), got, expected
+        ), call. = FALSE)
+      }
     }
     return(list(user = st[spec$parts]))
   }
@@ -642,15 +691,26 @@ gkwqreg <- function(formula, data, tau = 0.5,
 
   ## STEP 2 -- quantile-shifted OLS on the link scale. With an intercept-only
   ## design this returns exactly g(quantile(y, tau)), so STEP 1 and STEP 2 agree
-  ## by construction rather than by luck.
+  ## by construction rather than by luck. Handles no-intercept, factor-only,
+  ## rank-deficient and 0-column quantile parts safely.
   X1 <- md$X[[1L]]
+  o1 <- md$offsets[["mu"]]
+  p1 <- ncol(X1)
+  c1 <- .gkwq_const_vec(X1)
   z <- .gkwq_linkfun(yv, links[["mu"]], scales[["mu"]])
-  b1 <- tryCatch(qr.solve(X1, z), error = function(e) {
-    c(stats::median(z), rep(0, ncol(X1) - 1L))
-  })
-  if (anyNA(b1)) b1 <- c(stats::median(z), rep(0, ncol(X1) - 1L))
-  r <- as.numeric(z - X1 %*% b1)
-  b1[1L] <- b1[1L] + stats::quantile(r, probs = tau, names = FALSE, type = 7)
+  if (p1 == 0L) {
+    b1 <- numeric(0)
+  } else {
+    b1 <- stats::lm.fit(X1, z - o1)$coefficients
+    b1[is.na(b1)] <- 0
+    if (any(!is.finite(b1))) {
+      b1 <- if (!is.null(c1)) stats::median(z - o1) * c1 else numeric(p1)
+    }
+    if (!is.null(c1)) {
+      r <- as.numeric(z - (as.numeric(X1 %*% b1) + o1))
+      b1 <- b1 + stats::quantile(r, probs = tau, names = FALSE, type = 7) * c1
+    }
+  }
 
   start <- vector("list", length(parts))
   names(start) <- parts
@@ -658,26 +718,28 @@ gkwqreg <- function(formula, data, tau = 0.5,
 
   ## STEP 3 -- nuisance intercepts from the marginal fit, slopes at zero.
   for (p in parts[-1L]) {
-    bk <- numeric(ncol(md$X[[p]]))
-    bk[1L] <- .gkwq_linkfun(max(th0[[p]], 1e-6), links[[p]], scales[[p]])
-    if (!is.finite(bk[1L])) bk[1L] <- 0
-    start[[p]] <- bk
+    start[[p]] <- .gkwq_start_part(md$X[[p]], md$offsets[[p]], th0[[p]],
+                                   links[[p]], scales[[p]])
   }
 
   ## STEP 4 -- feasibility sweep: evaluate the anchor in R at the proposed
   ## start. Cheaper to discover an infeasible start here than as a tape full of
   ## NaNs.
-  if (!.gkwq_feasible(start, md, spec, tau, links, scales, control)) {
+  if (!.gkwq_feasible(start, yv, md, spec, tau, links, scales, control)) {
     mu0 <- stats::quantile(yv, probs = tau, names = FALSE, type = 7)
     mu0 <- min(max(mu0, control$eps_mu), 1 - control$eps_mu)
-    start[["mu"]] <- c(.gkwq_linkfun(mu0, links[["mu"]], scales[["mu"]]),
-                       rep(0, ncol(X1) - 1L))
-    for (p in parts[-1L]) {
-      bk <- numeric(ncol(md$X[[p]]))
-      bk[1L] <- .gkwq_linkfun(neutral[[p]], links[[p]], scales[[p]])
-      start[[p]] <- bk
+    start[["mu"]] <- if (p1 == 0L) {
+      numeric(0)
+    } else if (!is.null(c1)) {
+      .gkwq_linkfun(mu0, links[["mu"]], scales[["mu"]]) * c1
+    } else {
+      numeric(p1)
     }
-    if (!.gkwq_feasible(start, md, spec, tau, links, scales, control)) {
+    for (p in parts[-1L]) {
+      start[[p]] <- .gkwq_start_part(md$X[[p]], md$offsets[[p]], neutral[[p]],
+                                     links[[p]], scales[[p]])
+    }
+    if (!.gkwq_feasible(start, yv, md, spec, tau, links, scales, control)) {
       stop("could not find a feasible starting value: the anchor is not finite ",
            "and positive anywhere on the tried starts. This usually means the ",
            "response is concentrated at a boundary; try a different anchor ",
@@ -711,26 +773,29 @@ gkwqreg <- function(formula, data, tau = 0.5,
 }
 
 ## Evaluate the anchor at a proposed start using the R implementation.
-.gkwq_feasible <- function(start, md, spec, tau, links, scales, control) {
-  pars <- .gkwq_eval_parts(start, md, spec, links, scales)
+.gkwq_feasible <- function(start, yv, md, spec, tau, links, scales, control) {
+  pars <- .gkwq_eval_parts(start, md, spec, links, scales, tiny = control$tiny)
   mu <- pmin(pmax(pars$mu, control$eps_mu), 1 - control$eps_mu)
   P <- try(.gkwq_reconstruct(mu, tau, spec, pars$theta), silent = TRUE)
   if (inherits(P, "try-error")) return(FALSE)
   anc <- P[, match(spec$anchor, c("alpha", "beta", "gamma", "delta", "lambda"))]
   all(is.finite(anc)) && all(anc > 0) && all(anc < 1e8) &&
-    all(is.finite(.gkwq_logdens(md$y, P[, 1], P[, 2], P[, 3], P[, 4], P[, 5],
+    all(is.finite(.gkwq_logdens(yv, P[, 1], P[, 2], P[, 3], P[, 4], P[, 5],
                                 delta_is_zero = spec$delta_is_zero == 1L)))
 }
 
 ## Linear predictors -> conditional quantile and nuisance parameters, in R.
-.gkwq_eval_parts <- function(coef_list, md, spec, links, scales) {
+.gkwq_eval_parts <- function(coef_list, md, spec, links, scales, tiny = 1e-12) {
   eta <- lapply(spec$parts, function(p) {
-    as.numeric(md$X[[p]] %*% coef_list[[p]]) + md$offsets[[p]]
+    Xp <- md$X[[p]]
+    if (ncol(Xp) > 0L) as.numeric(Xp %*% coef_list[[p]]) + md$offsets[[p]]
+    else md$offsets[[p]]
   })
   names(eta) <- spec$parts
   mu <- .gkwq_linkinv(eta[["mu"]], links[["mu"]], scales[["mu"]])
   theta <- lapply(spec$parts[-1L], function(p) {
-    .gkwq_linkinv(eta[[p]], links[[p]], scales[[p]])
+    v <- .gkwq_linkinv(eta[[p]], links[[p]], scales[[p]])
+    if (p == "delta") pmax(v, 0) else pmax(v, tiny)
   })
   names(theta) <- spec$parts[-1L]
   list(eta = eta, mu = mu, theta = theta)
@@ -738,13 +803,35 @@ gkwqreg <- function(formula, data, tau = 0.5,
 
 ## Intercept-only pre-fit: same tape, design matrices collapsed to intercepts.
 .gkwq_prefit <- function(start, yv, md, spec, tau, links, scales, control) {
+  cvecs <- stats::setNames(
+    lapply(spec$parts, function(p) .gkwq_const_vec(md$X[[p]])),
+    spec$parts
+  )
+  if (all(vapply(cvecs, is.null, logical(1)))) return(NULL)
+
   n <- length(yv)
   md0 <- md
+  st0 <- vector("list", length(spec$parts))
+  names(st0) <- spec$parts
+  neutral <- c(alpha = 1, beta = 1, gamma = 1, delta = 0.5, lambda = 1)
+  mu0 <- min(max(stats::quantile(yv, probs = tau, names = FALSE, type = 7),
+                 control$eps_mu), 1 - control$eps_mu)
   for (p in spec$parts) {
     md0$X[[p]] <- matrix(1, n, 1, dimnames = list(NULL, "(Intercept)"))
     md0$offsets[[p]] <- rep(0, n)
+    Xp <- md$X[[p]]
+    cn <- colnames(Xp)
+    if (!is.null(cn) && "(Intercept)" %in% cn) {
+      st0[[p]] <- start[[p]][match("(Intercept)", cn)]
+    } else if (ncol(Xp) > 0L && !is.null(cvecs[[p]])) {
+      st0[[p]] <- mean(as.numeric(Xp %*% start[[p]]))
+    } else if (p == "mu") {
+      st0[[p]] <- .gkwq_linkfun(mu0, links[[p]], scales[[p]])
+    } else {
+      v <- .gkwq_linkfun(neutral[[p]], links[[p]], scales[[p]])
+      st0[[p]] <- if (is.finite(v)) v else 0
+    }
   }
-  st0 <- lapply(start, function(b) b[1L])
   obj <- TMB::MakeADFun(
     data = .gkwq_tmb_data(yv, md0, spec, tau, links, scales, control),
     parameters = .gkwq_tmb_params(st0, md0, spec),
@@ -752,10 +839,22 @@ gkwqreg <- function(formula, data, tau = 0.5,
   )
   opt <- stats::nlminb(obj$par, obj$fn, obj$gr,
                        control = list(iter.max = 200L, eval.max = 400L))
+  if (!all(is.finite(opt$par))) return(NULL)
+
   k <- 0L
   for (p in spec$parts) {
     k <- k + 1L
-    start[[p]][1L] <- opt$par[[k]]
+    cp <- cvecs[[p]]
+    if (is.null(cp)) next
+    cn <- colnames(md$X[[p]])
+    if (!is.null(cn) && "(Intercept)" %in% cn) {
+      start[[p]][match("(Intercept)", cn)] <- opt$par[[k]]
+    } else if (p == "mu") {
+      shift <- opt$par[[k]] - mean(as.numeric(md$X[[p]] %*% start[[p]]))
+      start[[p]] <- start[[p]] + shift * cp
+    } else {
+      start[[p]] <- opt$par[[k]] * cp
+    }
   }
   start
 }
@@ -782,9 +881,15 @@ gkwqreg <- function(formula, data, tau = 0.5,
   pars <- lapply(candidates, function(st) {
     unlist(.gkwq_tmb_params(st, md, spec), use.names = FALSE)
   })
+  ## A candidate is usable only if both the objective AND its gradient are
+  ## finite there: a gradient-based optimizer started at a point with an
+  ## infinite gradient cannot move, and may even report convergence on the
+  ## spot.
   vals <- vapply(pars, function(p) {
     v <- tryCatch(as.numeric(obj$fn(p)), error = function(e) Inf)
-    if (!is.finite(v)) Inf else v
+    if (!is.finite(v)) return(Inf)
+    g <- tryCatch(as.numeric(obj$gr(p)), error = function(e) NA_real_)
+    if (!length(g) || any(!is.finite(g))) Inf else v
   }, numeric(1))
   if (all(!is.finite(vals))) {
     stop("no starting value gives a finite log-likelihood. The response may be ",
@@ -796,6 +901,18 @@ gkwqreg <- function(formula, data, tau = 0.5,
   start <- candidates[[best]]
 
   opt <- .gkwq_optimize(obj, pars[[best]], control)
+  ## An optimizer can report success at a point where the objective or its
+  ## gradient is not finite (a degenerate corner of the parameter space). That
+  ## is never a maximum, so it is recorded as non-convergence and therefore
+  ## warned about by .gkwq_build() rather than passing silently.
+  if (isTRUE(opt$convergence == 0)) {
+    f_end <- tryCatch(as.numeric(obj$fn(opt$par)), error = function(e) NA_real_)
+    g_end <- tryCatch(as.numeric(obj$gr(opt$par)), error = function(e) NA_real_)
+    if (!is.finite(f_end) || !length(g_end) || any(!is.finite(g_end))) {
+      opt$convergence <- 99L
+      opt$message <- "non-finite objective or gradient at the reported optimum"
+    }
+  }
   rep <- obj$report(opt$par)
 
   list(obj = obj, opt = opt, report = rep, start = start, tmb_data = tmb_data,
@@ -809,8 +926,18 @@ gkwqreg <- function(formula, data, tau = 0.5,
                                         eval.max = 2L * control$maxit,
                                         rel.tol = control$reltol))
     opt$value <- opt$objective
+  } else if (control$method == "L-BFGS-B") {
+    ## L-BFGS-B stops when reduction <= factr * .Machine$double.eps and warns
+    ## if passed `reltol`. Map reltol onto factr cleanly.
+    factr <- if (control$reltol <= 0) 0 else {
+      min(max(control$reltol / .Machine$double.eps, 1), 1e12)
+    }
+    opt <- stats::optim(par, obj$fn, obj$gr, method = "L-BFGS-B",
+                        control = list(maxit = control$maxit, factr = factr))
+    opt$objective <- opt$value
   } else {
-    opt <- stats::optim(par, obj$fn, obj$gr, method = control$method,
+    gr <- if (control$method == "Nelder-Mead") NULL else obj$gr
+    opt <- stats::optim(par, obj$fn, gr, method = control$method,
                         control = list(maxit = control$maxit,
                                        reltol = control$reltol))
     opt$objective <- opt$value
@@ -858,7 +985,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
       if (!is.null(vc)) {
         dimnames(vc) <- list(nms, nms)
         d <- diag(vc)
-        se <- ifelse(d > 0, sqrt(d), NA_real_)
+        se <- rep(NA_real_, length(d))
+        pos <- is.finite(d) & d > 0
+        se[pos] <- sqrt(d[pos])
         names(se) <- nms
         ## A positive diagonal does not make the matrix positive definite:
         ## H = [[-1, 2], [2, -1]] has eigenvalues 1 and -3, and its inverse has
@@ -923,7 +1052,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
     fitted.values = as.numeric(rep$muVec),
     linear.predictors = stats::setNames(
       lapply(spec$parts, function(p) {
-        as.numeric(md$X[[p]] %*% coef_list[[p]]) + md$offsets[[p]]
+        Xp <- md$X[[p]]
+        if (ncol(Xp) > 0L) as.numeric(Xp %*% coef_list[[p]]) + md$offsets[[p]]
+        else md$offsets[[p]]
       }), spec$parts),
     parameter_vectors = pv,
     loglik_i = as.numeric(rep$loglik_i),
@@ -955,10 +1086,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
                            contrasts, control, model, x, y) {
   spec <- .gkwq_family_info(family, anchor)
   .gkwq_check_identifiability(spec)
-  ev <- .gkwq_eval_mf_args(substitute(subset), substitute(weights),
-                           substitute(offset), data, parent.frame())
-  md <- .gkwq_model_data(formula, data, spec$parts, ev$subset, na.action,
-                         ev$weights, ev$offset, contrasts, family, spec$anchor)
+  md <- .gkwq_model_data(formula, data, spec$parts, subset, na.action,
+                         weights, offset, contrasts, family, spec$anchor)
   yv <- .gkwq_validate_y(md$y, control$eps_y)
   links <- .gkwq_links(link, spec$parts)
   scales <- .gkwq_link_scales(link_scale, links, spec$parts)
@@ -1009,6 +1138,12 @@ gkwqreg <- function(formula, data, tau = 0.5,
   ev1 <- function(e) {
     if (is.null(e)) return(NULL)
     v <- try(eval(e, data, env), silent = TRUE)
+    ## When `data` is itself an environment (e.g. missing `data` ->
+    ## environment(formula)), eval() ignores its `enclos` argument, so fall
+    ## back to the calling frame if the symbol was not found in `data`.
+    if ((inherits(v, "try-error") || is.function(v)) && is.environment(data)) {
+      v <- try(eval(e, env), silent = TRUE)
+    }
     if (inherits(v, "try-error") || is.function(v)) NULL else v
   }
   list(subset = ev1(sub_expr), weights = ev1(w_expr), offset = ev1(o_expr))

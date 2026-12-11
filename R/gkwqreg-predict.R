@@ -30,13 +30,17 @@
   } else {
     nd <- .gkwq_newdata_matrices(object, newdata, na.action = na.action)
     eta <- stats::setNames(lapply(object$parts, function(p) {
-      as.numeric(nd$X[[p]] %*% object$coef_list[[p]]) + nd$offsets[[p]]
+      Xp <- nd$X[[p]]
+      if (ncol(Xp) > 0L) as.numeric(Xp %*% object$coef_list[[p]]) + nd$offsets[[p]]
+      else nd$offsets[[p]]
     }), object$parts)
   }
   mu <- .gkwq_linkinv(eta[["mu"]], object$link[["mu"]], object$link_scale[["mu"]])
   mu <- pmin(pmax(mu, object$control$eps_mu), 1 - object$control$eps_mu)
+  tiny <- object$control$tiny %||% 1e-12
   theta <- stats::setNames(lapply(object$parts[-1L], function(p) {
-    .gkwq_linkinv(eta[[p]], object$link[[p]], object$link_scale[[p]])
+    v <- .gkwq_linkinv(eta[[p]], object$link[[p]], object$link_scale[[p]])
+    if (p == "delta") pmax(v, 0) else pmax(v, tiny)
   }), object$parts[-1L])
   list(eta = eta, mu = mu, theta = theta)
 }
