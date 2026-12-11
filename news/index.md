@@ -122,3 +122,17 @@ Generalized Kumaraswamy families.
   mismatched weights or observations; and
   [`plot.gkwq_process()`](https://evandeilton.github.io/gkwqreg/reference/plot.gkwq_process.md)
   handles `hessian = FALSE` and named `reference` vectors cleanly.
+- [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+  and the other `newdata` methods evaluate the `offset` argument of
+  [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+  in `newdata`; it was previously dropped there.
+- [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+  stops when `subset`, `weights` or `offset` cannot be evaluated,
+  instead of fitting without them.
+- Incomplete-beta derivatives (`beta` family anchor and `qbeta_safe`)
+  switch to the reflected series when the direct one would need more
+  terms than it runs, which gave wrong gradients for a large first shape
+  near the mode.
+- `log(1 - v^lambda)` in the log-density stays exact, with a finite
+  gradient, once `log v` underflows (large `beta` with small `y^alpha`).

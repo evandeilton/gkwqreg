@@ -104,7 +104,8 @@ gkwqreg(
 - subset:
 
   An optional expression selecting a subset of rows, evaluated in `data`
-  first and then in the calling frame.
+  first and then in the calling frame. As for `weights` and `offset`, an
+  expression that cannot be evaluated is an error.
 
 - weights:
 

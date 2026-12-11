@@ -138,7 +138,15 @@ convention (e.g. `"tau=0.25"`) – note this differs from the plain
 Write \\g\\ for the link of the quantile part (`"logit"` by default) and
 \\o_i\\ for its offset. The default prediction is \$\$\widehat{Q}(\tau
 \mid x_i) \\=\\ \hat\mu\_\tau(x_i) \\=\\
-g^{-1}\\\left(x_i^{\top}\hat\beta\_\mu + o_i\right).\$\$
+g^{-1}\\\left(x_i^{\top}\hat\beta\_\mu + o_i\right).\$\$ With `newdata`,
+\\o_i\\ is rebuilt from it:
+[`offset()`](https://rdrr.io/r/stats/offset.html) terms in `formula` and
+the `offset` argument of
+[`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+are both evaluated in `newdata`, as
+[`stats::predict.lm()`](https://rdrr.io/r/stats/predict.lm.html) does.
+An `offset` argument given as a free-standing vector cannot follow new
+rows and is an error unless its length matches.
 
 Every other `type` is obtained by first reconstructing, row by row, the
 full parameter vector \\(\alpha, \beta, \gamma, \delta, \lambda)\\ of
