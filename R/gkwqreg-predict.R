@@ -8,6 +8,7 @@
   X <- vector("list", length(object$parts))
   O <- vector("list", length(object$parts))
   names(X) <- names(O) <- object$parts
+  off_arg <- .gkwq_newdata_offset(object, newdata)
   for (p in object$parts) {
     mt <- stats::delete.response(object$terms[[p]])
     ## Only hand model.frame the levels for variables THIS part actually uses.
@@ -15,12 +16,38 @@
     ## for every factor that appears in some other part -- noise on essentially
     ## every predict(newdata=) call with a factor in the model.
     xl <- object$levels[intersect(names(object$levels), all.vars(mt))]
-    mf <- stats::model.frame(mt, newdata, na.action = na.action, xlev = xl)
+    ## The offset argument goes through model.frame() for every part, so that
+    ## na.action drops the same rows everywhere; it is added to mu only.
+    mf_args <- list(mt, newdata, na.action = na.action, xlev = xl)
+    if (!is.null(off_arg)) mf_args$offset <- off_arg
+    mf <- do.call(stats::model.frame, mf_args)
     X[[p]] <- stats::model.matrix(mt, mf, contrasts.arg = object$contrasts[[p]])
-    o <- stats::model.offset(mf)
-    O[[p]] <- if (is.null(o)) rep(0, nrow(X[[p]])) else as.numeric(o)
+    o <- .gkwq_part_offset(mt, mf, nrow(X[[p]]))
+    if (p == object$parts[1L] && !is.null(off_arg)) {
+      o <- o + as.numeric(mf[["(offset)"]])
+    }
+    O[[p]] <- o
   }
   list(X = X, offsets = O)
+}
+
+## Re-evaluate the fit's `offset` argument in newdata, as predict.lm() does, so
+## that Q = g^-1(x'b + o) uses the new rows' offset. NULL when none was given.
+.gkwq_newdata_offset <- function(object, newdata) {
+  oe <- object$call$offset
+  if (is.null(oe)) return(NULL)
+  env <- environment(object$terms[[1L]]) %||% parent.frame()
+  off <- tryCatch(eval(oe, newdata, env), error = function(e) {
+    stop(sprintf("cannot evaluate the `offset` argument (%s) in `newdata`: %s",
+                 deparse1(oe), conditionMessage(e)), call. = FALSE)
+  })
+  if (!is.numeric(off) || length(off) != nrow(newdata)) {
+    stop(sprintf(paste0("the `offset` argument (%s) gives %d values for %d rows ",
+                        "of `newdata`; supply it as a column of `newdata` or as ",
+                        "offset() in the formula."),
+                 deparse1(oe), length(off), nrow(newdata)), call. = FALSE)
+  }
+  as.numeric(off)
 }
 
 .gkwq_eta_mu_theta <- function(object, newdata = NULL,
@@ -58,6 +85,10 @@
 #' \eqn{o_i} for its offset. The default prediction is
 #' \deqn{\widehat{Q}(\tau \mid x_i) \;=\; \hat\mu_\tau(x_i) \;=\;
 #'   g^{-1}\!\left(x_i^{\top}\hat\beta_\mu + o_i\right).}
+#' With `newdata`, \eqn{o_i} is rebuilt from it: `offset()` terms in `formula`
+#' and the `offset` argument of [gkwqreg()] are both evaluated in `newdata`, as
+#' [stats::predict.lm()] does. An `offset` argument given as a free-standing
+#' vector cannot follow new rows and is an error unless its length matches.
 #'
 #' Every other `type` is obtained by first reconstructing, row by row, the full
 #' parameter vector \eqn{(\alpha, \beta, \gamma, \delta, \lambda)} of the

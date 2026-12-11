@@ -71,3 +71,12 @@ Kumaraswamy families.
   single-coefficient and multi-part `gkwqregs` extractors; `vuong_test()` allows link/offset
   and cross-anchor comparisons while rejecting mismatched weights or observations; and
   `plot.gkwq_process()` handles `hessian = FALSE` and named `reference` vectors cleanly.
+* `predict()`, `marginal_effects()` and the other `newdata` methods evaluate the `offset`
+  argument of `gkwqreg()` in `newdata`; it was previously dropped there.
+* `gkwqreg()` stops when `subset`, `weights` or `offset` cannot be evaluated, instead of
+  fitting without them.
+* Incomplete-beta derivatives (`beta` family anchor and `qbeta_safe`) switch to the
+  reflected series when the direct one would need more terms than it runs, which gave
+  wrong gradients for a large first shape near the mode.
+* `log(1 - v^lambda)` in the log-density stays exact, with a finite gradient, once
+  `log v` underflows (large `beta` with small `y^alpha`).

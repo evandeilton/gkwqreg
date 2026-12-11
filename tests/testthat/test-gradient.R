@@ -205,3 +205,21 @@ test_that("C++ hardening: delta identity link, weighted REPORT(bic) and far-tail
                      type = "parameter")
   expect_true(all(pv_pred$delta >= 0))
 })
+
+test_that("gamma_solve derivatives stay accurate near the mode at large shapes", {
+  ## mu = 0.99989, q ~ 1, tau = 0.11 gives gamma ~ 2e4 with mu just inside the
+  ## direct-series region, where the series needs ~3e5 terms; the reflected
+  ## series must take over. With q = 1 the anchor is gamma = log(tau)/log(mu).
+  d <- sim_kw(n = 20, seed = 1)
+  obj <- make_obj("beta", d, tau = 0.11)
+  p <- obj$par; p[] <- 0
+  p[1] <- stats::qlogis(0.99989)
+  p[length(p)] <- log(1e-8)               # delta intercept: q = 1 + 1e-8
+  r <- obj$report(p)
+  expect_equal(r$gammaVec, rep(log(0.11) / log(0.99989), nrow(d)),
+               tolerance = 1e-6)
+  g_ad <- as.numeric(obj$gr(p))
+  g_num <- numDeriv::grad(obj$fn, p)
+  expect_true(all(is.finite(g_ad)))
+  expect_lt(max(abs(g_ad - g_num)) / max(1, max(abs(g_num))), 1e-6)
+})

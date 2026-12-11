@@ -265,3 +265,31 @@ test_that("missing `data` resolves local weights/offset/subset even with base-fu
   expect_equal(fit_o(fml, offset = off)$offsets$mu, off)
   expect_equal(fit_s(fml, subset = sub)$nobs, sum(sub))
 })
+
+test_that("predict(newdata) re-evaluates the offset argument in newdata", {
+  d <- sim_kw(n = 200, seed = 21)
+  d$off <- stats::runif(nrow(d), -0.3, 0.3)
+  f_arg <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", offset = off)
+  f_frm <- gkwqreg(y ~ x + offset(off), data = d, tau = 0.5, family = "kw")
+  nd <- d[c(5, 50, 150), ]
+  expect_equal(predict(f_arg, newdata = d), fitted(f_arg), tolerance = 1e-10,
+               ignore_attr = TRUE)
+  expect_equal(predict(f_arg, newdata = nd), predict(f_frm, newdata = nd),
+               tolerance = 1e-6, ignore_attr = TRUE)
+  ## An offset vector that cannot follow the new rows is an error, not a guess.
+  off_vec <- d$off
+  f_vec <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", offset = off_vec)
+  expect_error(predict(f_vec, newdata = nd), "offset")
+})
+
+test_that("a misspelled subset, weights or offset stops the fit", {
+  d <- sim_kw(n = 80, seed = 22)
+  expect_error(gkwqreg(y ~ x, data = d, family = "kw", offset = no_such_off),
+               "offset")
+  expect_error(gkwqreg(y ~ x, data = d, family = "kw", weights = no_such_w),
+               "weights")
+  expect_error(gkwqreg(y ~ x, data = d, family = "kw", subset = no_such_s),
+               "subset")
+  expect_error(gkwqreg(y ~ x, data = d, tau = c(0.25, 0.75), family = "kw",
+                       weights = no_such_w), "weights")
+})

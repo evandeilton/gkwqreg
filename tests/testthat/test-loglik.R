@@ -111,3 +111,29 @@ test_that("the log-CDF keeps the upper tail that pbeta's argument destroys", {
     expect_equal(exp(lF) + exp(lS), 1, tolerance = 1e-9)
   }
 })
+
+test_that("log(1 - v^lambda) stays exact, with a finite gradient, after log v underflows", {
+  ## Large beta with y^alpha small pushes lw = beta * log(1 - y^alpha) below
+  ## -745, where log v underflows; there log(1 - v^lambda) = log(lambda) + lw.
+  l1 <- gq(".log1mexp"); ld <- gq(".gkwq_logdens")
+  y <- 0.8509; a <- 1.696; b <- 777.1; g <- 90.2; L <- 0.01723
+  lw <- b * l1(a * log(y))
+  expect_lt(lw, -745)
+  ## The delta term is linear in delta, so two delta values isolate log u.
+  lu <- (ld(y, a, b, g, 1.5, L) - ld(y, a, b, g, 0.5, L)) -
+    (lgamma(g + 2.5) - lgamma(2.5) - lgamma(g + 1.5) + lgamma(1.5))
+  expect_equal(lu, log(L) + lw, tolerance = 1e-10)
+
+  d <- sim_kw(n = 60, seed = 3)
+  obj <- make_obj("gkw", d, tau = 0.3, anchor = "alpha")
+  p <- obj$par; p[] <- 0; p[1] <- 1.5; p[3] <- log(800)
+  r <- obj$report(p)
+  expect_true(any(r$betaVec * l1(r$alphaVec * log(d$y)) < -745))
+  expect_equal(as.numeric(r$loglik_i),
+               ld(d$y, r$alphaVec, r$betaVec, r$gammaVec, r$deltaVec, r$lambdaVec),
+               tolerance = 1e-10)
+  g_ad <- as.numeric(obj$gr(p))
+  g_num <- numDeriv::grad(obj$fn, p)
+  expect_true(all(is.finite(g_ad)))
+  expect_lt(max(abs(g_ad - g_num)) / max(1, max(abs(g_num))), 1e-6)
+})

@@ -191,7 +191,8 @@ inline Type log_dgkw(const Type &y, const GkwPar<Type> &p,
                      int delta_is_zero) {
   Type ly    = neg_clamp(log(y));
   Type l1mya = neg_clamp(log1m_exp(p.a * ly));          // log(1 - y^a)
-  Type lv    = neg_clamp(log1m_exp(p.b * l1mya));       // log v
+  Type lw    = p.b * l1mya;                             // log(1 - v)
+  Type lv    = neg_clamp(log1m_exp(lw));                // log v
   Type d1    = p.d + Type(1.0);
 
   Type lnorm = log(p.L) + log(p.a) + log(p.b)
@@ -203,9 +204,16 @@ inline Type log_dgkw(const Type &y, const GkwPar<Type> &p,
           + (p.g * p.L - Type(1.0)) * lv;
 
   if (!delta_is_zero) {
-    // Inner clamp: with delta clamped at 0 (identity/sqrt links), 0 * (-Inf)
-    // from an underflowed p.L * lv would otherwise give NaN.
-    Type lu = neg_clamp(log1m_exp(neg_clamp(p.L * lv)));  // log(1 - v^L)
+    // log(1 - v^L) through s = log(-L log v). Once lw < -30, log v = -e^lw to
+    // 1e-13 relative, so log(-log v) = lw; this keeps lu exact (lu -> s) and
+    // differentiable after log v itself has underflowed to the floor.
+    Type llv = CppAD::CondExpLt(lw, Type(-30.0), lw, log(-lv));  // log(-log v)
+    Type s   = log(p.L) + llv;
+    // The unselected CondExp branch is still differentiated, so its argument is
+    // held at -700: exp(s) = 0 there would give 0 * Inf = NaN in the gradient.
+    Type s_c = CppAD::CondExpLt(s, Type(-700.0), Type(-700.0), s);
+    Type lu  = CppAD::CondExpLt(s, Type(-700.0), s,
+                                neg_clamp(log1m_exp(-exp(s_c))));  // log(1 - v^L)
     ll += p.d * lu;
   }
   return ll;

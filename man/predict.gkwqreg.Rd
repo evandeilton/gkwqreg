@@ -108,6 +108,10 @@ Write \eqn{g} for the link of the quantile part (\code{"logit"} by default) and
 \eqn{o_i} for its offset. The default prediction is
 \deqn{\widehat{Q}(\tau \mid x_i) \;=\; \hat\mu_\tau(x_i) \;=\;
   g^{-1}\!\left(x_i^{\top}\hat\beta_\mu + o_i\right).}
+With \code{newdata}, \eqn{o_i} is rebuilt from it: \code{offset()} terms in \code{formula}
+and the \code{offset} argument of \code{\link[=gkwqreg]{gkwqreg()}} are both evaluated in \code{newdata}, as
+\code{\link[stats:predict.lm]{stats::predict.lm()}} does. An \code{offset} argument given as a free-standing
+vector cannot follow new rows and is an error unless its length matches.
 
 Every other \code{type} is obtained by first reconstructing, row by row, the full
 parameter vector \eqn{(\alpha, \beta, \gamma, \delta, \lambda)} of the
