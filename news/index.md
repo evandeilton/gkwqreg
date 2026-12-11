@@ -112,7 +112,8 @@ Generalized Kumaraswamy families.
   and
   [`plot.gkwq_process()`](https://evandeilton.github.io/gkwqreg/reference/plot.gkwq_process.md):
   exact weighted null quantile for `pseudo_r1` and weighted diagnostic
-  panels 4–5; cached
+  panels 4–5, with the panel 5 band on the Kish effective bin size;
+  cached
   [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md)
   when `y = FALSE`; safe matrix/list returns for single-coefficient and
   multi-part `gkwqregs` extractors;

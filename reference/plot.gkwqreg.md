@@ -163,15 +163,17 @@ the interval
 \$\$\pm 1.96 \sqrt{\tau(1 - \tau) / n_b},\$\$
 
 the normal approximation to the standard error of a mean of \\n_b\\
-Bernoulli(\\\tau\\) indicators. A bin whose interval excludes the red
-zero line is direct evidence that the fit is miscalibrated in that
-region of the covariate space. The intervals are pointwise, so about one
-bin in twenty strays by chance and an isolated excursion among the
-default ten bins is unremarkable; what matters is a *pattern* across
-adjacent bins, such as a systematic tilt from one end of the fitted
-range to the other. See the examples, where a mixture response passes
-the global coverage check of panel 4 and fails this one in half its
-bins.
+Bernoulli(\\\tau\\) indicators. For a weighted fit the bin means are
+weighted and \\n_b\\ is the Kish effective size \\(\sum_b w_i)^2 /
+\sum_b w_i^2\\, so the interval does not change when all weights are
+multiplied by a constant. A bin whose interval excludes the red zero
+line is direct evidence that the fit is miscalibrated in that region of
+the covariate space. The intervals are pointwise, so about one bin in
+twenty strays by chance and an isolated excursion among the default ten
+bins is unremarkable; what matters is a *pattern* across adjacent bins,
+such as a systematic tilt from one end of the fitted range to the other.
+See the examples, where a mixture response passes the global coverage
+check of panel 4 and fails this one in half its bins.
 
 ## Panel 6 – influence
 
