@@ -249,6 +249,13 @@ test_that("weighted diagnostic plots (panels 4-5) and .gkwq_wquantile boundary c
   expect_equal(wq(c(0.1, 0.9), c(1e-300, 1e30), c(0, 1)), c(0.1, 0.9))
   expect_true(all(is.na(wq(c(0.2, 0.5), c(0, 0), c(0.5)))))
 
+  neff <- gq(".gkwq_bin_neff")
+  g <- factor(rep(c("a", "b"), c(4, 3)))
+  w <- c(1, 2, 3, 0, 1, 1, 1)
+  expect_equal(neff(rep(1, 7), g), c(4, 3))
+  expect_equal(neff(w, g), c(36 / 14, 3))
+  expect_equal(neff(100 * w, g), neff(w, g))
+
   skip_if_not(capabilities("png"))
   d <- sim_kw(n = 150)
   d$w <- rep(c(1, 5, 0), length.out = 150)

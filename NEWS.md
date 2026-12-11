@@ -66,7 +66,8 @@ Kumaraswamy families.
   `poly()`) without leaking caller scope and checking column rank on positive-weight rows.
 * `summary()`, `plot()`, `pinball()`, `coef.gkwqregs()`, `fitted.gkwqregs()`, `vuong_test()`
   and `plot.gkwq_process()`: exact weighted null quantile for `pseudo_r1` and weighted
-  diagnostic panels 4–5; cached `pinball()` when `y = FALSE`; safe matrix/list returns for
+  diagnostic panels 4–5, with the panel 5 band on the Kish effective bin size;
+  cached `pinball()` when `y = FALSE`; safe matrix/list returns for
   single-coefficient and multi-part `gkwqregs` extractors; `vuong_test()` allows link/offset
   and cross-anchor comparisons while rejecting mismatched weights or observations; and
   `plot.gkwq_process()` handles `hessian = FALSE` and named `reference` vectors cleanly.

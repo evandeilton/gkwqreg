@@ -120,8 +120,11 @@
 #' \deqn{\pm 1.96 \sqrt{\tau(1 - \tau) / n_b},}{+/- 1.96 * sqrt(tau (1 - tau) / n_b),}
 #'
 #' the normal approximation to the standard error of a mean of \eqn{n_b}{n_b}
-#' Bernoulli(\eqn{\tau}{tau}) indicators. A bin whose interval excludes the red
-#' zero line is direct evidence that the fit is miscalibrated in that region of the
+#' Bernoulli(\eqn{\tau}{tau}) indicators. For a weighted fit the bin means are
+#' weighted and \eqn{n_b}{n_b} is the Kish effective size
+#' \eqn{(\sum_b w_i)^2 / \sum_b w_i^2}{(sum w_i)^2 / sum w_i^2}, so the interval
+#' does not change when all weights are multiplied by a constant. A bin whose
+#' interval excludes the red zero line is direct evidence that the fit is miscalibrated in that region of the
 #' covariate space. The intervals are pointwise, so about one bin in twenty strays
 #' by chance and an isolated excursion among the default ten bins is unremarkable;
 #' what matters is a *pattern* across adjacent bins, such as a systematic tilt from
@@ -293,8 +296,9 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
       if (any(ok)) {
         m <- (tapply(w * rs, g, sum) / cnt)[ok]
         ctr <- (tapply(w * fitv, g, sum) / cnt)[ok]
-        ## Binomial band: sd of the bin mean under correct calibration.
-        band <- 1.96 * sqrt(tau * (1 - tau) / cnt[ok])
+        ## Binomial band: sd of the weighted bin mean under correct calibration,
+        ## on the Kish effective size so it does not depend on the weights' scale.
+        band <- 1.96 * sqrt(tau * (1 - tau) / .gkwq_bin_neff(w, g)[ok])
         yl <- range(c(m - band, m + band, 0), na.rm = TRUE)
         plot(ctr, m, ylim = yl, xlab = sprintf("fitted %s-quantile", format(tau)),
              ylab = expression(paste("mean of  ", 1, "{y" <= "Q} - ", tau)),
@@ -336,4 +340,12 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
   }
 
   invisible(x)
+}
+
+## Kish effective sample size per bin, (sum w)^2 / sum w^2; equals the bin count
+## under unit weights. Zero-weight rows contribute nothing; empty bins give NaN.
+.gkwq_bin_neff <- function(w, g) {
+  sw <- tapply(w, g, sum)
+  sw2 <- tapply(w^2, g, sum)
+  as.numeric(sw^2 / sw2)
 }

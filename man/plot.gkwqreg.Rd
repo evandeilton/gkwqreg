@@ -144,8 +144,11 @@ zero in expectation. Each point carries the interval
 \deqn{\pm 1.96 \sqrt{\tau(1 - \tau) / n_b},}{+/- 1.96 * sqrt(tau (1 - tau) / n_b),}
 
 the normal approximation to the standard error of a mean of \eqn{n_b}{n_b}
-Bernoulli(\eqn{\tau}{tau}) indicators. A bin whose interval excludes the red
-zero line is direct evidence that the fit is miscalibrated in that region of the
+Bernoulli(\eqn{\tau}{tau}) indicators. For a weighted fit the bin means are
+weighted and \eqn{n_b}{n_b} is the Kish effective size
+\eqn{(\sum_b w_i)^2 / \sum_b w_i^2}{(sum w_i)^2 / sum w_i^2}, so the interval
+does not change when all weights are multiplied by a constant. A bin whose
+interval excludes the red zero line is direct evidence that the fit is miscalibrated in that region of the
 covariate space. The intervals are pointwise, so about one bin in twenty strays
 by chance and an isolated excursion among the default ten bins is unremarkable;
 what matters is a \emph{pattern} across adjacent bins, such as a systematic tilt from
