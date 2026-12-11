@@ -67,7 +67,8 @@ quantile is a probability and is never rescaled, so its scale is forced
 to 1.}
 
 \item{subset}{An optional expression selecting a subset of rows, evaluated in
-\code{data} first and then in the calling frame.}
+\code{data} first and then in the calling frame. As for \code{weights} and \code{offset},
+an expression that cannot be evaluated is an error.}
 
 \item{weights}{Optional prior weights \eqn{w_i}, entering the likelihood as
 multipliers of the per-observation log-density; the reported check loss is

@@ -236,7 +236,8 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
                           delta_is_zero = FALSE) {
   ly <- log(y)
   l1mya <- .log1mexp(alpha * ly)                    # log(1 - y^alpha)
-  lv <- .log1mexp(beta * l1mya)                     # log v
+  lw <- beta * l1mya                                # log(1 - v)
+  lv <- .log1mexp(lw)                               # log v
   d1 <- delta + 1
 
   out <- log(lambda) + log(alpha) + log(beta) -
@@ -246,7 +247,10 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   ## The delta term is DROPPED, never multiplied by zero: as v -> 1,
   ## log u -> -Inf and 0 * (-Inf) is NaN (hazard H4).
   if (!delta_is_zero) {
-    lu <- .log1mexp(lambda * lv)                    # log(1 - v^lambda)
+    ## log(1 - v^lambda) via s = log(-lambda log v); below lw = -30, log v =
+    ## -e^lw to 1e-13 relative, so s stays exact after log v underflows.
+    s <- log(lambda) + ifelse(lw < -30, lw, log(-lv))
+    lu <- ifelse(s < -700, s, .log1mexp(-exp(s)))
     out <- out + delta * lu
   }
   out

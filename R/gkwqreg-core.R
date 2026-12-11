@@ -266,7 +266,8 @@
 #'   quantile is a probability and is never rescaled, so its scale is forced
 #'   to 1.
 #' @param subset An optional expression selecting a subset of rows, evaluated in
-#'   `data` first and then in the calling frame.
+#'   `data` first and then in the calling frame. As for `weights` and `offset`,
+#'   an expression that cannot be evaluated is an error.
 #' @param weights Optional prior weights \eqn{w_i}, entering the likelihood as
 #'   multipliers of the per-observation log-density; the reported check loss is
 #'   weighted to match. May name a column of `data`. Negative weights are an
@@ -1135,7 +1136,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
 ## (closure) for variable '(weights)'". Evaluating against `data` first also
 ## lets `weights = wcol` name a column, as lm() and betareg() allow.
 .gkwq_eval_mf_args <- function(sub_expr, w_expr, o_expr, data, env) {
-  ev1 <- function(e) {
+  ev1 <- function(e, nm) {
     if (is.null(e)) return(NULL)
     v <- try(eval(e, data, env), silent = TRUE)
     ## When `data` is itself an environment (e.g. missing `data` ->
@@ -1144,7 +1145,17 @@ gkwqreg <- function(formula, data, tau = 0.5,
     if ((inherits(v, "try-error") || is.function(v)) && is.environment(data)) {
       v <- try(eval(e, env), silent = TRUE)
     }
-    if (inherits(v, "try-error") || is.function(v)) NULL else v
+    ## A misspelled name must stop the fit, not silently drop the argument.
+    if (inherits(v, "try-error")) {
+      stop(sprintf("cannot evaluate `%s = %s`: %s", nm, deparse1(e),
+                   conditionMessage(attr(v, "condition"))), call. = FALSE)
+    }
+    if (is.function(v)) {
+      stop(sprintf("`%s = %s` is a function, not a vector.", nm, deparse1(e)),
+           call. = FALSE)
+    }
+    v
   }
-  list(subset = ev1(sub_expr), weights = ev1(w_expr), offset = ev1(o_expr))
+  list(subset = ev1(sub_expr, "subset"), weights = ev1(w_expr, "weights"),
+       offset = ev1(o_expr, "offset"))
 }

@@ -93,16 +93,18 @@ inline T lbeta_(const T &p, const T &q) {
 // algebraically (exp(L)/f = x*(1-x)/p), avoiding both 0*Inf NaNs in far tails
 // and catastrophic cancellation in lbeta(p,q) at large shapes.
 //
-// Caller must ensure x <= (p+1)/(p+q+2); ibeta_deriv_scaled() enforces it via
-// the reflection identity, which keeps every r_k < 1 so the terms decay
-// monotonically.  Because gkwqreg constrains delta >= 0, the second
-// shape q = delta+1 is always >= 1, and the decay rate is bounded by
-// r_1 = x(p+q)/(p+1) <= (p+q)/(p+q+2).
+// ibeta_deriv_scaled() normally calls it with x <= (p+1)/(p+q+2), reflecting
+// otherwise, which keeps every r_k < 1 so the terms decay monotonically.
+// Because gkwqreg constrains delta >= 0, the second shape q = delta+1 is
+// always >= 1, and the decay rate is bounded by r_1 = x(p+q)/(p+1) <=
+// (p+q)/(p+q+2). When that rate is too close to 1 it reflects instead; the
+// terms of the reflected series then rise before they decay, which the
+// stopping rule tolerates because it only fires once T_k is negligible.
 // ---------------------------------------------------------------------
 template <class T>
 inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
                                 T &S, T &Ap, T &Aq,
-                                int maxit = 2000, double tol = 1e-16) {
+                                int maxit = 100000, double tol = 1e-16) {
   T dgpq = digamma_bf(p + q);
   T dLp  = log(x)          - T(1.0) / p - (digamma_bf(p) - dgpq);
   T dLq  = log(T(1.0) - x)              - (digamma_bf(q) - dgpq);
@@ -121,7 +123,10 @@ inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
     dSp += dTp;
     dSq += dTq;
     // Algorithmic stopping rule for a convergent series; see header note.
-    if (fabs(asDouble(Tk)) < tol * fabs(asDouble(S))) break;
+    // The derivative terms decay more slowly than T_k, so they are checked too.
+    if (fabs(asDouble(Tk))  < tol * fabs(asDouble(S)) &&
+        fabs(asDouble(dTp)) <= tol * fabs(asDouble(dSp)) &&
+        fabs(asDouble(dTq)) <= tol * fabs(asDouble(dSq))) break;
   }
 
   Ap = S * dLp + dSp;
@@ -135,8 +140,16 @@ template <class T>
 inline void ibeta_deriv_scaled(const T &x, const T &p, const T &q,
                                T &Up, T &Uq, T &peff, T &c) {
   // See header note: both sides yield the identical mathematical ratios in the
-  // atomics below.
-  if (asDouble(x) <= asDouble((p + T(1.0)) / (p + q + T(2.0)))) {
+  // atomics below, so the branch only decides cost and accuracy.
+  double xd = asDouble(x), pd = asDouble(p), qd = asDouble(q);
+  bool direct = xd <= (pd + 1.0) / (pd + qd + 2.0);
+  // Near the mode with a large first shape the direct terms decay like x^k and
+  // need about 37 / -log(x) terms (3.4e5 at x = 1 - 1.1e-4). The reflected
+  // series then converges in a few dozen terms; its terms first grow to about
+  // exp((1-x)(p+q)), so it is used only while that cannot overflow.
+  if (direct && 37.0 / -std::log(xd) > 1000.0 && (1.0 - xd) * (pd + qd) < 500.0)
+    direct = false;
+  if (direct) {
     T S;
     ibeta_series_scaled(x, p, q, S, Up, Uq);
     peff = p;
