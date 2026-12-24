@@ -2,6 +2,21 @@
 
 ## gkwqreg (development version)
 
+- New diagnostics for coherence across quantile levels:
+  [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
+  measures how much the slopes of a fitted model would depend on the
+  level if the fitted law were true;
+  [`slope_equality_test()`](https://evandeilton.github.io/gkwqreg/reference/slope_equality_test.md)
+  is a Wald test of equal slopes across separate fits, built on their
+  joint covariance;
+  [`heterogeneity_test()`](https://evandeilton.github.io/gkwqreg/reference/heterogeneity_test.md)
+  is the likelihood-ratio test of level-varying effects under the
+  canonical link.
+
+- [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  compares nested fits by a parametric bootstrap of the likelihood-ratio
+  statistic, for hypotheses on the boundary of the parameter space.
+
 - New quantile links `"loglog"` and `"canonical"`. The canonical link of
   the `alpha`, `beta` and `lambda` anchors makes the model log-linear in
   the anchored shape, so one fit gives the same slopes, log-likelihood
@@ -14,6 +29,7 @@
   outer shape; the new component `single_law` of the fit, reported by
   [`summary()`](https://rdrr.io/r/base/summary.html), says whether both
   hold.
+
 - [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
   supports the new links. Under `"canonical"` it reports the total
   derivative of the quantile, including the path through the inner

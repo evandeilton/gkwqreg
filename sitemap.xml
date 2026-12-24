@@ -11,6 +11,7 @@
 <url><loc>https://evandeilton.github.io/gkwqreg/index.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/news/index.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/anova.gkwqreg.html</loc></url>
+<url><loc>https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/bread.gkwqreg.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/check_crossing.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/compare_families.html</loc></url>
@@ -25,6 +26,8 @@
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/gkwqreg-extractors.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/gkwqreg.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/gkwqregs-methods.html</loc></url>
+<url><loc>https://evandeilton.github.io/gkwqreg/reference/heterogeneity_test.html</loc></url>
+<url><loc>https://evandeilton.github.io/gkwqreg/reference/incoherence_index.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/index.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/lrtest.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/marginal_effects.html</loc></url>
@@ -36,6 +39,7 @@
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/rearrange.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/residuals.gkwqreg.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/simulate.gkwqreg.html</loc></url>
+<url><loc>https://evandeilton.github.io/gkwqreg/reference/slope_equality_test.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.html</loc></url>
 <url><loc>https://evandeilton.github.io/gkwqreg/reference/vuong_test.html</loc></url>
 </urlset>

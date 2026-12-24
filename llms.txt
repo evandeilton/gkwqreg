@@ -523,6 +523,15 @@ tests for comparing fits.
   : Compare the seven families at one quantile level
 - [`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md)
   : Bootstrap a quantile regression fit
+- [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  : Parametric bootstrap likelihood-ratio test
+- [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
+  [`print(`*`<gkwq_incoherence>`*`)`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
+  : Incoherence index of a fitted model
+- [`slope_equality_test()`](https://evandeilton.github.io/gkwqreg/reference/slope_equality_test.md)
+  : Test of equal slopes across quantile levels
+- [`heterogeneity_test()`](https://evandeilton.github.io/gkwqreg/reference/heterogeneity_test.md)
+  : Likelihood-ratio test of level-varying effects
 - [`estfun.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/estfun.gkwqreg.md)
   : Per-observation score contributions
 - [`bread.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/bread.gkwqreg.md)
