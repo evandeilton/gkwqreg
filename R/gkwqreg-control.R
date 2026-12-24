@@ -15,9 +15,11 @@
 #' `method` selects the maximizer of the log-likelihood. `"nlminb"` (the default)
 #' is the quasi-Newton routine of [stats::nlminb()], driven by the exact
 #' automatic-differentiation gradient; the remaining choices are the
-#' corresponding methods of [stats::optim()]. No method needs bounds: the anchor
-#' solve is a ratio of logarithms of numbers in \eqn{(0,1)} and is therefore
-#' positive by construction, so the parameter space is genuinely unconstrained.
+#' corresponding methods of [stats::optim()]. The model itself needs no bounds:
+#' the anchor solve is a ratio of logarithms of numbers in \eqn{(0,1)} and is
+#' therefore positive by construction, so the parameter space is unconstrained.
+#' `lower` and `upper` are for likelihoods that keep rising as a shape grows
+#' without limit.
 #'
 #' `maxit` and `reltol` are translated to whichever optimizer is in use
 #' (`iter.max` and `eval.max = 2 * maxit` with `rel.tol` for `nlminb`; `maxit`
@@ -153,6 +155,19 @@
 #'   in [gkwq_parts()] order and on the link scale. Required when
 #'   `start_method = "user"`, ignored otherwise. A previous fit's `coef_list` has
 #'   exactly this shape.
+#' @param lower,upper Optional box constraints on the coefficients, as numeric
+#'   vectors named by part (see [gkwq_parts()]) and on the link scale; each value
+#'   applies to every coefficient of its part, and parts that are not named are
+#'   unconstrained. With the default log link, `upper = c(delta = log(400))`
+#'   keeps an intercept-only `delta` at or below 400. Bounds need
+#'   `method = "nlminb"` or `"L-BFGS-B"`, starting values are moved inside the
+#'   box, and the coefficients that end on a bound are listed in the `at_bound`
+#'   component of the fit. A bounded fit is a local maximum of the likelihood
+#'   over the box. A coefficient on a bound is treated as fixed: it has no
+#'   standard error, and the standard errors of the others are conditional on
+#'   it. A bound on a part with covariates constrains its slopes as well as its
+#'   intercept, and a bound on the quantile part withdraws the single-law
+#'   guarantee of the canonical link. Infinite values leave a side open.
 #' @param eps_y Response values are clamped into `[eps_y, 1 - eps_y]`. Values at
 #'   exactly 0 or 1 lie outside the family's support and are an error, not a
 #'   clamping target.
@@ -179,9 +194,10 @@
 #' @param ... Ignored, for forward compatibility.
 #'
 #' @return An object of class `"gkwq_control"`: a list holding the validated
-#'   elements `method`, `maxit`, `reltol`, `start_method`, `start`, `eps_y`,
-#'   `eps_mu`, `tiny`, `vcov_type`, `hessian`, `warm_start` and `silent`. It has
-#'   a `print()` method summarising the optimizer, the starting-value strategy,
+#'   elements `method`, `maxit`, `reltol`, `start_method`, `start`, `lower`,
+#'   `upper`, `eps_y`, `eps_mu`, `tiny`, `vcov_type`, `hessian`, `warm_start`
+#'   and `silent`. It has
+#'   a `print()` method summarizing the optimizer, the starting-value strategy,
 #'   the covariance type and the two guards, and it is stored in the `control`
 #'   component of every fit.
 #'
@@ -268,6 +284,21 @@
 #' is.null(fit_fast$vcov)
 #' }
 #'
+#' \donttest{
+#' ## -------------------------------------------------------------------------
+#' ## 7. Box constraints on a weakly identified shape
+#' ## -------------------------------------------------------------------------
+#' ## The likelihood of the larger families can keep rising, ever more slowly,
+#' ## as a shape grows without limit. A bound on the link scale stops the
+#' ## optimizer there and at_bound reports it.
+#' fit_e <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw")
+#' cap <- unname(fit_e$coef_list$lambda) - 0.5
+#' fit_b <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw",
+#'                  control = gkwq_control(upper = c(lambda = cap)))
+#' fit_b$at_bound
+#' c(free = logLik(fit_e), bounded = logLik(fit_b))
+#' }
+#'
 #' @seealso [gkwqreg()] for the model these settings control, [gkwq_parts()] for
 #'   the part order that `start` must follow, [vcov.gkwqreg()] and
 #'   [confint.gkwqreg()] for the inference the covariance feeds, and
@@ -282,21 +313,54 @@ gkwq_control <- function(method = c("nlminb", "BFGS", "L-BFGS-B", "CG", "Nelder-
                          start = NULL,
                          eps_y = 1e-10, eps_mu = 1e-8, tiny = 1e-12,
                          vcov_type = c("expected", "observed", "sandwich"),
-                         hessian = TRUE, warm_start = TRUE, silent = TRUE, ...) {
+                         hessian = TRUE, warm_start = TRUE, silent = TRUE,
+                         lower = NULL, upper = NULL, ...) {
   method <- match.arg(method)
   start_method <- match.arg(start_method)
   vcov_type <- match.arg(vcov_type)
   if (start_method == "user" && is.null(start)) {
     stop("start_method = \"user\" requires `start`.", call. = FALSE)
   }
+  lower <- .gkwq_check_bound(lower, "lower")
+  upper <- .gkwq_check_bound(upper, "upper")
+  if ((length(lower) || length(upper)) && !method %in% c("nlminb", "L-BFGS-B")) {
+    stop("`lower` and `upper` need method \"nlminb\" or \"L-BFGS-B\"; ",
+         sQuote(method), " cannot keep the coefficients inside a box.",
+         call. = FALSE)
+  }
+  ## a part bounded on both sides needs a non-empty interval
+  both <- intersect(names(lower), names(upper))
+  if (any(lower[both] > upper[both])) {
+    stop("`lower` exceeds `upper` for part(s) ",
+         paste(sQuote(both[lower[both] > upper[both]]), collapse = ", "), ".",
+         call. = FALSE)
+  }
   structure(
     list(method = method, maxit = as.integer(maxit), reltol = reltol,
          start_method = start_method, start = start,
+         lower = lower, upper = upper,
          eps_y = eps_y, eps_mu = eps_mu, tiny = tiny,
          vcov_type = vcov_type, hessian = isTRUE(hessian),
          warm_start = isTRUE(warm_start), silent = isTRUE(silent)),
     class = "gkwq_control"
   )
+}
+
+## A bound is NULL or a numeric vector named by part, without missing values.
+.gkwq_check_bound <- function(b, what) {
+  if (is.null(b) || !length(b)) return(NULL)
+  nm <- names(b)
+  if (!is.numeric(b) || anyNA(b) || is.null(nm) || any(!nzchar(nm)) ||
+      anyDuplicated(nm)) {
+    stop("`", what, "` must be a numeric vector without missing values, with ",
+         "one name per bounded part.", call. = FALSE)
+  }
+  ## an infinite bound on its own side would leave no admissible value
+  if (any(b == if (what == "lower") Inf else -Inf)) {
+    stop("`", what, "` cannot be ", if (what == "lower") "Inf" else "-Inf",
+         ".", call. = FALSE)
+  }
+  b
 }
 
 #' @export
@@ -305,6 +369,14 @@ print.gkwq_control <- function(x, ...) {
   cat(sprintf("  optimizer    : %s (maxit %d, reltol %.1e)\n",
               x$method, x$maxit, x$reltol))
   cat(sprintf("  start method : %s\n", x$start_method))
+  if (length(x$lower) || length(x$upper)) {
+    for (p in union(names(x$lower), names(x$upper))) {
+      lo <- if (p %in% names(x$lower)) x$lower[[p]] else -Inf
+      up <- if (p %in% names(x$upper)) x$upper[[p]] else Inf
+      cat(sprintf("  bounds       : %s in [%s, %s] (link scale)\n", p,
+                  format(lo, digits = 4), format(up, digits = 4)))
+    }
+  }
   cat(sprintf("  covariance   : %s\n", x$vcov_type))
   cat(sprintf("  guards       : eps_y %.1e, eps_mu %.1e\n", x$eps_y, x$eps_mu))
   invisible(x)

@@ -4,7 +4,7 @@
 \alias{boot_lrtest}
 \title{Parametric bootstrap likelihood-ratio test}
 \usage{
-boot_lrtest(null, alternative, R = 199L, seed = NULL)
+boot_lrtest(null, alternative, R = 199L, seed = NULL, starts = NULL)
 }
 \arguments{
 \item{null, alternative}{Two \code{"gkwqreg"} fits of the same response at the same
@@ -14,6 +14,10 @@ quantile level, \code{null} nested in \code{alternative}.}
 
 \item{seed}{Optional seed; the state of the random number generator is
 restored on exit.}
+
+\item{starts}{Optional list of additional starting values for \code{alternative},
+each a named list of coefficient vectors by part, like its \code{coef_list}; a
+single such list is also accepted.}
 }
 \value{
 An object of class \code{"htest"} with the observed statistic, the number
@@ -31,11 +35,24 @@ not apply.
 }
 \details{
 Responses are drawn from the fitted null law given the observed covariates.
-Each replicate refits the two models from the original estimates, and from
-the default starting values if that fails or leaves the larger model below
-the smaller one. A replicate in which either refit does not converge is
-dropped; the p-value is \verb{(1 + #\{LR* >= LR\}) / (B + 1)} over the \code{B}
-replicates kept, and a warning is issued when more than a tenth is dropped.
+Without \code{starts}, each replicate refits the two models from the original
+estimates, and from the default starting values if that fails or leaves the
+larger model below the smaller one. A replicate in which a model converges
+from none of its starting values is dropped; the p-value is
+\verb{(1 + #\{LR* >= LR\}) / (B + 1)} over the \code{B} replicates kept, and a warning
+is issued when more than a tenth is dropped.
+
+The likelihood of the larger families can have several local maxima, one at
+the null model and another far from it. \code{starts} gives further starting
+values for the larger model, each a list like its \code{coef_list}, or one such
+list. The larger model is then refitted from the default starting values and
+from each element of \code{starts}, on the observed response and on every
+simulated one, and the best maximum is kept. The observed statistic also
+counts the maximum of \code{alternative} itself: when that fit did not come from
+the default starting values, include its \code{coef_list} in \code{starts}, so that
+the observed statistic and its replicates come from the same search. Bounds
+set through \code{\link[=gkwq_control]{gkwq_control()}} in the two fits apply to every refit, and
+starting values outside them are moved inside.
 
 When the larger model converges to the null model, as it does with positive
 probability on a boundary, the statistic is zero and the p-value is one.

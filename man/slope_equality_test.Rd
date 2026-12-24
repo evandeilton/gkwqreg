@@ -51,6 +51,13 @@ contrasts only. With two levels the two versions coincide. Slopes are put in
 units of the standard deviation of their covariates before the statistic is
 formed, so neither version depends on the unit or the origin of a covariate.
 }
+\section{Bounds}{
+
+With bounds set through \code{\link[=gkwq_control]{gkwq_control()}}, a coefficient that ends on a bound
+at some level is held fixed there and a warning names the level; the test
+stops when the coefficient is one of the slopes under test.
+}
+
 \examples{
 set.seed(1)
 d <- data.frame(x = runif(300))

@@ -13,7 +13,10 @@
 Partial matching applies. All three require that the fit carried out the
 Hessian computation, that is, \code{control = gkwq_control(hessian = TRUE)},
 which is the default; otherwise the function errors with instructions to
-refit.}
+refit. Coefficients on a bound set through
+\code{\link[=gkwq_control]{gkwq_control()}} are held fixed: their rows and columns are \code{NA}, and the
+rest is the covariance of the other coefficients given the bound; drop
+those rows and columns before passing the matrix to a Wald routine.}
 
 \item{...}{Currently unused; present for consistency with the generic.}
 }

@@ -27,7 +27,9 @@ to one. Defaults to equal weights.}
 \item{level}{Confidence level of the interval for \eqn{\iota}.}
 
 \item{se}{Logical; compute the standard error? It needs the per-observation
-scores, which cost a numerical Jacobian of the log-likelihood.}
+scores, which cost a numerical Jacobian of the log-likelihood. Coefficients
+on a bound set through \code{\link[=gkwq_control]{gkwq_control()}} are held fixed in it, with a
+warning.}
 
 \item{x}{A \code{"gkwq_incoherence"} object.}
 

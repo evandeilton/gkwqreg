@@ -26,6 +26,16 @@
        offsets = object$offsets, terms = object$terms)
 }
 
+## Warn that `what` assumes a maximum in the interior of the parameter space.
+.gkwq_warn_bound <- function(object, what) {
+  if (length(object$at_bound)) {
+    warning("coefficient(s) on a bound (",
+            paste(object$at_bound, collapse = ", "), "): ", what,
+            " assumes a maximum inside the bounds.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 ## Refit on the same specification, optionally at another level or response.
 ## No Hessian is computed; callers that need one take it from the TMB object.
 .gkwq_refit <- function(object, md, tau = object$tau, start = NULL) {
@@ -157,7 +167,9 @@
 #'   to one. Defaults to equal weights.
 #' @param level Confidence level of the interval for \eqn{\iota}.
 #' @param se Logical; compute the standard error? It needs the per-observation
-#'   scores, which cost a numerical Jacobian of the log-likelihood.
+#'   scores, which cost a numerical Jacobian of the log-likelihood. Coefficients
+#'   on a bound set through [gkwq_control()] are held fixed in it, with a
+#'   warning.
 #'
 #' @return An object of class `"gkwq_incoherence"`: a list with components
 #' `iota` (the index), `iota2` (its square), `se` and `conf.int` (for
@@ -237,6 +249,11 @@ incoherence_index <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
   unit_w <- isTRUE(all.equal(md$weights, rep(1, length(md$weights))))
   if (isTRUE(se) && unit_w && !is.null(object$vcov) && !is.null(object$obj) &&
       iota > sqrt(.Machine$double.eps)) {
+    if (length(object$at_bound)) {
+      warning("coefficient(s) on a bound (",
+              paste(object$at_bound, collapse = ", "), "): the standard ",
+              "error of the index holds them fixed.", call. = FALSE)
+    }
     n <- length(w)
     g <- numDeriv::grad(function(p) iota2_at(p)$iota2, object$coefficients)
     S <- estfun.gkwqreg(object)
@@ -320,6 +337,11 @@ print.gkwq_incoherence <- function(x, digits = 4, ...) {
 #' @param taus Two or more distinct quantile levels in (0, 1).
 #' @param reduced Logical; use the reduced-rank statistic?
 #'
+#' @section Bounds:
+#' With bounds set through [gkwq_control()], a coefficient that ends on a bound
+#' at some level is held fixed there and a warning names the level; the test
+#' stops when the coefficient is one of the slopes under test.
+#'
 #' @return An object of class `"htest"` with the Wald statistic, its degrees of
 #' freedom and p-value, and the additional components `estimates` (slopes by
 #' level, one row per level), `covariance` (of the stacked contrasts, in the
@@ -370,6 +392,7 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
   ## in units of the column scales.
   B <- matrix(NA_real_, K, q, dimnames = list(format(taus, trim = TRUE), nm[sl]))
   IF <- vector("list", K)
+  bounded <- numeric(0)
   for (k in seq_len(K)) {
     f <- .gkwq_refit(object, md, tau = taus[k], start = object$coef_list)
     if (!.gkwq_refit_ok(f)) f <- .gkwq_refit(object, md, tau = taus[k])
@@ -381,16 +404,35 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
     u <- par * sc
     H <- stats::optimHess(u, function(v) f$obj$fn(v / sc),
                           function(v) as.numeric(f$obj$gr(v / sc)) / sc)
-    V <- tryCatch(solve((H + t(H)) / 2), error = function(e) NULL)
-    if (is.null(V)) {
+    ## a coefficient on a bound is held fixed: zero influence, and the
+    ## information of the others alone is inverted
+    free <- !f$at_bound
+    if (any(f$at_bound[sl])) {
+      stop("a slope of the quantile part is on a bound at tau = ",
+           format(taus[k]), ", so it has no sampling variation to test.",
+           call. = FALSE)
+    }
+    if (!all(free)) bounded <- c(bounded, taus[k])
+    V <- matrix(0, length(u), length(u))
+    Vf <- tryCatch(solve(((H + t(H)) / 2)[free, free, drop = FALSE]),
+                   error = function(e) NULL)
+    if (is.null(Vf)) {
       stop("the observed information at tau = ", format(taus[k]),
            " is singular.", call. = FALSE)
     }
+    V[free, free] <- Vf
     S <- numDeriv::jacobian(
       function(v) as.numeric(f$obj$report(v / sc)$loglik_i), u
     )
     B[k, ] <- par[sl]
     IF[[k]] <- sweep((S %*% V)[, sl, drop = FALSE], 2L, to_sd, `*`)
+  }
+
+  if (length(bounded)) {
+    warning("the fit at tau = ", paste(format(bounded), collapse = ", "),
+            " has coefficients on a bound; they are held fixed and the ",
+            "chi-squared reference assumes a maximum inside the bounds.",
+            call. = FALSE)
   }
 
   ## Contrasts with the first level, in scaled units, and their covariance.
@@ -481,6 +523,7 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
 #' @export
 heterogeneity_test <- function(object) {
   stopifnot(inherits(object, "gkwqreg"))
+  .gkwq_warn_bound(object, "the chi-squared reference")
   if (object$link[["mu"]] != "canonical") {
     stop("heterogeneity_test() needs a fit with the canonical quantile link.",
          call. = FALSE)
@@ -521,6 +564,10 @@ heterogeneity_test <- function(object) {
   ll <- vapply(cand[ok], function(f) sum(f$report$loglik_i), numeric(1))
   f0 <- cand[ok][[which.max(ll)]]
   ll0 <- max(ll)
+  if (any(f0$at_bound) && !length(object$at_bound)) {
+    warning("the null model has coefficients on a bound: the chi-squared ",
+            "reference assumes a maximum inside the bounds.", call. = FALSE)
+  }
 
   ## dimension removed: rank of each tested design, minus its constant
   df <- sum(rk[tested] - 1)
@@ -566,11 +613,24 @@ heterogeneity_test <- function(object) {
 #'
 #' @details
 #' Responses are drawn from the fitted null law given the observed covariates.
-#' Each replicate refits the two models from the original estimates, and from
-#' the default starting values if that fails or leaves the larger model below
-#' the smaller one. A replicate in which either refit does not converge is
-#' dropped; the p-value is `(1 + #{LR* >= LR}) / (B + 1)` over the `B`
-#' replicates kept, and a warning is issued when more than a tenth is dropped.
+#' Without `starts`, each replicate refits the two models from the original
+#' estimates, and from the default starting values if that fails or leaves the
+#' larger model below the smaller one. A replicate in which a model converges
+#' from none of its starting values is dropped; the p-value is
+#' `(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a warning
+#' is issued when more than a tenth is dropped.
+#'
+#' The likelihood of the larger families can have several local maxima, one at
+#' the null model and another far from it. `starts` gives further starting
+#' values for the larger model, each a list like its `coef_list`, or one such
+#' list. The larger model is then refitted from the default starting values and
+#' from each element of `starts`, on the observed response and on every
+#' simulated one, and the best maximum is kept. The observed statistic also
+#' counts the maximum of `alternative` itself: when that fit did not come from
+#' the default starting values, include its `coef_list` in `starts`, so that
+#' the observed statistic and its replicates come from the same search. Bounds
+#' set through [gkwq_control()] in the two fits apply to every refit, and
+#' starting values outside them are moved inside.
 #'
 #' When the larger model converges to the null model, as it does with positive
 #' probability on a boundary, the statistic is zero and the p-value is one.
@@ -585,6 +645,9 @@ heterogeneity_test <- function(object) {
 #' @param R Number of bootstrap replicates.
 #' @param seed Optional seed; the state of the random number generator is
 #'   restored on exit.
+#' @param starts Optional list of additional starting values for `alternative`,
+#'   each a named list of coefficient vectors by part, like its `coef_list`; a
+#'   single such list is also accepted.
 #'
 #' @return An object of class `"htest"` with the observed statistic, the number
 #' of replicates kept and the bootstrap p-value, and the additional components
@@ -604,7 +667,8 @@ heterogeneity_test <- function(object) {
 #' }
 #'
 #' @export
-boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
+boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
+                        starts = NULL) {
   stopifnot(inherits(null, "gkwqreg"), inherits(alternative, "gkwqreg"))
   if (!is.numeric(R) || length(R) != 1L || !is.finite(R) || R < 1 ||
       R != round(R) || R > .Machine$integer.max) {
@@ -628,7 +692,43 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
     stop("boot_lrtest() does not support weighted fits: one simulated response ",
          "per row does not reproduce a frequency-weighted sample.", call. = FALSE)
   }
-  obs <- 2 * (alternative$loglik - null$loglik)
+  ## a single start may be given bare; each start has one vector per part
+  if (!is.null(starts) && !is.null(names(starts)) &&
+      all(alternative$parts %in% names(starts))) {
+    starts <- list(starts)
+  }
+  for (st in starts) {
+    ok <- is.list(st) && all(alternative$parts %in% names(st)) &&
+      all(vapply(alternative$parts, function(p) {
+        is.numeric(st[[p]]) && length(st[[p]]) == ncol(md1$X[[p]]) &&
+          all(is.finite(st[[p]]))
+      }, logical(1)))
+    if (!ok) {
+      stop("each element of `starts` must hold one finite coefficient vector ",
+           "per part of `alternative`, as its `coef_list` does.", call. = FALSE)
+    }
+  }
+  starts <- lapply(starts, function(st) st[alternative$parts])
+
+  ## best log-likelihood of a model on y, over the given list of starts
+  best <- function(object, md, starts) {
+    out <- -Inf
+    for (st in starts) {
+      f <- .gkwq_refit(object, md, start = st)
+      if (.gkwq_refit_ok(f)) out <- max(out, sum(f$report$loglik_i))
+    }
+    out
+  }
+
+  if (!isTRUE(alternative$convergence == 0) || !isTRUE(null$convergence == 0)) {
+    warning("a fit did not report convergence; its log-likelihood enters the ",
+            "observed statistic as it is.", call. = FALSE)
+  }
+  ## with `starts`, data and replicates share one search: the default start
+  ## and each given start
+  search <- if (length(starts)) c(list(NULL), starts) else NULL
+  ll1 <- max(alternative$loglik, best(alternative, md1, search))
+  obs <- 2 * (ll1 - null$loglik)
   ## on the boundary the two maxima coincide up to optimizer tolerance
   if (obs < 0 && obs > -1e-3) obs <- 0
   if (obs < 0) {
@@ -648,15 +748,6 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
   pv <- null$parameter_vectors
   n <- length(md0$y)
   eps_y <- null$control$eps_y
-  ## best log-likelihood of a model on y, over the given list of starts
-  best <- function(object, md, starts) {
-    out <- -Inf
-    for (st in starts) {
-      f <- .gkwq_refit(object, md, start = st)
-      if (.gkwq_refit_ok(f)) out <- max(out, sum(f$report$loglik_i))
-    }
-    out
-  }
 
   stat <- rep(NA_real_, R)
   for (r in seq_len(R)) {
@@ -666,11 +757,13 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
     md0$y <- ys
     md1$y <- ys
     l0 <- best(null, md0, list(null$coef_list))
-    l1 <- best(alternative, md1, list(alternative$coef_list))
+    l1 <- best(alternative, md1,
+               if (length(starts)) search else list(alternative$coef_list))
     ## a warm start can stop short: retry both from the default starts
     if (!is.finite(l0) || !is.finite(l1) || l1 < l0 - 1e-6) {
       l0 <- max(l0, best(null, md0, list(NULL)))
-      l1 <- max(l1, best(alternative, md1, list(NULL)))
+      ## with `starts` the default start is already in the search
+      if (!length(starts)) l1 <- max(l1, best(alternative, md1, list(NULL)))
     }
     if (is.finite(l0) && is.finite(l1)) stat[r] <- max(0, 2 * (l1 - l0))
   }
@@ -693,7 +786,7 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
                         deparse1(alternative$call$formula %||% alternative$formula),
                         alternative$family),
     replicates = stat,
-    loglik = c(null = null$loglik, alternative = alternative$loglik),
+    loglik = c(null = null$loglik, alternative = ll1),
     df = alternative$npar - null$npar
   ), class = "htest")
 }
