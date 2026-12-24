@@ -203,7 +203,9 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 ## Reconstruct the full (alpha, beta, gamma, delta, lambda) vector from the
 ## conditional quantile and the non-anchored parameters. Vectorised in every
 ## argument; returns an n x 5 matrix in gkwdist's parameter order.
-.gkwq_reconstruct <- function(mu, tau, spec, pars) {
+## `eta` is the quantile linear predictor under the canonical link; when given,
+## the anchored shape comes from it directly and `mu` is not used.
+.gkwq_reconstruct <- function(mu, tau, spec, pars, eta = NULL, tiny = 1e-12) {
   n <- length(mu)
   get <- function(nm) {
     if (!is.null(pars[[nm]])) rep_len(pars[[nm]], n) else rep_len(spec$fixed_val[[
@@ -212,9 +214,15 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   a <- get("alpha"); b <- get("beta"); g <- get("gamma")
   d <- get("delta"); L <- get("lambda")
 
-  anchored <- .gkwq_anchor_value(spec$anchor, mu, tau, alpha = a, beta = b,
-                                 gamma = g, delta = d, lambda = L,
-                                 z_mode = spec$z_mode)
+  anchored <- if (is.null(eta)) {
+    .gkwq_anchor_value(spec$anchor, mu, tau, alpha = a, beta = b,
+                       gamma = g, delta = d, lambda = L,
+                       z_mode = spec$z_mode)
+  } else {
+    .gkwq_canon_anchor(rep_len(eta, n), tau, spec$anchor, alpha = a, beta = b,
+                       gamma = g, delta = d, lambda = L, z_mode = spec$z_mode,
+                       tiny = tiny)
+  }
   switch(spec$anchor,
     beta   = b <- anchored,
     alpha  = a <- anchored,

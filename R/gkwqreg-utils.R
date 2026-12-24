@@ -10,14 +10,18 @@
 ## Link codes match gkwreg's .convert_links_to_int, so link names stay portable
 ## between the two packages.
 .GKWQ_LINKS <- c(log = 1L, logit = 2L, probit = 3L, cauchy = 4L, cloglog = 5L,
-                 identity = 6L, sqrt = 7L, inverse = 8L, `inverse-square` = 9L)
+                 identity = 6L, sqrt = 7L, inverse = 8L, `inverse-square` = 9L,
+                 loglog = 10L, canonical = 11L)
 
 ## Links mapping to (0,1): admissible for the conditional quantile.
-.GKWQ_UNIT_LINKS <- c("logit", "probit", "cauchy", "cloglog")
+.GKWQ_UNIT_LINKS <- c("logit", "probit", "cauchy", "cloglog", "loglog",
+                      "canonical")
+## Anchors with a canonical link. The implicit gamma anchor has none.
+.GKWQ_CANON_ANCHORS <- c("alpha", "beta", "lambda")
 ## Links mapping to (0, Inf): admissible for the remaining parameters.
 .GKWQ_POS_LINKS <- c("log", "identity", "sqrt", "inverse", "inverse-square")
 
-.gkwq_links <- function(link, parts) {
+.gkwq_links <- function(link, parts, anchor) {
   out <- stats::setNames(
     c("logit", rep("log", length(parts) - 1L)), parts
   )
@@ -55,6 +59,19 @@
     stop("link for the conditional quantile must map to (0,1); got ",
          sQuote(out[["mu"]]), ". Use one of ",
          paste(sQuote(.GKWQ_UNIT_LINKS), collapse = ", "), ".", call. = FALSE)
+  }
+  ## Under the alpha anchor loglog IS the canonical link; fitting it as such
+  ## keeps it off the eps_mu clamp, which would otherwise make it a different
+  ## model once a fitted quantile reaches the clamp.
+  if (out[["mu"]] == "loglog" && identical(anchor, "alpha")) {
+    out[["mu"]] <- "canonical"
+  }
+  ## The canonical link is defined by the anchor, so it needs one that has it.
+  if (out[["mu"]] == "canonical" && !anchor %in% .GKWQ_CANON_ANCHORS) {
+    stop("link \"canonical\" needs anchor ",
+         paste(sQuote(.GKWQ_CANON_ANCHORS), collapse = ", "),
+         "; the ", sQuote(anchor), " anchor has no canonical link.",
+         call. = FALSE)
   }
   ## And the remaining parameters are positive, so their links must map to
   ## (0, Inf). .GKWQ_POS_LINKS existed for this and was never consulted, so a
@@ -96,6 +113,7 @@
     sqrt = eta^2,
     inverse = 1 / eta,
     `inverse-square` = 1 / sqrt(eta),
+    loglog = scale * exp(-exp(eta)),
     stop("unknown link: ", sQuote(link), call. = FALSE)
   )
 }
@@ -111,6 +129,7 @@
     sqrt = sqrt(mu),
     inverse = 1 / mu,
     `inverse-square` = 1 / mu^2,
+    loglog = log(-log(mu / scale)),
     stop("unknown link: ", sQuote(link), call. = FALSE)
   )
 }
@@ -127,8 +146,117 @@
     sqrt = 2 * eta,
     inverse = -1 / eta^2,
     `inverse-square` = -0.5 * eta^(-1.5),
+    loglog = -scale * exp(eta - exp(eta)),
     stop("unknown link: ", sQuote(link), call. = FALSE)
   )
+}
+
+## ---------------------------------------------------------------------------
+## The canonical link of each anchor, mirroring apply_canonical() in
+## src/gkwqreg.cpp:
+##   alpha  : T(mu) = log(-log mu)
+##   beta   : T(mu) = log{-log(1 - mu^alpha)}
+##   lambda : T(mu) = log[-log{1 - (1 - mu^alpha)^beta}]
+## T{Q(tau)} = -log(anchored shape) + q_tau(outer shapes), so the model is
+## log-linear in the anchored shape and one fit holds at every level.
+## ---------------------------------------------------------------------------
+
+## alpha and beta as the canonical link reads them: modelled value if the part
+## exists, the family constant otherwise.
+.gkwq_canon_ab <- function(spec, theta) {
+  list(a = theta[["alpha"]] %||% spec$fixed_val[[1L]],
+       b = theta[["beta"]] %||% spec$fixed_val[[2L]])
+}
+
+## log(mu) for a linear predictor eta; kept in the log domain for both tails.
+.gkwq_canon_logmu <- function(eta, anchor, a = 1, b = 1) {
+  switch(anchor,
+    alpha  = -exp(eta),
+    beta   = .log1mexp(-exp(eta)) / a,
+    lambda = .log1mexp(.log1mexp(-exp(eta)) / b) / a,
+    stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
+  )
+}
+
+.gkwq_canon_linkinv <- function(eta, anchor, a = 1, b = 1) {
+  exp(.gkwq_canon_logmu(eta, anchor, a, b))
+}
+
+.gkwq_canon_linkfun <- function(mu, anchor, a = 1, b = 1) {
+  lmu <- log(mu)
+  switch(anchor,
+    alpha  = log(-lmu),
+    beta   = log(-.log1mexp(a * lmu)),
+    lambda = log(-.log1mexp(b * .log1mexp(a * lmu))),
+    stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
+  )
+}
+
+## d mu / d eta with the shapes held fixed. Negative for the alpha and lambda
+## anchors (T decreasing in mu), positive for beta.
+.gkwq_canon_mu_eta <- function(eta, anchor, a = 1, b = 1) {
+  mu <- .gkwq_canon_linkinv(eta, anchor, a, b)
+  e <- exp(eta)
+  ## r(x) = x / (e^x - 1), the ratio exp(-x) / (1 - exp(-x)) times x
+  r <- function(x) ifelse(x < 1e-8, 1 - x / 2, x / expm1(x))
+  out <- switch(anchor,
+    alpha  = -e * mu,
+    beta   = mu * r(e) / a,
+    lambda = {
+      lt <- .log1mexp(-e) / b            # log(1 - mu^a) = log s
+      -mu * r(e) * r(-lt) / (a * b) * (1 / -lt)
+    },
+    stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
+  )
+  ## Both tails have derivative 0; the products above give Inf * 0 or 0 / 0
+  ## once exp(eta) overflows or log(1 - mu^a) underflows. Missing inputs stay
+  ## missing.
+  ok <- !is.na(eta + a + b)
+  out[ok & !is.finite(out)] <- 0
+  out
+}
+
+## d log(mu) / d alpha and d log(mu) / d beta at fixed eta: how the quantile
+## moves through the inner shapes of the canonical link.
+.gkwq_canon_dlogmu <- function(eta, anchor, a = 1, b = 1) {
+  lmu <- .gkwq_canon_logmu(eta, anchor, a, b)
+  zero <- rep_len(0, length(lmu))
+  da <- if (anchor == "alpha") zero else -lmu / a
+  db <- zero
+  if (anchor == "lambda") {
+    u <- -.log1mexp(-exp(eta)) / b       # -log(1 - mu^a) > 0
+    db <- -ifelse(u < 1e-8, 1 - u / 2, u / expm1(u)) / (a * b)
+    db[!is.na(eta + a + b) & !is.finite(db)] <- 0
+  }
+  list(a = da, b = db)
+}
+
+## TRUE when the quantile link is decreasing in mu.
+.gkwq_mu_link_decreasing <- function(link, anchor) {
+  link == "loglog" || (link == "canonical" && anchor %in% c("alpha", "lambda"))
+}
+
+## The anchored shape straight from eta: exp(q_tau - eta).
+.gkwq_canon_anchor <- function(eta, tau, anchor, alpha = 1, beta = 1,
+                               gamma = 1, delta = 0, lambda = 1,
+                               z_mode = 3L, tiny = 1e-12) {
+  lz <- .gkwq_log_z(tau, gamma, delta, z_mode)
+  s <- exp(-eta)
+  ## floored at `tiny`, as pos_clamp() does in the template
+  out <- switch(anchor,
+    beta   = -.log1mexp(lz / lambda) * s,
+    alpha  = -.log1mexp(.log1mexp(lz / lambda) / beta) * s,
+    lambda = -lz * s,
+    stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
+  )
+  pmax(out, tiny)
+}
+
+## Link of the quantile part, dispatching on whether it needs the shapes.
+.gkwq_mu_linkfun <- function(mu, link, scale, spec, shapes = list()) {
+  if (link != "canonical") return(.gkwq_linkfun(mu, link, scale))
+  ab <- .gkwq_canon_ab(spec, shapes)
+  .gkwq_canon_linkfun(mu, spec$anchor, ab$a, ab$b)
 }
 
 ## ---------------------------------------------------------------------------

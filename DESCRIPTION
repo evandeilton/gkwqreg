@@ -1,6 +1,6 @@
 Package: gkwqreg
 Title: Parametric Quantile Regression for the Generalized Kumaraswamy Family
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: person(given = "José Evandeilton", family = "Lopes",
                   role = c("aut", "cre"), email = "evandeilton@gmail.com",
                   comment = c(ORCID = "0009-0007-5887-4084"))

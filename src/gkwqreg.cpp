@@ -80,6 +80,9 @@ inline Type pos_clamp(const Type &x, const Type &eps) {
 // names stay portable between the two packages.
 //   1 log | 2 logit | 3 probit | 4 cauchy | 5 cloglog
 //   6 identity | 7 sqrt | 8 inverse | 9 inverse-square
+//  10 loglog: mu = exp(-exp(eta)), the inverse of log(-log(mu))
+//  11 canonical: handled in the observation loop, never by inv_link(),
+//     because its inverse depends on the shape parameters
 // ---------------------------------------------------------------------
 template <class Type>
 inline Type inv_link(const Type &eta, int code, const Type &scale) {
@@ -93,6 +96,7 @@ inline Type inv_link(const Type &eta, int code, const Type &scale) {
     case 7:  return eta * eta;
     case 8:  return Type(1.0) / eta;
     case 9:  return Type(1.0) / sqrt(eta);
+    case 10: return scale * exp(-exp(eta));
     default: return exp(eta);
   }
 }
@@ -172,6 +176,48 @@ inline void apply_anchor(GkwPar<Type> &p, const Type &mu, const Type &tau,
     default:
       break;
   }
+}
+
+// ---------------------------------------------------------------------
+// The canonical link.  With T the canonical transform of the anchor,
+//   T{Q(tau)} = -log(anchored shape) + q_tau(outer shapes),
+// so eta = T(mu) gives the anchored shape as exp(q_tau - eta) directly.
+// No clamp on mu and no round trip through log(mu): the solve stays exact
+// in both tails.
+//   beta   : T(mu) = log{-log(1 - mu^a)}             b = -lw * exp(-eta)
+//   alpha  : T(mu) = log(-log mu)                    a = -log(1 - e^{lw/b}) * exp(-eta)
+//   lambda : T(mu) = log[-log{1 - (1 - mu^a)^b}]     L = -lz * exp(-eta)
+// with lw = log(1 - z^(1/L)) and lz = log z_tau.
+// ---------------------------------------------------------------------
+template <class Type>
+inline void apply_canonical(GkwPar<Type> &p, const Type &eta, const Type &lz,
+                            int anchor_code, const Type &tiny) {
+  Type s = exp(-eta);
+  switch (anchor_code) {
+    case 1: {
+      Type lw = neg_clamp(log1m_exp(lz / p.L));
+      p.b = pos_clamp(-lw * s, tiny);
+      break;
+    }
+    case 2: {
+      Type lw = neg_clamp(log1m_exp(lz / p.L));
+      p.a = pos_clamp(-neg_clamp(log1m_exp(lw / p.b)) * s, tiny);
+      break;
+    }
+    case 3: {
+      p.L = pos_clamp(-lz * s, tiny);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+// log Q(tau) of the assembled law, in the log domain.
+template <class Type>
+inline Type log_quantile(const GkwPar<Type> &p, const Type &lz) {
+  Type lw = neg_clamp(log1m_exp(lz / p.L));            // log(1 - z^(1/L))
+  return neg_clamp(log1m_exp(lw / p.b)) / p.a;
 }
 
 // ---------------------------------------------------------------------
@@ -298,10 +344,6 @@ Type objective_function<Type>::operator()() {
   }
 
   for (int i = 0; i < n; i++) {
-    // ---- the conditional tau-quantile: always part 1, always in (0,1)
-    Type mu = clamp01(inv_link(eta1(i), link_type(0), link_scale(0)),
-                      Type(eps_mu));
-
     // ---- assemble the family from the remaining parts ----------------
     GkwPar<Type> p;
     p.a = fixed_val(0); p.b = fixed_val(1); p.g = fixed_val(2);
@@ -327,7 +369,17 @@ Type objective_function<Type>::operator()() {
     Type lz = hoisted ? lz_const
                       : (needs_lz ? log_z(Type(tau), p.g, p.d, z_mode)
                                   : Type(0.0));
-    apply_anchor(p, mu, Type(tau), lz, anchor_code);
+    // ---- the conditional tau-quantile: always part 1, always in (0,1)
+    Type mu;
+    if (link_type(0) == 11) {
+      // canonical link: the anchored shape comes straight from eta
+      apply_canonical(p, eta1(i), lz, anchor_code, Type(tiny));
+      mu = exp(log_quantile(p, lz));
+    } else {
+      mu = clamp01(inv_link(eta1(i), link_type(0), link_scale(0)),
+                   Type(eps_mu));
+      apply_anchor(p, mu, Type(tau), lz, anchor_code);
+    }
 
     // ---- log-likelihood ----------------------------------------------
     Type ll     = log_dgkw(y(i), p, delta_is_zero);

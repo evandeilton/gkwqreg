@@ -54,7 +54,8 @@ below; this is a modeling argument, not an internal detail.
 
 \item{link}{Link functions, as a single name or a named vector indexed by
 part. The quantile part defaults to \code{"logit"} and must map to \verb{(0,1)}, so it
-is one of \code{"logit"}, \code{"probit"}, \code{"cauchy"}, \code{"cloglog"}. The remaining
+is one of \code{"logit"}, \code{"probit"}, \code{"cauchy"}, \code{"cloglog"}, \code{"loglog"} or
+\code{"canonical"}; see \emph{Coherent links}, below. The remaining
 parts default to \code{"log"} and may also be \code{"identity"}, \code{"sqrt"},
 \code{"inverse"} or \code{"inverse-square"}. A single \emph{unnamed} link applies to the
 nuisance parts only, never silently to the quantile; an unnamed vector as
@@ -108,6 +109,10 @@ include
 
 \describe{
 \item{\code{coefficients}}{the stacked coefficient vector, named \code{"part:term"}.}
+\item{\code{single_law}}{\code{TRUE} when the fitted law is guaranteed not to depend
+on \code{tau}: the quantile part uses the canonical link, its design spans a
+constant, and no outer shape varies with the covariates. See \emph{Coherent
+links}.}
 \item{\code{coef_list}}{the same coefficients split by part; \code{coef(fit, part =)}
 reads from it.}
 \item{\code{se}, \code{vcov}, \code{hessian}, \code{cond_number}}{standard errors, the inverse
@@ -348,6 +353,58 @@ is refused with an error. And \code{family = "gkw"} is weakly identified in \emp
 parametrization, with information-matrix condition numbers of order
 \eqn{10^{8}}{1e8} to \eqn{10^{11}}{1e11}; it warns, and \code{summary()} prints the condition
 number so the warning can be checked.
+}
+
+\section{Coherent links}{
+
+With the default \code{"logit"} link, fits at two levels \code{tau} are two different
+models: in general no single conditional law has both fitted quantiles. The
+\code{"canonical"} link removes this. It is the transform \eqn{T} of the anchored
+parameter for which
+\deqn{T\{Q(\tau \mid x)\} = -\log \theta(x) + q_\tau,}
+with \eqn{\theta} the anchored shape and \eqn{q_\tau} a function of the level
+and of the outer shapes only:\tabular{lll}{
+   anchor \tab \eqn{T(\mu)} \tab inner shapes \cr
+   \code{"alpha"} \tab \eqn{\log(-\log \mu)} \tab none \cr
+   \code{"beta"} \tab \eqn{\log\{-\log(1 - \mu^\alpha)\}} \tab \eqn{\alpha} \cr
+   \code{"lambda"} \tab \eqn{\log[-\log\{1 - (1 - \mu^\alpha)^\beta\}]} \tab \eqn{\alpha, \beta} \cr
+}
+
+
+The model is then log-linear in the anchored shape,
+\eqn{\log \theta(x) = q_\tau - x^\top b}, and changing \code{tau} only adds the
+constant \eqn{q_{\tau'} - q_\tau} to the linear predictor. With an intercept
+that is a shift of the intercept; in a design without one, such as a factor
+coded by cell means, every coefficient that carries the constant moves.
+Slopes and contrasts, the log-likelihood and the fitted conditional law are
+the same at every level, and \code{predict(fit, tau = )}
+returns the quantiles that a refit at another level would give. This holds
+when the quantile part has an intercept, or any design that spans a
+constant, and the shapes outside the link, the \emph{outer} shapes, are constant; the
+\emph{inner} shapes of the table enter the link, are estimated jointly, and may
+carry their own regressions, which lets covariate effects on the quantile
+differ across levels within one law. A regression on an outer shape makes
+\eqn{q_\tau} depend on the covariates and the fits at different levels are
+again different models. The component \code{single_law} of the fit is \code{TRUE} when
+these conditions hold; when it is \code{FALSE} the property is not guaranteed,
+though it may still hold, as when an outer-shape covariate is a factor that
+the quantile part saturates. The guarantee is about the models, not the
+optimizer: when some shape is weakly identified, fits at two levels can stop
+at different coefficients that give the same law, or at different local
+optima, so compare \code{logLik()} across levels before relying on it.
+
+\eqn{T} is decreasing in \eqn{\mu} for the \code{"alpha"} and \code{"lambda"} anchors
+and increasing for \code{"beta"}, so with the shapes held fixed a positive
+coefficient lowers the quantile in the first case and raises it in the
+second. A covariate that also enters an inner shape moves the quantile
+through the link as well; \code{\link[=marginal_effects]{marginal_effects()}} reports the total. Unlike the
+other links, the canonical link is evaluated without the \code{eps_mu} clamp, so
+a fitted quantile can round to 0 or 1 at extreme covariate values. The
+implicit \code{"gamma"} anchor of the \code{"beta"} family has no canonical link.
+
+\code{"loglog"} is the parameter-free link \eqn{\log(-\log \mu)}, available with
+every anchor. Under the \code{"alpha"} anchor it is the canonical link, and the
+fit is made and reported as \code{"canonical"}.
 }
 
 \section{The anchor is a modeling choice}{

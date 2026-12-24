@@ -909,6 +909,7 @@ summary.gkwqreg <- function(object, level = 0.95,
   structure(list(
     call = object$call, family = object$family, tau = object$tau,
     anchor = object$anchor, parts = object$parts, link = object$link,
+    single_law = isTRUE(object$single_law),
     coefficients = tab, part = part_of, level = level, vcov_type = vt,
     loglik = object$loglik, npar = object$npar, nobs = object$nobs,
     aic = object$aic, bic = object$bic, pinball = object$pinball,
@@ -940,6 +941,13 @@ print.summary.gkwqreg <- function(x, digits = max(3L, getOption("digits") - 3L),
     lab <- if (p == "mu" && identical(x$link[[p]], "logit")) {
       sprintf("\nConditional %s-quantile (link %s) -- coefficients are effects on the LOG QUANTILE ODDS log(mu/(1-mu)):\n",
               format(x$tau), x$link[[p]])
+    } else if (p == "mu" && identical(x$link[[p]], "canonical")) {
+      ## The canonical link is log-linear in the anchored shape, with the
+      ## opposite sign, and the same coefficients hold at every level.
+      sprintf("\nConditional %s-quantile (link %s) -- coefficients are effects on -log(%s)%s:\n",
+              format(x$tau), x$link[[p]], x$anchor,
+              if (isTRUE(x$single_law)) "; slopes and contrasts are common to all quantile levels"
+              else " at fixed outer shapes")
     } else if (p == "mu") {
       ## Only the logit link makes "log-odds" a true description of the
       ## coefficients. For any other link (probit, cauchy, cloglog, ...) that
@@ -957,6 +965,9 @@ print.summary.gkwqreg <- function(x, digits = max(3L, getOption("digits") - 3L),
 
   cat(sprintf("\nAnchored parameter: %s (computed from the quantile, not estimated)\n",
               x$anchor))
+  if (isTRUE(x$single_law)) {
+    cat("Single law: slopes and contrasts, log-likelihood and fitted distribution do not depend on tau\n")
+  }
   cat(sprintf("Log-likelihood: %s on %d Df   AIC: %s   BIC: %s\n",
               format(x$loglik, digits = digits), x$npar,
               format(x$aic, digits = digits), format(x$bic, digits = digits)))
