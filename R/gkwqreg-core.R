@@ -353,14 +353,23 @@
 #'   \item{`coefficients`}{the stacked coefficient vector, named `"part:term"`.}
 #'   \item{`single_law`}{`TRUE` when the fitted law is guaranteed not to depend
 #'     on `tau`: the quantile part uses the canonical link, its design spans a
-#'     constant, and no outer shape varies with the covariates. See *Coherent
-#'     links*.}
+#'     constant, no outer shape varies with the covariates, and the quantile
+#'     part has no bound. See *Coherent links*.}
 #'   \item{`coef_list`}{the same coefficients split by part; `coef(fit, part =)`
 #'     reads from it.}
+#'   \item{`at_bound`}{names of the coefficients that ended on a bound set
+#'     through `lower` or `upper` of [gkwq_control()]; empty without bounds.
+#'     They are held fixed in `vcov`, which has zero rows and columns for
+#'     them, and their standard errors are `NA`. In a fit that did not
+#'     converge the list can include a coefficient that merely started
+#'     there.}
 #'   \item{`se`, `vcov`, `hessian`, `cond_number`}{standard errors, the inverse
 #'     observed information, the observed information itself, and its exact
 #'     condition number. `cond_number` above `1e8` is the signature of a weakly
-#'     identified fit. All four are attempted only when `control$hessian` is
+#'     identified fit. With coefficients on a bound (see `at_bound`), `vcov`
+#'     and `cond_number` refer to the information of the other coefficients,
+#'     while `hessian` stays complete and `npar`, `aic` and `bic` still count
+#'     every coefficient. All four are attempted only when `control$hessian` is
 #'     `TRUE` (the default); with `control$hessian = FALSE`, or if
 #'     [stats::optimHess()], `solve()` or `kappa()` fails, the fit still
 #'     returns -- `hessian` and `vcov` come back `NULL`, and `se` and
@@ -942,6 +951,21 @@ gkwqreg <- function(formula, data, tau = 0.5,
     list(warm = start)
   }
 
+  ## Box constraints: every candidate starts inside the box.
+  box <- .gkwq_bounds(control, md, spec)
+  if (box$active) {
+    candidates <- lapply(candidates, function(st) {
+      i <- 0L
+      for (p in spec$parts) {
+        k <- length(st[[p]])
+        st[[p]] <- pmin(pmax(st[[p]], box$lower[i + seq_len(k)]),
+                        box$upper[i + seq_len(k)])
+        i <- i + k
+      }
+      st
+    })
+  }
+
   tmb_data <- .gkwq_tmb_data(yv, md, spec, tau, links, scales, control)
   obj <- TMB::MakeADFun(data = tmb_data,
                         parameters = .gkwq_tmb_params(candidates[[1L]], md, spec),
@@ -963,7 +987,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
     if (!length(g) || any(!is.finite(g))) Inf else v
   }, numeric(1))
   if (all(!is.finite(vals))) {
-    stop("no starting value gives a finite log-likelihood. The response may be ",
+    stop("no starting value gives a finite log-likelihood",
+         if (box$active) " inside the bounds of `control`" else "",
+         ". The response may be ",
          "concentrated at a boundary; try a different anchor (the beta and ",
          "alpha solves fail in opposite tails) or a simpler family.",
          call. = FALSE)
@@ -971,7 +997,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
   best <- which.min(vals)
   start <- candidates[[best]]
 
-  opt <- .gkwq_optimize(obj, pars[[best]], control)
+  opt <- .gkwq_optimize(obj, pars[[best]], control, box$lower, box$upper)
   ## An optimizer can report success at a point where the objective or its
   ## gradient is not finite (a degenerate corner of the parameter space). That
   ## is never a maximum, so it is recorded as non-convergence and therefore
@@ -986,13 +1012,42 @@ gkwqreg <- function(formula, data, tau = 0.5,
   }
   rep <- obj$report(opt$par)
 
+  ## coefficients that ended on a bound, up to rounding of the link scale
+  at <- if (box$active && all(is.finite(opt$par))) {
+    tol <- 1e-8 * (1 + abs(opt$par))
+    opt$par <= box$lower + tol | opt$par >= box$upper - tol
+  } else {
+    rep(FALSE, length(opt$par))
+  }
+
   list(obj = obj, opt = opt, report = rep, start = start, tmb_data = tmb_data,
-       start_used = names(candidates)[best])
+       start_used = names(candidates)[best], at_bound = at)
 }
 
-.gkwq_optimize <- function(obj, par, control) {
+## Bounds of `control`, expanded to one value per coefficient: a bound named
+## by part applies to every coefficient of that part.
+.gkwq_bounds <- function(control, md, spec) {
+  k <- vapply(spec$parts, function(p) ncol(md$X[[p]]), integer(1))
+  expand <- function(b, fill) {
+    out <- stats::setNames(rep(fill, length(k)), spec$parts)
+    bad <- setdiff(names(b), spec$parts)
+    if (length(bad)) {
+      stop("bounds name unknown part(s): ", paste(sQuote(bad), collapse = ", "),
+           ". This model has parts ",
+           paste(sQuote(spec$parts), collapse = ", "), ".", call. = FALSE)
+    }
+    out[names(b)] <- b
+    rep(unname(out), k)
+  }
+  lower <- expand(control$lower, -Inf)
+  upper <- expand(control$upper, Inf)
+  list(lower = lower, upper = upper,
+       active = any(is.finite(lower)) || any(is.finite(upper)))
+}
+
+.gkwq_optimize <- function(obj, par, control, lower = -Inf, upper = Inf) {
   if (control$method == "nlminb") {
-    opt <- stats::nlminb(par, obj$fn, obj$gr,
+    opt <- stats::nlminb(par, obj$fn, obj$gr, lower = lower, upper = upper,
                          control = list(iter.max = control$maxit,
                                         eval.max = 2L * control$maxit,
                                         rel.tol = control$reltol))
@@ -1004,6 +1059,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
       min(max(control$reltol / .Machine$double.eps, 1), 1e12)
     }
     opt <- stats::optim(par, obj$fn, obj$gr, method = "L-BFGS-B",
+                        lower = lower, upper = upper,
                         control = list(maxit = control$maxit, factr = factr))
     opt$objective <- opt$value
   } else {
@@ -1071,8 +1127,20 @@ gkwqreg <- function(formula, data, tau = 0.5,
                      error = function(e) NULL)
     if (!is.null(hess)) {
       hess <- (hess + t(hess)) / 2
-      vc <- tryCatch(solve(hess), error = function(e) NULL)
-      kappa_I <- tryCatch(kappa(hess, exact = TRUE), error = function(e) NA_real_)
+      ## A coefficient on a bound is held fixed: the covariance is the inverse
+      ## information of the others, with zero rows and columns for it. The
+      ## full inverse would spread its flat direction over every coefficient.
+      free <- !(fit$at_bound %||% rep(FALSE, length(cf)))
+      hfree <- hess[free, free, drop = FALSE]
+      vfree <- if (any(free)) tryCatch(solve(hfree), error = function(e) NULL)
+      vc <- if (!is.null(vfree) || !any(free)) {
+        v <- matrix(0, length(cf), length(cf))
+        if (any(free)) v[free, free] <- vfree
+        v
+      }
+      kappa_I <- if (any(free)) {
+        tryCatch(kappa(hfree, exact = TRUE), error = function(e) NA_real_)
+      } else NA_real_
       if (!is.null(vc)) {
         dimnames(vc) <- list(nms, nms)
         d <- diag(vc)
@@ -1085,18 +1153,18 @@ gkwqreg <- function(formula, data, tau = 0.5,
         ## diagonal (1/3, 1/3). Every standard error would be reported at a
         ## saddle point with nothing flagged, which is exactly where Wald
         ## inference is meaningless. The eigenvalues settle it.
-        ev <- tryCatch(eigen(hess, symmetric = TRUE, only.values = TRUE)$values,
+        ev <- tryCatch(eigen(hfree, symmetric = TRUE, only.values = TRUE)$values,
                        error = function(e) NULL)
-        if (!is.null(ev) && min(ev) <= 0 && !anyNA(se)) {
+        if (!is.null(ev) && min(ev) <= 0 && !anyNA(se[free])) {
           warning("the information matrix is not positive definite (smallest ",
                   "eigenvalue ", format(min(ev), digits = 3), "), so the fit ",
                   "is not at a maximum and the Wald standard errors below do ",
                   "not describe one. Treat them as provisional.",
                   call. = FALSE)
         }
-        if (anyNA(se)) {
+        if (anyNA(se[free])) {
           warning("the information matrix is not positive definite, so ",
-                  sum(is.na(se)), " standard error(s) are unavailable. ",
+                  sum(is.na(se[free])), " standard error(s) are unavailable. ",
                   "This is the signature of a parameter drifting along a flat ",
                   "ridge; a smaller sub-family usually fixes it.",
                   call. = FALSE)
@@ -1129,7 +1197,11 @@ gkwqreg <- function(formula, data, tau = 0.5,
     call = cl, formula = md$formula, family = spec$family, tau = tau,
     anchor = spec$anchor, parts = spec$parts, spec = spec,
     link = links, link_scale = scales,
-    single_law = .gkwq_single_law(md, spec, links),
+    ## a bound on the quantile part can stop the shift of its intercept with
+    ## tau, at this level or at another, so the guarantee is withdrawn
+    single_law = .gkwq_single_law(md, spec, links) &&
+      !is.finite(control$lower["mu"] %||% NA) &&
+      !is.finite(control$upper["mu"] %||% NA),
     coefficients = cf, coef_list = coef_list,
     se = se, vcov = vc, hessian = hess, cond_number = kappa_I,
     loglik = ll, npar = npar, nobs = n, nobs_eff = sum(md$weights),
@@ -1155,6 +1227,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     terms = md$terms, levels = md$levels, contrasts = md$contrasts,
     convergence = opt$convergence, message = opt$message,
     iterations = opt$iterations %||% NA_integer_,
+    at_bound = nms[which(fit$at_bound %||% FALSE)],
     control = control, obj = obj, start = fit$start
   )
   if (isTRUE(model)) out$model <- md$mf

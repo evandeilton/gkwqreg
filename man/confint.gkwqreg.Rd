@@ -25,7 +25,8 @@ vector. Defaults to every coefficient of every part.}
 \code{0.95}, gives equal-tailed limits at the 2.5th and 97.5th percentiles.}
 
 \item{method}{How to construct the interval; see the table below. Partial
-matching applies.}
+matching applies. With bounds set through \code{\link[=gkwq_control]{gkwq_control()}}, a coefficient
+on a bound has no interval (\code{NA}), and \code{"profile"} is not available.}
 
 \item{R}{Number of bootstrap replicates, used only when \code{method = "boot"}.
 The default of 200 is adequate for a percentile interval at the usual

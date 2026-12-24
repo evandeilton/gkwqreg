@@ -260,6 +260,12 @@ anova.gkwqreg <- function(object, ...) {
   ok <- vapply(objects, inherits, logical(1), "gkwqreg")
   if (!all(ok)) stop("all arguments must be \"gkwqreg\" fits.", call. = FALSE)
   .gkwq_check_comparable(objects)
+  onb <- unique(unlist(lapply(objects, function(o) o$at_bound)))
+  if (length(onb)) {
+    warning("coefficient(s) on a bound (", paste(onb, collapse = ", "),
+            "): the chi-squared reference assumes maxima inside the bounds.",
+            call. = FALSE)
+  }
 
   ord <- order(vapply(objects, function(o) o$npar, numeric(1)))
   objects <- objects[ord]
@@ -312,7 +318,8 @@ anova.gkwqreg <- function(object, ...) {
   }
   if (any(negative)) {
     warning("the log-likelihood falls as the dimension rises, which cannot ",
-            "happen at two maxima: the larger fit has not converged. ",
+            "happen at two maxima: the larger fit has not converged, or its ",
+            "bounds exclude the smaller model. ",
             "Pr(>Chisq) is NA for ", sum(negative), " comparison(s); refit or ",
             "discard the offending model rather than reading the test.",
             call. = FALSE)
@@ -647,6 +654,8 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' @param ... Overrides applied to the stored call before each family is
 #'   refitted. Anything valid for [gkwqreg()] may be given, so a single
 #'   `compare_families(fit, tau = 0.9)` refits every family at that level.
+#'   Bounds set through [gkwq_control()] are kept for the parts a family has
+#'   and dropped for the others.
 #'   `family` is set per row from the `families` argument; passing `family`
 #'   here is an error.
 #'
@@ -822,7 +831,27 @@ compare_families <- function(object,
     cl$anchor <- NULL          # each family gets its own default anchor
     ## Anything else in `...` overrides the original call, so a single
     ## compare_families(fit, tau = 0.9) refits every family at that level.
-    for (nm in names(extra)) cl[[nm]] <- extra[[nm]]
+    for (nm in names(extra)) cl[nm] <- list(extra[[nm]])
+    ## bounds on parts that this family does not have are dropped, wherever
+    ## they come from: the original call, its control, or `...`. A call that
+    ## cannot be evaluated here is left as it is and fails in the refit below.
+    try({
+      pt <- gkwq_parts(fm, eval(cl$anchor, env))
+      keep <- function(b) {
+        b <- b[names(b) %in% pt]
+        if (length(b)) b else NULL
+      }
+      for (a in intersect(c("lower", "upper"), names(cl))) {
+        cl[a] <- list(keep(eval(cl[[a]], env)))
+      }
+      ctl <- if ("control" %in% names(cl)) eval(cl$control, env)
+      if (inherits(ctl, "gkwq_control") &&
+          (length(ctl$lower) || length(ctl$upper))) {
+        ctl["lower"] <- list(keep(ctl$lower))
+        ctl["upper"] <- list(keep(ctl$upper))
+        cl$control <- ctl
+      }
+    }, silent = TRUE)
     f <- suppressWarnings(try(eval(cl, env), silent = TRUE))
     if (inherits(f, "try-error")) {
       return(data.frame(family = fm, anchor = NA_character_, df = NA_integer_,

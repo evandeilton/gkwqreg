@@ -222,7 +222,10 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #'   Partial matching applies. All three require that the fit carried out the
 #'   Hessian computation, that is, `control = gkwq_control(hessian = TRUE)`,
 #'   which is the default; otherwise the function errors with instructions to
-#'   refit.
+#'   refit. Coefficients on a bound set through
+#'   [gkwq_control()] are held fixed: their rows and columns are `NA`, and the
+#'   rest is the covariance of the other coefficients given the bound; drop
+#'   those rows and columns before passing the matrix to a Wald routine.
 #' @param ... Currently unused; present for consistency with the generic.
 #'
 #' @return A symmetric numeric matrix of dimension `p` by `p`, where
@@ -282,7 +285,7 @@ vcov.gkwqreg <- function(object, type = c("expected", "observed", "sandwich"),
       stop("no covariance matrix available; refit with control = gkwq_control(hessian = TRUE).",
            call. = FALSE)
     }
-    return(object$vcov)
+    return(.gkwq_na_bound(object$vcov, object$at_bound))
   }
   bread <- object$vcov
   if (is.null(bread)) {
@@ -293,7 +296,17 @@ vcov.gkwqreg <- function(object, type = c("expected", "observed", "sandwich"),
   meat <- crossprod(S)
   out <- bread %*% meat %*% bread
   dimnames(out) <- dimnames(bread)
-  out
+  .gkwq_na_bound(out, object$at_bound)
+}
+
+## A coefficient on a bound has no sampling variance to report: its rows and
+## columns are NA, so that no Wald table reads a zero variance as certainty.
+.gkwq_na_bound <- function(V, at_bound) {
+  if (length(at_bound)) {
+    V[at_bound, ] <- NA_real_
+    V[, at_bound] <- NA_real_
+  }
+  V
 }
 
 #' Per-observation score contributions
@@ -444,6 +457,12 @@ estfun.gkwqreg <- function(x, ...) {
 #' @export
 bread.gkwqreg <- function(x, ...) {
   if (is.null(x$vcov)) stop("no observed information available.", call. = FALSE)
+  if (length(x$at_bound)) {
+    warning("coefficient(s) on a bound (", paste(x$at_bound, collapse = ", "),
+            ") are held fixed: their rows of the bread are zero, and a ",
+            "covariance built from it reports a zero variance for them. ",
+            "vcov(type = \"sandwich\") marks them NA.", call. = FALSE)
+  }
   x$vcov * x$nobs
 }
 
@@ -696,7 +715,8 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
 #' @param level Confidence level, a single number in `(0,1)`. The default,
 #'   `0.95`, gives equal-tailed limits at the 2.5th and 97.5th percentiles.
 #' @param method How to construct the interval; see the table below. Partial
-#'   matching applies.
+#'   matching applies. With bounds set through [gkwq_control()], a coefficient
+#'   on a bound has no interval (`NA`), and `"profile"` is not available.
 #' @param R Number of bootstrap replicates, used only when `method = "boot"`.
 #'   The default of 200 is adequate for a percentile interval at the usual
 #'   levels; raise it for tail levels or for publication.
@@ -772,7 +792,15 @@ confint.gkwqreg <- function(object, parm, level = 0.95,
     ok <- stats::complete.cases(b$replicates)
     ci <- t(apply(b$replicates[ok, parm, drop = FALSE], 2L,
                   stats::quantile, probs = c(a, 1 - a), names = FALSE))
+    ## a coefficient on a bound stays there in the refits: no interval
+    ci[parm %in% object$at_bound, ] <- NA_real_
   } else {
+    ## The profile is taken without the box, so it is not the profile of a
+    ## fit with bounds, on a bound or not.
+    if (any(is.finite(c(object$control$lower, object$control$upper)))) {
+      stop("profile intervals are not available for a fit with bounds; use ",
+           "method = \"wald\" or \"boot\".", call. = FALSE)
+    }
     ## Profile the TMB objective one coefficient at a time. Worth the cost here:
     ## the conditional quantile is not orthogonal to the nuisance parameters, so
     ## Wald intervals can be noticeably off in small samples.
@@ -910,6 +938,7 @@ summary.gkwqreg <- function(object, level = 0.95,
     call = object$call, family = object$family, tau = object$tau,
     anchor = object$anchor, parts = object$parts, link = object$link,
     single_law = isTRUE(object$single_law),
+    at_bound = object$at_bound,
     coefficients = tab, part = part_of, level = level, vcov_type = vt,
     loglik = object$loglik, npar = object$npar, nobs = object$nobs,
     aic = object$aic, bic = object$bic, pinball = object$pinball,
@@ -967,6 +996,11 @@ print.summary.gkwqreg <- function(x, digits = max(3L, getOption("digits") - 3L),
               x$anchor))
   if (isTRUE(x$single_law)) {
     cat("Single law: slopes and contrasts, log-likelihood and fitted distribution do not depend on tau\n")
+  }
+  if (length(x$at_bound)) {
+    cat("On a bound: ", paste(x$at_bound, collapse = ", "),
+        " (held fixed; the other standard errors are conditional on it)\n",
+        sep = "")
   }
   cat(sprintf("Log-likelihood: %s on %d Df   AIC: %s   BIC: %s\n",
               format(x$loglik, digits = digits), x$npar,

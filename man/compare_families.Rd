@@ -26,6 +26,8 @@ the data at all merely costs time.}
 \item{...}{Overrides applied to the stored call before each family is
 refitted. Anything valid for \code{\link[=gkwqreg]{gkwqreg()}} may be given, so a single
 \code{compare_families(fit, tau = 0.9)} refits every family at that level.
+Bounds set through \code{\link[=gkwq_control]{gkwq_control()}} are kept for the parts a family has
+and dropped for the others.
 \code{family} is set per row from the \code{families} argument; passing \code{family}
 here is an error.}
 }

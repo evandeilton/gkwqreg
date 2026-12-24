@@ -172,6 +172,12 @@ overlap. Note that this is a statement about the \eqn{\tau}-quantile only:
 the same covariate does move \emph{other} quantiles through the nuisance part.
 }
 
+\section{Bounds}{
+
+Coefficients on a bound set through \code{\link[=gkwq_control]{gkwq_control()}} are held fixed: the
+standard errors are conditional on them, whichever covariance is used.
+}
+
 \examples{
 ## Same simulated design as predict.gkwqreg(): a conditional median that
 ## follows a logit model, drawn by inverse transform.

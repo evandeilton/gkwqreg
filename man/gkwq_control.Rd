@@ -17,6 +17,8 @@ gkwq_control(
   hessian = TRUE,
   warm_start = TRUE,
   silent = TRUE,
+  lower = NULL,
+  upper = NULL,
   ...
 )
 }
@@ -70,13 +72,28 @@ convenience rather than an assumption.}
 \item{silent}{Suppress TMB's tracing output while the tape is built and
 evaluated.}
 
+\item{lower, upper}{Optional box constraints on the coefficients, as numeric
+vectors named by part (see \code{\link[=gkwq_parts]{gkwq_parts()}}) and on the link scale; each value
+applies to every coefficient of its part, and parts that are not named are
+unconstrained. With the default log link, \code{upper = c(delta = log(400))}
+keeps an intercept-only \code{delta} at or below 400. Bounds need
+\code{method = "nlminb"} or \code{"L-BFGS-B"}, starting values are moved inside the
+box, and the coefficients that end on a bound are listed in the \code{at_bound}
+component of the fit. A bounded fit is a local maximum of the likelihood
+over the box. A coefficient on a bound is treated as fixed: it has no
+standard error, and the standard errors of the others are conditional on
+it. A bound on a part with covariates constrains its slopes as well as its
+intercept, and a bound on the quantile part withdraws the single-law
+guarantee of the canonical link. Infinite values leave a side open.}
+
 \item{...}{Ignored, for forward compatibility.}
 }
 \value{
 An object of class \code{"gkwq_control"}: a list holding the validated
-elements \code{method}, \code{maxit}, \code{reltol}, \code{start_method}, \code{start}, \code{eps_y},
-\code{eps_mu}, \code{tiny}, \code{vcov_type}, \code{hessian}, \code{warm_start} and \code{silent}. It has
-a \code{print()} method summarising the optimizer, the starting-value strategy,
+elements \code{method}, \code{maxit}, \code{reltol}, \code{start_method}, \code{start}, \code{lower},
+\code{upper}, \code{eps_y}, \code{eps_mu}, \code{tiny}, \code{vcov_type}, \code{hessian}, \code{warm_start}
+and \code{silent}. It has
+a \code{print()} method summarizing the optimizer, the starting-value strategy,
 the covariance type and the two guards, and it is stored in the \code{control}
 component of every fit.
 }
@@ -96,9 +113,11 @@ object passed alongside it, so use one route or the other.
 \code{method} selects the maximizer of the log-likelihood. \code{"nlminb"} (the default)
 is the quasi-Newton routine of \code{\link[stats:nlminb]{stats::nlminb()}}, driven by the exact
 automatic-differentiation gradient; the remaining choices are the
-corresponding methods of \code{\link[stats:optim]{stats::optim()}}. No method needs bounds: the anchor
-solve is a ratio of logarithms of numbers in \eqn{(0,1)} and is therefore
-positive by construction, so the parameter space is genuinely unconstrained.
+corresponding methods of \code{\link[stats:optim]{stats::optim()}}. The model itself needs no bounds:
+the anchor solve is a ratio of logarithms of numbers in \eqn{(0,1)} and is
+therefore positive by construction, so the parameter space is unconstrained.
+\code{lower} and \code{upper} are for likelihoods that keep rising as a shape grows
+without limit.
 
 \code{maxit} and \code{reltol} are translated to whichever optimizer is in use
 (\code{iter.max} and \code{eval.max = 2 * maxit} with \code{rel.tol} for \code{nlminb}; \code{maxit}
@@ -308,6 +327,21 @@ fit_fast <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw",
                     control = gkwq_control(hessian = FALSE))
 coef(fit_fast)
 is.null(fit_fast$vcov)
+}
+
+\donttest{
+## -------------------------------------------------------------------------
+## 7. Box constraints on a weakly identified shape
+## -------------------------------------------------------------------------
+## The likelihood of the larger families can keep rising, ever more slowly,
+## as a shape grows without limit. A bound on the link scale stops the
+## optimizer there and at_bound reports it.
+fit_e <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw")
+cap <- unname(fit_e$coef_list$lambda) - 0.5
+fit_b <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw",
+                 control = gkwq_control(upper = c(lambda = cap)))
+fit_b$at_bound
+c(free = logLik(fit_e), bounded = logLik(fit_b))
 }
 
 }

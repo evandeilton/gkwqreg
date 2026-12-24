@@ -111,14 +111,23 @@ include
 \item{\code{coefficients}}{the stacked coefficient vector, named \code{"part:term"}.}
 \item{\code{single_law}}{\code{TRUE} when the fitted law is guaranteed not to depend
 on \code{tau}: the quantile part uses the canonical link, its design spans a
-constant, and no outer shape varies with the covariates. See \emph{Coherent
-links}.}
+constant, no outer shape varies with the covariates, and the quantile
+part has no bound. See \emph{Coherent links}.}
 \item{\code{coef_list}}{the same coefficients split by part; \code{coef(fit, part =)}
 reads from it.}
+\item{\code{at_bound}}{names of the coefficients that ended on a bound set
+through \code{lower} or \code{upper} of \code{\link[=gkwq_control]{gkwq_control()}}; empty without bounds.
+They are held fixed in \code{vcov}, which has zero rows and columns for
+them, and their standard errors are \code{NA}. In a fit that did not
+converge the list can include a coefficient that merely started
+there.}
 \item{\code{se}, \code{vcov}, \code{hessian}, \code{cond_number}}{standard errors, the inverse
 observed information, the observed information itself, and its exact
 condition number. \code{cond_number} above \code{1e8} is the signature of a weakly
-identified fit. All four are attempted only when \code{control$hessian} is
+identified fit. With coefficients on a bound (see \code{at_bound}), \code{vcov}
+and \code{cond_number} refer to the information of the other coefficients,
+while \code{hessian} stays complete and \code{npar}, \code{aic} and \code{bic} still count
+every coefficient. All four are attempted only when \code{control$hessian} is
 \code{TRUE} (the default); with \code{control$hessian = FALSE}, or if
 \code{\link[stats:optimHess]{stats::optimHess()}}, \code{solve()} or \code{kappa()} fails, the fit still
 returns -- \code{hessian} and \code{vcov} come back \code{NULL}, and \code{se} and

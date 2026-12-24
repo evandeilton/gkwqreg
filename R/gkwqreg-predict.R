@@ -527,6 +527,10 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' @param level Confidence level for the reported interval. The interval is
 #'   Wald on the effect scale, `estimate` \eqn{\pm} `z * std.error`, and is
 #'   ignored when `at = "observed"`.
+#' @section Bounds:
+#' Coefficients on a bound set through [gkwq_control()] are held fixed: the
+#' standard errors are conditional on them, whichever covariance is used.
+#'
 #' @param vcov. Optional covariance matrix for the full stacked coefficient
 #'   vector, dimensioned and named as `vcov(object)`. Typical choices are
 #'   `vcov(object, type = "sandwich")` or a clustered matrix such as
@@ -724,9 +728,15 @@ marginal_effects <- function(object, variables = NULL,
   cf_full <- object$coefficients
   est <- eff_fun(cf_full)
 
-  V <- if (!is.null(vcov.)) vcov. else tryCatch(vcov(object), error = function(e) NULL)
+  ## the stored matrix holds coefficients on a bound fixed (zero rows)
+  V <- if (!is.null(vcov.)) vcov. else object$vcov
   se <- rep(NA_real_, length(vars))
-  if (!is.null(V)) {
+  onb <- match(object$at_bound, names(cf_full))
+  ## with every coefficient on a bound there is no sampling variation left
+  if (!is.null(V) && length(onb) < length(cf_full)) {
+    ## vcov() marks coefficients on a bound with NA; here they are fixed
+    V[onb, ] <- 0
+    V[, onb] <- 0
     J <- numDeriv::jacobian(eff_fun, cf_full)
     Vme <- J %*% V %*% t(J)
     se <- sqrt(pmax(diag(Vme), 0))

@@ -313,7 +313,8 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
 
   if (show[6L]) {
     D <- tryCatch({
-      V <- vcov(x)
+      ## coefficients on a bound are held fixed (zero rows), not missing
+      V <- x$vcov %||% vcov(x)
       S <- estfun.gkwqreg(x)
       rowSums((S %*% V) * S) / x$npar
     }, error = function(e) rep(NA_real_, x$nobs))
