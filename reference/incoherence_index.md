@@ -52,6 +52,9 @@ print(x, digits = 4, ...)
 
   Logical; compute the standard error? It needs the per-observation
   scores, which cost a numerical Jacobian of the log-likelihood.
+  Coefficients on a bound set through
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+  are held fixed in it, with a warning.
 
 - x:
 
@@ -113,7 +116,7 @@ incoherence_index(fit_logit, se = FALSE)
 #>   tau omega    iota_k
 #>  0.10   0.2 2.565e-02
 #>  0.25   0.2 1.521e-02
-#>  0.50   0.2 8.469e-16
+#>  0.50   0.2 8.140e-16
 #>  0.75   0.2 1.851e-02
 #>  0.90   0.2 3.704e-02
 

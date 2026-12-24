@@ -172,9 +172,9 @@ likelihoods.
 
 compare_families(fit_kw, families = c("kw", "ekw", "bkw", "beta"))
 #>   family anchor df    logLik       AIC       BIC    pinball converged
-#> 1     kw   beta  4 218.54268 -429.0854 -413.1195 0.07309073      TRUE
+#> 1     kw   beta  4 218.54268 -429.0854 -413.1195 0.07309074      TRUE
 #> 2    ekw   beta  5 218.70265 -427.4053 -407.4480 0.07307413      TRUE
-#> 3    bkw   beta  6 218.70265 -425.4053 -401.4565 0.07307413      TRUE
+#> 3    bkw   beta  6 218.70265 -425.4053 -401.4565 0.07307412      TRUE
 #> 4   beta  gamma  4  91.95507 -175.9101 -159.9443 0.07996509      TRUE
 ```
 
@@ -184,7 +184,7 @@ compare_families(fit_kw, families = c("kw", "ekw", "bkw", "beta"))
 
 head(residuals(fit, type = "quantile"))
 #>          1          2          3          4          5          6 
-#> -1.2276386  0.2353487 -1.8771430  1.3929028  1.4770079  1.3762688
+#> -1.2276384  0.2353478 -1.8771435  1.3929010  1.4770055  1.3762665
 head(residuals(fit, type = "tau-sign"))
 #> [1]  0.5 -0.5  0.5 -0.5 -0.5 -0.5
 ```

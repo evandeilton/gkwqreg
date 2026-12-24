@@ -2,6 +2,22 @@
 
 ## gkwqreg (development version)
 
+- [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+  gains `lower` and `upper`, box constraints on the coefficients of a
+  part on the link scale. They stop a weakly identified shape from
+  drifting without limit; the fit lists the coefficients that end on a
+  bound in `at_bound`. Those coefficients are held fixed in the
+  covariance: [`vcov()`](https://rdrr.io/r/stats/vcov.html) returns `NA`
+  for them and the remaining standard errors are conditional on the
+  bound. A bound on the quantile part sets `single_law` to `FALSE`,
+  profile intervals are not available for a bounded fit, and the tests
+  with a chi-squared reference warn when a coefficient is on a bound.
+
+- [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  gains `starts`, additional starting values for the larger model, used
+  for the observed statistic and for every replicate. It now warns when
+  one of the two fits did not report convergence.
+
 - New diagnostics for coherence across quantile levels:
   [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
   measures how much the slopes of a fitted model would depend on the

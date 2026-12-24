@@ -121,11 +121,11 @@ cmp <- suppressWarnings(
   compare_families(fit, families = c("kw", "ekw", "kkw", "bkw", "beta")))
 cmp
 #>   family anchor df   logLik       AIC       BIC    pinball converged
-#> 1    kkw   beta  8 308.4928 -600.9856 -571.4089 0.01396793      TRUE
+#> 1    kkw   beta  8 308.4985 -600.9971 -571.4203 0.01396705      TRUE
 #> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
 #> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
 #> 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE
-#> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
+#> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394497      TRUE
 ```
 
 This is worth dwelling on, because it is the situation the documentation
@@ -245,8 +245,8 @@ fa <- gkwqreg(android ~ age + ipaq + sex | age, data = bodyfat,
 rbind(beta_anchor  = coef(fit_het)[c("mu:age", "mu:sexmale")],
       alpha_anchor = coef(fa)[c("mu:age", "mu:sexmale")])
 #>                   mu:age mu:sexmale
-#> beta_anchor  0.003873378 -0.1938826
-#> alpha_anchor 0.004073733 -0.1801923
+#> beta_anchor  0.003873377 -0.1938826
+#> alpha_anchor 0.004073735 -0.1801922
 ```
 
 With the nuisance parameter saturated, the two anchors agree closely —

@@ -112,15 +112,15 @@ mean(dat$y <= fitted(fit90, type = "mean"))   # 0.5067
 mean(fitted(fit90))                # 0.6991
 #> [1] 0.6991453
 mean(fitted(fit90, "mean"))        # 0.4736
-#> [1] 0.4736314
+#> [1] 0.4736315
 
 ## -- the fitted conditional distribution ---------------------------------
 pv <- fitted(fit90, type = "parameter")
 head(pv, 3)
 #>      alpha      beta gamma delta lambda
-#> 1 2.186951 0.8493235     1     0      1
-#> 2 2.176294 7.5514114     1     0      1
-#> 3 2.183712 1.1587222     1     0      1
+#> 1 2.186953 0.8493233     1     0      1
+#> 2 2.176297 7.5514502     1     0      1
+#> 3 2.183714 1.1587215     1     0      1
 ## Each row is a Kumaraswamy law (gamma = 1, delta = 0, lambda = 1) whose
 ## 0.9-quantile is exactly the corresponding fitted value:
 all.equal(gkwq_quantile(0.9, pv$alpha, pv$beta, pv$gamma, pv$delta,

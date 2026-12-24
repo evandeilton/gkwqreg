@@ -246,7 +246,7 @@ quantiles, <code><a href="marginal_effects.html">marginal_effects()</a></code> f
 <span class="r-in"><span><span class="co">## -- the default prediction is a conditional quantile --------------------</span></span></span>
 <span class="r-in"><span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">0</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span>, <span class="st">"1"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.3650941 0.5755396 0.7617504</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.3650941 0.5755395 0.7617502</span>
 <span class="r-in"><span><span class="co">## 0.3651 0.5755 0.7618.  Read this as: among units with x1 = 0 and x2 = 0,</span></span></span>
 <span class="r-in"><span><span class="co">## half are predicted to fall below 0.5755 -- NOT "they average 0.5755".</span></span></span>
 <span class="r-in"><span></span></span>
@@ -260,9 +260,9 @@ quantiles, <code><a href="marginal_effects.html">marginal_effects()</a></code> f
 <span class="r-in"><span><span class="co">## -- other levels of the SAME fit ---------------------------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        tau=0.1   tau=0.5   tau=0.9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.1584320 0.3650941 0.5945101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.2616780 0.5755396 0.8438056</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.3746906 0.7617504 0.9668158</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.1584319 0.3650941 0.5945103</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.2616775 0.5755395 0.8438059</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.3746896 0.7617502 0.9668160</span>
 <span class="r-in"><span><span class="co">## The "tau=0.5" column reproduces the default call above; the other two are</span></span></span>
 <span class="r-in"><span><span class="co">## read off the same conditional law and were never targeted by estimation.</span></span></span>
 <span class="r-in"><span></span></span>
@@ -271,9 +271,9 @@ quantiles, <code><a href="marginal_effects.html">marginal_effects()</a></code> f
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>read_off <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, tau <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>,</span></span>
 <span class="r-in"><span>      refit    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit90</span>, <span class="va">nd</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       read_off     refit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.5945101 0.6251732</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.8438056 0.8532645</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.9668158 0.9529930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.5945103 0.6251742</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.8438059 0.8532649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.9668160 0.9529931</span>
 <span class="r-in"><span><span class="co">##      read_off  refit</span></span></span>
 <span class="r-in"><span><span class="co">## [1,]   0.5945 0.6252</span></span></span>
 <span class="r-in"><span><span class="co">## [2,]   0.8438 0.8533</span></span></span>
@@ -284,46 +284,46 @@ quantiles, <code><a href="marginal_effects.html">marginal_effects()</a></code> f
 <span class="r-in"><span><span class="co">## -- the fitted conditional distribution, row by row ---------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"parameter"</span><span class="op">)</span>   <span class="co"># alpha, beta, gamma, delta, lambda</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      alpha      beta gamma delta lambda</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.198537 5.9985203     1     0      1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2.208171 1.9808351     1     0      1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2.217847 0.8756712     1     0      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2.198535 5.9985060     1     0      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2.208165 1.9808286     1     0      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2.217838 0.8756685     1     0      1</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span>        <span class="co"># eta for every part</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           mu     alpha</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.5533215 0.7877921</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.3044892 0.7921644</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1.1622998 0.7965368</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.5533215 0.7877911</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.3044888 0.7921620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1.1622991 0.7965328</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span>        <span class="co"># 0.3720 0.5630 0.7123</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.3720496 0.5629987 0.7123465</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.3720496 0.5629986 0.7123462</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"variance"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.02691687 0.04633717 0.05042043</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.02691691 0.04633728 0.05042061</span>
 <span class="r-in"><span><span class="co">## The conditional mean (0.5630) is NOT the conditional median (0.5755):</span></span></span>
 <span class="r-in"><span><span class="co">## the fitted Kumaraswamy law is skewed. This is why fitted() must not be</span></span></span>
 <span class="r-in"><span><span class="co">## read as a mean.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- densities and probabilities ----------------------------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"density"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.50</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.963491 1.490407 1.502078</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.963490 1.490405 1.502075</span>
 <span class="r-in"><span><span class="co">## A VECTOR of length 3, not a matrix: `at` happens to have exactly one</span></span></span>
 <span class="r-in"><span><span class="co">## element per row, so `elementwise` defaults to TRUE and pairs the ith</span></span></span>
 <span class="r-in"><span><span class="co">## point with the ith row. Say so explicitly when that is not the intent:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"density"</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.50</span>, <span class="fl">0.75</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>        elementwise <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>                                     <span class="co"># 3 x 3</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           0.25      0.50      0.75</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 1.9634907 1.6825462 0.2116031</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.7817324 1.4904067 1.4739907</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.3610858 0.8604633 1.5020780</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 1.9634899 1.6825455 0.2116041</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.7817338 1.4904046 1.4739892</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.3610877 0.8604632 1.5020748</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"probability"</span>, at <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>                 <span class="co"># 3 x 1</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7709818</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.3831080</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.1909808</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7709816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.3831083</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.1909815</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- additive term contributions ----------------------------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">nd</span>, type <span class="op">=</span> <span class="st">"terms"</span><span class="op">)</span><span class="op">$</span><span class="va">mu</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           x1 x21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.8578107   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.8578103   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.0000000   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  0.8578107   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  0.8578103   0</span>
 <span class="r-in"><span><span class="co">## One column per non-intercept column of the "mu" model matrix, not per</span></span></span>
 <span class="r-in"><span><span class="co">## formula term: `x2` here has only two levels, so its one dummy and its</span></span></span>
 <span class="r-in"><span><span class="co">## one term coincide. A factor with more levels would contribute one</span></span></span>

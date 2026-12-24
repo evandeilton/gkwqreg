@@ -80,6 +80,8 @@ object passed alongside it, so use one route or the other.</p>
 <span>  hessian <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  warm_start <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  lower <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  upper <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -161,6 +163,22 @@ convenience rather than an assumption.</p></dd>
 evaluated.</p></dd>
 
 
+<dt id="arg-lower-upper">lower, upper<a class="anchor" aria-label="anchor" href="#arg-lower-upper"></a></dt>
+<dd><p>Optional box constraints on the coefficients, as numeric
+vectors named by part (see <code><a href="gkwq_parts.html">gkwq_parts()</a></code>) and on the link scale; each value
+applies to every coefficient of its part, and parts that are not named are
+unconstrained. With the default log link, <code>upper = c(delta = log(400))</code>
+keeps an intercept-only <code>delta</code> at or below 400. Bounds need
+<code>method = "nlminb"</code> or <code>"L-BFGS-B"</code>, starting values are moved inside the
+box, and the coefficients that end on a bound are listed in the <code>at_bound</code>
+component of the fit. A bounded fit is a local maximum of the likelihood
+over the box. A coefficient on a bound is treated as fixed: it has no
+standard error, and the standard errors of the others are conditional on
+it. A bound on a part with covariates constrains its slopes as well as its
+intercept, and a bound on the quantile part withdraws the single-law
+guarantee of the canonical link. Infinite values leave a side open.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Ignored, for forward compatibility.</p></dd>
 
@@ -168,9 +186,10 @@ evaluated.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"gkwq_control"</code>: a list holding the validated
-elements <code>method</code>, <code>maxit</code>, <code>reltol</code>, <code>start_method</code>, <code>start</code>, <code>eps_y</code>,
-<code>eps_mu</code>, <code>tiny</code>, <code>vcov_type</code>, <code>hessian</code>, <code>warm_start</code> and <code>silent</code>. It has
-a <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method summarising the optimizer, the starting-value strategy,
+elements <code>method</code>, <code>maxit</code>, <code>reltol</code>, <code>start_method</code>, <code>start</code>, <code>lower</code>,
+<code>upper</code>, <code>eps_y</code>, <code>eps_mu</code>, <code>tiny</code>, <code>vcov_type</code>, <code>hessian</code>, <code>warm_start</code>
+and <code>silent</code>. It has
+a <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method summarizing the optimizer, the starting-value strategy,
 the covariance type and the two guards, and it is stored in the <code>control</code>
 component of every fit.</p>
     </div>
@@ -181,9 +200,11 @@ component of every fit.</p>
 <p><code>method</code> selects the maximizer of the log-likelihood. <code>"nlminb"</code> (the default)
 is the quasi-Newton routine of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>, driven by the exact
 automatic-differentiation gradient; the remaining choices are the
-corresponding methods of <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optim()</a></code>. No method needs bounds: the anchor
-solve is a ratio of logarithms of numbers in \((0,1)\) and is therefore
-positive by construction, so the parameter space is genuinely unconstrained.</p>
+corresponding methods of <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optim()</a></code>. The model itself needs no bounds:
+the anchor solve is a ratio of logarithms of numbers in \((0,1)\) and is
+therefore positive by construction, so the parameter space is unconstrained.
+<code>lower</code> and <code>upper</code> are for likelihoods that keep rising as a shape grows
+without limit.</p>
 <p><code>maxit</code> and <code>reltol</code> are translated to whichever optimizer is in use
 (<code>iter.max</code> and <code>eval.max = 2 * maxit</code> with <code>rel.tol</code> for <code>nlminb</code>; <code>maxit</code>
 and <code>factr</code> mapped from <code>reltol</code> for <code>"L-BFGS-B"</code>; <code>maxit</code> and <code>reltol</code> for
@@ -417,7 +438,7 @@ trusted.</p>
 <span class="r-in"><span><span class="va">g_cold</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>
 <span class="r-in"><span>                  control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>warm_start <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_warm</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_cold</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.570373e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.455494e-06</span>
 <span class="r-in"><span><span class="co">## A negligible difference is the check that warm starting only saves time.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -------------------------------------------------------------------------</span></span></span>
@@ -428,9 +449,27 @@ trusted.</p>
 <span class="r-in"><span>                    control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>hessian <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    mu:(Intercept)             mu:x1 alpha:(Intercept) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304315         1.0810585         0.7569237 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304315         1.0810585         0.7569236 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">$</span><span class="va">vcov</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co">## -------------------------------------------------------------------------</span></span></span>
+<span class="r-in"><span><span class="co">## 7. Box constraints on a weakly identified shape</span></span></span>
+<span class="r-in"><span><span class="co">## -------------------------------------------------------------------------</span></span></span>
+<span class="r-in"><span><span class="co">## The likelihood of the larger families can keep rising, ever more slowly,</span></span></span>
+<span class="r-in"><span><span class="co">## as a shape grows without limit. A bound on the link scale stops the</span></span></span>
+<span class="r-in"><span><span class="co">## optimizer there and at_bound reports it.</span></span></span>
+<span class="r-in"><span><span class="va">fit_e</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"ekw"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit_e</span><span class="op">$</span><span class="va">coef_list</span><span class="op">$</span><span class="va">lambda</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.5</span></span></span>
+<span class="r-in"><span><span class="va">fit_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"ekw"</span>,</span></span>
+<span class="r-in"><span>                 control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">cap</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_b</span><span class="op">$</span><span class="va">at_bound</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "lambda:(Intercept)"</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>free <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_e</span><span class="op">)</span>, bounded <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit_b</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     free  bounded </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 146.6855 144.9942 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -10,7 +10,7 @@ against the family that contains it, where the chi-squared reference of
 ## Usage
 
 ``` r
-boot_lrtest(null, alternative, R = 199L, seed = NULL)
+boot_lrtest(null, alternative, R = 199L, seed = NULL, starts = NULL)
 ```
 
 ## Arguments
@@ -29,6 +29,12 @@ boot_lrtest(null, alternative, R = 199L, seed = NULL)
   Optional seed; the state of the random number generator is restored on
   exit.
 
+- starts:
+
+  Optional list of additional starting values for `alternative`, each a
+  named list of coefficient vectors by part, like its `coef_list`; a
+  single such list is also accepted.
+
 ## Value
 
 An object of class `"htest"` with the observed statistic, the number of
@@ -39,12 +45,26 @@ replicates kept and the bootstrap p-value, and the additional components
 ## Details
 
 Responses are drawn from the fitted null law given the observed
-covariates. Each replicate refits the two models from the original
-estimates, and from the default starting values if that fails or leaves
-the larger model below the smaller one. A replicate in which either
-refit does not converge is dropped; the p-value is
-`(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a
-warning is issued when more than a tenth is dropped.
+covariates. Without `starts`, each replicate refits the two models from
+the original estimates, and from the default starting values if that
+fails or leaves the larger model below the smaller one. A replicate in
+which a model converges from none of its starting values is dropped; the
+p-value is `(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept,
+and a warning is issued when more than a tenth is dropped.
+
+The likelihood of the larger families can have several local maxima, one
+at the null model and another far from it. `starts` gives further
+starting values for the larger model, each a list like its `coef_list`,
+or one such list. The larger model is then refitted from the default
+starting values and from each element of `starts`, on the observed
+response and on every simulated one, and the best maximum is kept. The
+observed statistic also counts the maximum of `alternative` itself: when
+that fit did not come from the default starting values, include its
+`coef_list` in `starts`, so that the observed statistic and its
+replicates come from the same search. Bounds set through
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+in the two fits apply to every refit, and starting values outside them
+are moved inside.
 
 When the larger model converges to the null model, as it does with
 positive probability on a boundary, the statistic is zero and the

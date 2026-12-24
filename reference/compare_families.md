@@ -39,8 +39,11 @@ compare_families(
   Anything valid for
   [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
   may be given, so a single `compare_families(fit, tau = 0.9)` refits
-  every family at that level. `family` is set per row from the
-  `families` argument; passing `family` here is an error.
+  every family at that level. Bounds set through
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+  are kept for the parts a family has and dropped for the others.
+  `family` is set per row from the `families` argument; passing `family`
+  here is an error.
 
 ## Value
 

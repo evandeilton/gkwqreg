@@ -271,7 +271,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x560485a19280>
+#> <environment: 0x561f38805250>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),
@@ -314,8 +314,8 @@ summary(fit, vcov_type = "sandwich")
 #> 
 #> alpha (link log):
 #>                   Estimate Std. Error z value Pr(>|z|)    
-#> alpha:(Intercept) 0.792164   0.058309  13.586   <2e-16 ***
-#> alpha:x1          0.004372   0.046762   0.094    0.926    
+#> alpha:(Intercept) 0.792162   0.058309  13.586   <2e-16 ***
+#> alpha:x1          0.004371   0.046762   0.093    0.926    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 

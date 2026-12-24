@@ -31,6 +31,8 @@ gkwq_control(
   hessian = TRUE,
   warm_start = TRUE,
   silent = TRUE,
+  lower = NULL,
+  upper = NULL,
   ...
 )
 ```
@@ -113,6 +115,25 @@ gkwq_control(
 
   Suppress TMB's tracing output while the tape is built and evaluated.
 
+- lower, upper:
+
+  Optional box constraints on the coefficients, as numeric vectors named
+  by part (see
+  [`gkwq_parts()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_parts.md))
+  and on the link scale; each value applies to every coefficient of its
+  part, and parts that are not named are unconstrained. With the default
+  log link, `upper = c(delta = log(400))` keeps an intercept-only
+  `delta` at or below 400. Bounds need `method = "nlminb"` or
+  `"L-BFGS-B"`, starting values are moved inside the box, and the
+  coefficients that end on a bound are listed in the `at_bound`
+  component of the fit. A bounded fit is a local maximum of the
+  likelihood over the box. A coefficient on a bound is treated as fixed:
+  it has no standard error, and the standard errors of the others are
+  conditional on it. A bound on a part with covariates constrains its
+  slopes as well as its intercept, and a bound on the quantile part
+  withdraws the single-law guarantee of the canonical link. Infinite
+  values leave a side open.
+
 - ...:
 
   Ignored, for forward compatibility.
@@ -120,11 +141,12 @@ gkwq_control(
 ## Value
 
 An object of class `"gkwq_control"`: a list holding the validated
-elements `method`, `maxit`, `reltol`, `start_method`, `start`, `eps_y`,
-`eps_mu`, `tiny`, `vcov_type`, `hessian`, `warm_start` and `silent`. It
-has a [`print()`](https://rdrr.io/r/base/print.html) method summarising
-the optimizer, the starting-value strategy, the covariance type and the
-two guards, and it is stored in the `control` component of every fit.
+elements `method`, `maxit`, `reltol`, `start_method`, `start`, `lower`,
+`upper`, `eps_y`, `eps_mu`, `tiny`, `vcov_type`, `hessian`, `warm_start`
+and `silent`. It has a [`print()`](https://rdrr.io/r/base/print.html)
+method summarizing the optimizer, the starting-value strategy, the
+covariance type and the two guards, and it is stored in the `control`
+component of every fit.
 
 ## The optimizer
 
@@ -133,10 +155,11 @@ default) is the quasi-Newton routine of
 [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html), driven by the
 exact automatic-differentiation gradient; the remaining choices are the
 corresponding methods of
-[`stats::optim()`](https://rdrr.io/r/stats/optim.html). No method needs
-bounds: the anchor solve is a ratio of logarithms of numbers in
+[`stats::optim()`](https://rdrr.io/r/stats/optim.html). The model itself
+needs no bounds: the anchor solve is a ratio of logarithms of numbers in
 \\(0,1)\\ and is therefore positive by construction, so the parameter
-space is genuinely unconstrained.
+space is unconstrained. `lower` and `upper` are for likelihoods that
+keep rising as a shape grows without limit.
 
 `maxit` and `reltol` are translated to whichever optimizer is in use
 (`iter.max` and `eval.max = 2 * maxit` with `rel.tol` for `nlminb`;
@@ -400,7 +423,7 @@ g_warm <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw")
 g_cold <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw",
                   control = gkwq_control(warm_start = FALSE))
 max(abs(coef(g_warm) - coef(g_cold)))
-#> [1] 2.570373e-06
+#> [1] 2.455494e-06
 ## A negligible difference is the check that warm starting only saves time.
 
 ## -------------------------------------------------------------------------
@@ -411,8 +434,26 @@ fit_fast <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw",
                     control = gkwq_control(hessian = FALSE))
 coef(fit_fast)
 #>    mu:(Intercept)             mu:x1 alpha:(Intercept) 
-#>         0.5304315         1.0810585         0.7569237 
+#>         0.5304315         1.0810585         0.7569236 
 is.null(fit_fast$vcov)
 #> [1] TRUE
+# }
+
+# \donttest{
+## -------------------------------------------------------------------------
+## 7. Box constraints on a weakly identified shape
+## -------------------------------------------------------------------------
+## The likelihood of the larger families can keep rising, ever more slowly,
+## as a shape grows without limit. A bound on the link scale stops the
+## optimizer there and at_bound reports it.
+fit_e <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw")
+cap <- unname(fit_e$coef_list$lambda) - 0.5
+fit_b <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "ekw",
+                 control = gkwq_control(upper = c(lambda = cap)))
+fit_b$at_bound
+#> [1] "lambda:(Intercept)"
+c(free = logLik(fit_e), bounded = logLik(fit_b))
+#>     free  bounded 
+#> 146.6855 144.9942 
 # }
 ```

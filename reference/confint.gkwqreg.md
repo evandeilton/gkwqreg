@@ -40,7 +40,10 @@ confint(
 - method:
 
   How to construct the interval; see the table below. Partial matching
-  applies.
+  applies. With bounds set through
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+  a coefficient on a bound has no interval (`NA`), and `"profile"` is
+  not available.
 
 - R:
 

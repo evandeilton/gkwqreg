@@ -227,6 +227,13 @@ overlap. Note that this is a statement about the \(\tau\)-quantile only:
 the same covariate does move <em>other</em> quantiles through the nuisance part.</p>
     </div>
     <div class="section level2">
+    <h2 id="bounds">Bounds<a class="anchor" aria-label="anchor" href="#bounds"></a></h2>
+
+
+<p>Coefficients on a bound set through <code><a href="gkwq_control.html">gkwq_control()</a></code> are held fixed: the
+standard errors are conditional on them, whichever covariance is used.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="gkwqreg.html">gkwqreg()</a></code> for the model and the interpretation of its
 coefficients, <code><a href="predict.gkwqreg.html">predict.gkwqreg()</a></code> for predictions, <code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code> for the
@@ -251,7 +258,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-in"><span><span class="co">## -- what the coefficient says, and what it does NOT say -----------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span>, part <span class="op">=</span> <span class="st">"mu"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)          x1         x21 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    1.355932    2.357993    0.593646 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    1.355932    2.357992    0.593647 </span>
 <span class="r-in"><span><span class="co">## x1 -&gt; 2.3580.  A one-unit rise in x1 multiplies the odds of the median,</span></span></span>
 <span class="r-in"><span><span class="co">## m/(1-m), by 2.36.  That is not an event odds ratio and not a mean effect.</span></span></span>
 <span class="r-in"><span></span></span>
@@ -285,10 +292,10 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-in"><span><span class="co">## -- the effect is not constant across the covariate space ---------------</span></span></span>
 <span class="r-in"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu">marginal_effects</span><span class="op">(</span><span class="va">fit</span>, at <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">obs</span><span class="op">$</span><span class="va">effects</span><span class="op">[</span>, <span class="st">"x1"</span><span class="op">]</span><span class="op">)</span>               <span class="co"># 0.0901 to 0.2144</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.09005712 0.21443906</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.09005715 0.21443896</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">obs</span><span class="op">$</span><span class="va">effects</span><span class="op">)</span>                    <span class="co"># reproduces the AME exactly</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         x1        x21 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.1683372 -0.1023339 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.1683372 -0.1023337 </span>
 <span class="r-in"><span><span class="co">## The AME is an average of effects that differ by more than twofold across</span></span></span>
 <span class="r-in"><span><span class="co">## the sample, which is precisely why the odds-scale coefficient is constant</span></span></span>
 <span class="r-in"><span><span class="co">## and the response-scale effect is not.</span></span></span>
@@ -315,7 +322,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-in"><span><span class="va">se_exact</span>    <span class="op">&lt;-</span> <span class="va">me</span><span class="op">$</span><span class="va">table</span><span class="op">$</span><span class="va">std.error</span><span class="op">[</span><span class="va">me</span><span class="op">$</span><span class="va">table</span><span class="op">$</span><span class="va">variable</span> <span class="op">==</span> <span class="st">"x1"</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>shortcut <span class="op">=</span> <span class="va">se_shortcut</span>, exact <span class="op">=</span> <span class="va">se_exact</span>, ratio <span class="op">=</span> <span class="va">se_shortcut</span> <span class="op">/</span> <span class="va">se_exact</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    shortcut       exact       ratio </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.009191738 0.005758051 1.596327912 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.009191755 0.005758063 1.596327530 </span>
 <span class="r-in"><span><span class="co">## shortcut 0.009192, exact 0.005758, ratio 1.596.  Freezing mu(1-mu) at its</span></span></span>
 <span class="r-in"><span><span class="co">## average ignores that it, too, depends on the coefficients, and the two</span></span></span>
 <span class="r-in"><span><span class="co">## dependencies partially cancel.</span></span></span>

@@ -192,6 +192,13 @@ untouched. The print method says so when it detects the overlap. Note
 that this is a statement about the \\\tau\\-quantile only: the same
 covariate does move *other* quantiles through the nuisance part.
 
+## Bounds
+
+Coefficients on a bound set through
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+are held fixed: the standard errors are conditional on them, whichever
+covariance is used.
+
 ## See also
 
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
@@ -220,7 +227,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 ## -- what the coefficient says, and what it does NOT say -----------------
 exp(coef(fit, part = "mu"))
 #> (Intercept)          x1         x21 
-#>    1.355932    2.357993    0.593646 
+#>    1.355932    2.357992    0.593647 
 ## x1 -> 2.3580.  A one-unit rise in x1 multiplies the odds of the median,
 ## m/(1-m), by 2.36.  That is not an event odds ratio and not a mean effect.
 
@@ -254,10 +261,10 @@ me$table$effect[me$table$variable == "x1"]   # identical
 ## -- the effect is not constant across the covariate space ---------------
 obs <- marginal_effects(fit, at = "observed")
 range(obs$effects[, "x1"])               # 0.0901 to 0.2144
-#> [1] 0.09005712 0.21443906
+#> [1] 0.09005715 0.21443896
 colMeans(obs$effects)                    # reproduces the AME exactly
 #>         x1        x21 
-#>  0.1683372 -0.1023339 
+#>  0.1683372 -0.1023337 
 ## The AME is an average of effects that differ by more than twofold across
 ## the sample, which is precisely why the odds-scale coefficient is constant
 ## and the response-scale effect is not.
@@ -284,7 +291,7 @@ se_shortcut <- sqrt(diag(vcov(fit)))[["mu:x1"]] * mean(muh * (1 - muh))
 se_exact    <- me$table$std.error[me$table$variable == "x1"]
 c(shortcut = se_shortcut, exact = se_exact, ratio = se_shortcut / se_exact)
 #>    shortcut       exact       ratio 
-#> 0.009191738 0.005758051 1.596327912 
+#> 0.009191755 0.005758063 1.596327530 
 ## shortcut 0.009192, exact 0.005758, ratio 1.596.  Freezing mu(1-mu) at its
 ## average ignores that it, too, depends on the coefficients, and the two
 ## dependencies partially cancel.

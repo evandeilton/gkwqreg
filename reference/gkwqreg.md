@@ -174,21 +174,35 @@ components include
 - `single_law`:
 
   `TRUE` when the fitted law is guaranteed not to depend on `tau`: the
-  quantile part uses the canonical link, its design spans a constant,
-  and no outer shape varies with the covariates. See *Coherent links*.
+  quantile part uses the canonical link, its design spans a constant, no
+  outer shape varies with the covariates, and the quantile part has no
+  bound. See *Coherent links*.
 
 - `coef_list`:
 
   the same coefficients split by part; `coef(fit, part =)` reads from
   it.
 
+- `at_bound`:
+
+  names of the coefficients that ended on a bound set through `lower` or
+  `upper` of
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md);
+  empty without bounds. They are held fixed in `vcov`, which has zero
+  rows and columns for them, and their standard errors are `NA`. In a
+  fit that did not converge the list can include a coefficient that
+  merely started there.
+
 - `se`, `vcov`, `hessian`, `cond_number`:
 
   standard errors, the inverse observed information, the observed
   information itself, and its exact condition number. `cond_number`
-  above `1e8` is the signature of a weakly identified fit. All four are
-  attempted only when `control$hessian` is `TRUE` (the default); with
-  `control$hessian = FALSE`, or if
+  above `1e8` is the signature of a weakly identified fit. With
+  coefficients on a bound (see `at_bound`), `vcov` and `cond_number`
+  refer to the information of the other coefficients, while `hessian`
+  stays complete and `npar`, `aic` and `bic` still count every
+  coefficient. All four are attempted only when `control$hessian` is
+  `TRUE` (the default); with `control$hessian = FALSE`, or if
   [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html),
   [`solve()`](https://rdrr.io/r/base/solve.html) or
   [`kappa()`](https://rdrr.io/r/base/kappa.html) fails, the fit still
@@ -691,7 +705,7 @@ summary(fit)
 ## -------------------------------------------------------------------------
 exp(coef(fit, part = "mu"))
 #> (Intercept)          x1          x2 
-#>   1.4855519   2.8609146   0.5386851 
+#>   1.4855519   2.8609147   0.5386851 
 ## exp(b_x1) should be close to exp(1.1) = 3.0: a one-unit rise in x1
 ## multiplies the ODDS OF THE CONDITIONAL MEDIAN, mu/(1 - mu), by about 3.
 ## It is not the odds of an event, and not an effect on a mean.
@@ -770,7 +784,7 @@ vuong_test(fb, fa)
 #>   model 1: kw / anchor beta
 #>   model 2: kw / anchor alpha
 #> 
-#>   z = 6.602, p-value = 4.065e-11
+#>   z = 6.602, p-value = 4.064e-11
 #>   model 1 is favoured
 
 ## Saturating the nuisance part makes the choice nearly immaterial, which is
@@ -781,7 +795,7 @@ fas <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",
                anchor = "alpha")
 c(beta = coef(fbs)[["mu:x1"]], alpha = coef(fas)[["mu:x1"]])
 #>     beta    alpha 
-#> 1.079045 1.066362 
+#> 1.079045 1.066361 
 
 ## -------------------------------------------------------------------------
 ## 7. A grid of quantile levels
@@ -823,7 +837,7 @@ compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
 #>   family anchor df   logLik       AIC       BIC    pinball converged
 #> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE
 #> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE
-#> 3    kkw   beta  6 192.0639 -372.1278 -349.9051 0.06712997      TRUE
+#> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE
 #> 4   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
 # }
 ```

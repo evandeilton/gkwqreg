@@ -118,7 +118,9 @@ to one. Defaults to equal weights.</p></dd>
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
 <dd><p>Logical; compute the standard error? It needs the per-observation
-scores, which cost a numerical Jacobian of the log-likelihood.</p></dd>
+scores, which cost a numerical Jacobian of the log-likelihood. Coefficients
+on a bound set through <code><a href="gkwq_control.html">gkwq_control()</a></code> are held fixed in it, with a
+warning.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
@@ -175,7 +177,7 @@ and when the index is numerically zero.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   tau omega    iota_k</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.10   0.2 2.565e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.25   0.2 1.521e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.50   0.2 8.469e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.50   0.2 8.140e-16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.75   0.2 1.851e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.90   0.2 3.704e-02</span>
 <span class="r-in"><span></span></span>

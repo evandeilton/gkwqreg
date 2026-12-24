@@ -61,7 +61,7 @@ not apply.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boot_lrtest</span><span class="op">(</span><span class="va">null</span>, <span class="va">alternative</span>, R <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boot_lrtest</span><span class="op">(</span><span class="va">null</span>, <span class="va">alternative</span>, R <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, starts <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -81,6 +81,12 @@ quantile level, <code>null</code> nested in <code>alternative</code>.</p></dd>
 <dd><p>Optional seed; the state of the random number generator is
 restored on exit.</p></dd>
 
+
+<dt id="arg-starts">starts<a class="anchor" aria-label="anchor" href="#arg-starts"></a></dt>
+<dd><p>Optional list of additional starting values for <code>alternative</code>,
+each a named list of coefficient vectors by part, like its <code>coef_list</code>; a
+single such list is also accepted.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -92,11 +98,23 @@ of replicates kept and the bootstrap p-value, and the additional components
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Responses are drawn from the fitted null law given the observed covariates.
-Each replicate refits the two models from the original estimates, and from
-the default starting values if that fails or leaves the larger model below
-the smaller one. A replicate in which either refit does not converge is
-dropped; the p-value is <code>(1 + #{LR* &gt;= LR}) / (B + 1)</code> over the <code>B</code>
-replicates kept, and a warning is issued when more than a tenth is dropped.</p>
+Without <code>starts</code>, each replicate refits the two models from the original
+estimates, and from the default starting values if that fails or leaves the
+larger model below the smaller one. A replicate in which a model converges
+from none of its starting values is dropped; the p-value is
+<code>(1 + #{LR* &gt;= LR}) / (B + 1)</code> over the <code>B</code> replicates kept, and a warning
+is issued when more than a tenth is dropped.</p>
+<p>The likelihood of the larger families can have several local maxima, one at
+the null model and another far from it. <code>starts</code> gives further starting
+values for the larger model, each a list like its <code>coef_list</code>, or one such
+list. The larger model is then refitted from the default starting values and
+from each element of <code>starts</code>, on the observed response and on every
+simulated one, and the best maximum is kept. The observed statistic also
+counts the maximum of <code>alternative</code> itself: when that fit did not come from
+the default starting values, include its <code>coef_list</code> in <code>starts</code>, so that
+the observed statistic and its replicates come from the same search. Bounds
+set through <code><a href="gkwq_control.html">gkwq_control()</a></code> in the two fits apply to every refit, and
+starting values outside them are moved inside.</p>
 <p>When the larger model converges to the null model, as it does with positive
 probability on a boundary, the statistic is zero and the p-value is one.
 Weighted fits are not supported.</p>

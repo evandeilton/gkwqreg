@@ -62,6 +62,14 @@ coincide. Slopes are put in units of the standard deviation of their
 covariates before the statistic is formed, so neither version depends on
 the unit or the origin of a covariate.
 
+## Bounds
+
+With bounds set through
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+a coefficient that ends on a bound at some level is held fixed there and
+a warning names the level; the test stops when the coefficient is one of
+the slopes under test.
+
 ## See also
 
 [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md),
