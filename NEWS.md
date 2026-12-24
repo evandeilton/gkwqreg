@@ -1,5 +1,15 @@
 # gkwqreg (development version)
 
+* New diagnostics for coherence across quantile levels:
+  `incoherence_index()` measures how much the slopes of a fitted model would
+  depend on the level if the fitted law were true; `slope_equality_test()` is a
+  Wald test of equal slopes across separate fits, built on their joint
+  covariance; `heterogeneity_test()` is the likelihood-ratio test of
+  level-varying effects under the canonical link.
+* `boot_lrtest()` compares nested fits by a parametric bootstrap of the
+  likelihood-ratio statistic, for hypotheses on the boundary of the parameter
+  space.
+
 * New quantile links `"loglog"` and `"canonical"`. The canonical link of the
   `alpha`, `beta` and `lambda` anchors makes the model log-linear in the anchored
   shape, so one fit gives the same slopes, log-likelihood and conditional law at

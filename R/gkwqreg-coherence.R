@@ -1,0 +1,699 @@
+## ---------------------------------------------------------------------------
+## Diagnostics for coherence across quantile levels: the incoherence index of a
+## fitted model, the stacked Wald test of equal slopes across levels, the
+## likelihood-ratio test of level-varying effects under the canonical link, and
+## a parametric bootstrap for likelihood-ratio tests.
+## ---------------------------------------------------------------------------
+
+## Response, designs, weights and offsets of a fit, in the layout the internal
+## fitter takes. Works from the retained designs or from the model frame.
+.gkwq_md <- function(object) {
+  parts <- object$parts
+  X <- stats::setNames(
+    lapply(parts, function(p) stats::model.matrix(object, part = p)), parts
+  )
+  y <- if (!is.null(object$y)) {
+    object$y
+  } else {
+    if (is.null(object$model)) {
+      stop("the response was not retained; refit with model = TRUE or y = TRUE.",
+           call. = FALSE)
+    }
+    .gkwq_validate_y(stats::model.response(object$model, "numeric"),
+                     object$control$eps_y)
+  }
+  list(y = y, X = X, weights = object$weights %||% rep(1, length(y)),
+       offsets = object$offsets, terms = object$terms)
+}
+
+## Refit on the same specification, optionally at another level or response.
+## No Hessian is computed; callers that need one take it from the TMB object.
+.gkwq_refit <- function(object, md, tau = object$tau, start = NULL) {
+  ctrl <- object$control
+  ctrl$hessian <- FALSE
+  ctrl$silent <- TRUE
+  suppressWarnings(try(
+    .gkwq_fit_one(md$y, md, object$spec, tau, object$link, object$link_scale,
+                  ctrl, start = start),
+    silent = TRUE
+  ))
+}
+
+## TRUE for a refit that ended at a proper optimum.
+.gkwq_refit_ok <- function(f) {
+  !inherits(f, "try-error") && isTRUE(f$opt$convergence == 0)
+}
+
+## Flat coefficient vector -> list by part, in the order of the parts.
+.gkwq_split_coef <- function(par, md, parts) {
+  out <- list()
+  i <- 0L
+  for (p in parts) {
+    k <- ncol(md$X[[p]])
+    out[[p]] <- par[i + seq_len(k)]
+    i <- i + k
+  }
+  out
+}
+
+## Root mean square of each design column, in the order of the coefficients.
+## Derivatives are taken on coefficients times these scales, so that numerical
+## steps, and everything built on them, do not depend on the covariate units.
+.gkwq_col_scale <- function(md, parts) {
+  s <- unlist(lapply(parts, function(p) {
+    Xp <- md$X[[p]]
+    if (!ncol(Xp)) return(numeric(0))
+    sqrt(colMeans(Xp^2))
+  }), use.names = FALSE)
+  s[!is.finite(s) | s <= 0] <- 1
+  s
+}
+
+## Shapes inside the canonical transform of each anchor.
+.gkwq_inner_parts <- function(spec) {
+  intersect(switch(spec$anchor, beta = "alpha", lambda = c("alpha", "beta"),
+                   character(0)), spec$parts)
+}
+
+## g{Q_tau_k(x_i)}: the fitted quantiles at the grid, on the scale of the
+## quantile link. An n by K matrix.
+.gkwq_index_G <- function(par, md, spec, links, scales, tau, taus, control) {
+  cl <- .gkwq_split_coef(par, md, spec$parts)
+  ev <- .gkwq_eval_parts(cl, md, spec, links, scales, tiny = control$tiny)
+  ## the canonical link is not clamped; the others are, as in the likelihood
+  mu <- if (is.null(ev$eta_canon)) {
+    pmin(pmax(ev$mu, control$eps_mu), 1 - control$eps_mu)
+  } else {
+    ev$mu
+  }
+  P <- .gkwq_reconstruct(mu, tau, spec, ev$theta, eta = ev$eta_canon,
+                         tiny = control$tiny)
+  G <- vapply(taus, function(t) {
+    q <- gkwdist::qgkw(t, P[, 1L], P[, 2L], P[, 3L], P[, 4L], P[, 5L])
+    ## keep the link finite when a quantile rounds to 0 or 1
+    q <- pmin(pmax(q, .Machine$double.xmin), 1 - .Machine$double.eps / 2)
+    .gkwq_mu_linkfun(q, links[["mu"]], scales[["mu"]], spec, ev$theta)
+  }, numeric(length(mu)))
+  if (is.null(dim(G))) G <- matrix(G, nrow = length(mu))
+  ## an offset is a known part of the linear predictor, not a lack of fit
+  G - md$offsets[["mu"]]
+}
+
+## Index from G: weighted least-squares residuals on the quantile design, by
+## level. `w` sums to one and is strictly positive.
+.gkwq_index_parts <- function(G, X, w, omega) {
+  sw <- sqrt(w)
+  E <- qr.resid(qr(X * sw), G * sw) / sw
+  Gc <- sweep(G, 2L, colSums(w * G))
+  num <- colSums(w * E^2)
+  den <- colSums(w * Gc^2)
+  N <- sum(omega * num)
+  D <- sum(omega * den)
+  ## a constant G has no slope to report: the index is zero by definition
+  ## a spread of G below 1e-10 of its size is rounding in the quantiles
+  tol <- 1e-20 * pmax(1, colSums(w * G^2))
+  flat_k <- den <= tol
+  flat <- D <= sum(omega * tol)
+  list(E = E, Gc = Gc, num = num, den = den, N = N, D = D,
+       iota2 = if (flat) 0 else N / D,
+       profile2 = ifelse(flat_k, 0, num / pmax(den, .Machine$double.xmin)))
+}
+
+#' Incoherence index of a fitted model
+#'
+#' Measures how much the slopes of a fitted quantile regression would depend on
+#' the quantile level if the fitted law were the truth. For each level
+#' \eqn{\tau_k} of a grid, the fitted conditional quantile is taken to the scale
+#' of the quantile link, \eqn{G_k(x) = g\{Q_{\tau_k}(x)\}}, and projected on the
+#' columns of the quantile design, after removing any offset of the quantile
+#' part. The index is the share of the variation of
+#' the \eqn{G_k} that the projection leaves out,
+#' \deqn{\iota^2 = \frac{\sum_k \omega_k E\{(G_k - \Pi G_k)^2\}}
+#'                     {\sum_k \omega_k \mathrm{Var}(G_k)},}
+#' with expectations over the rows of the data. \eqn{\iota = 0} means that the
+#' fitted law is, at every level of the grid, a member of the same regression
+#' model with the same link; \eqn{\iota > 0} means that a refit at another level
+#' fits a different model.
+#'
+#' @details
+#' The index is a property of the fitted model, not a test about the data. Under
+#' the canonical link with constant outer shapes it is zero in every sample,
+#' whatever the data, so a zero does not say that the data follow a coherent
+#' law, and a logit fit to data from a coherent law has a positive index. Use
+#' [heterogeneity_test()] for evidence on whether effects vary with the level.
+#'
+#' The standard error comes from the delta method on the influence function of
+#' \eqn{\hat\iota^2}, which adds the sampling variation of the coefficients to
+#' that of the design. It is valid for \eqn{\iota} away from zero. Near zero
+#' slopes \eqn{\iota} behaves like the norm of the slope vector and is not
+#' asymptotically normal, so the interval should not be read there. The standard
+#' error is `NA` for weighted fits, for fits without the observed information,
+#' and when the index is numerically zero.
+#'
+#' @param object A `"gkwqreg"` fit whose quantile design spans a constant.
+#' @param taus Grid of quantile levels in (0, 1). The level of the fit need not
+#'   be in the grid.
+#' @param omega Positive weights of the levels, recycled and normalized to sum
+#'   to one. Defaults to equal weights.
+#' @param level Confidence level of the interval for \eqn{\iota}.
+#' @param se Logical; compute the standard error? It needs the per-observation
+#'   scores, which cost a numerical Jacobian of the log-likelihood.
+#'
+#' @return An object of class `"gkwq_incoherence"`: a list with components
+#' `iota` (the index), `iota2` (its square), `se` and `conf.int` (for
+#' \eqn{\iota}), `profile` (a data frame with one row per level: `tau`, `omega`
+#' and the level index `iota_k`, the same ratio computed at that level alone),
+#' `taus`, `link`, `anchor`, `tau` (the level of the fit) and `single_law`.
+#'
+#' @seealso [slope_equality_test()], [heterogeneity_test()], [gkwqreg()].
+#'
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x = runif(200))
+#' d$y <- gkwdist::rkw(200, alpha = 2, beta = exp(0.3 + 1.2 * d$x))
+#' fit_logit <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "beta")
+#' incoherence_index(fit_logit, se = FALSE)
+#'
+#' ## zero by construction under the canonical link
+#' fit_canon <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "beta",
+#'                      link = c(mu = "canonical"))
+#' incoherence_index(fit_canon)$iota
+#'
+#' @export
+incoherence_index <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
+                              omega = NULL, level = 0.95, se = TRUE) {
+  stopifnot(inherits(object, "gkwqreg"))
+  if (!is.numeric(taus) || !length(taus) || anyNA(taus) ||
+      any(taus <= 0 | taus >= 1) || anyDuplicated(taus)) {
+    stop("`taus` must be distinct quantile levels strictly inside (0, 1).",
+         call. = FALSE)
+  }
+  K <- length(taus)
+  if (is.null(omega)) omega <- rep(1, K)
+  if (!is.numeric(omega) || !length(omega) %in% c(1L, K) || anyNA(omega) ||
+      any(!is.finite(omega)) || any(omega <= 0)) {
+    stop("`omega` must be positive and finite, of length 1 or length(taus).",
+         call. = FALSE)
+  }
+  omega <- rep_len(omega, K)
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
+      level <= 0 || level >= 1) {
+    stop("`level` must be a single number strictly inside (0, 1).", call. = FALSE)
+  }
+  omega <- omega / sum(omega)
+
+  md <- .gkwq_md(object)
+  X <- md$X[["mu"]]
+  if (is.null(.gkwq_const_vec(X))) {
+    stop("the quantile design must span a constant for the index to be defined.",
+         call. = FALSE)
+  }
+  ## rows with zero weight carry no mass in the law of the design
+  keep <- md$weights > 0
+  w <- md$weights[keep] / sum(md$weights[keep])
+  Xk <- X[keep, , drop = FALSE]
+
+  spec <- object$spec
+  ctrl <- object$control
+  iota2_at <- function(par) {
+    G <- .gkwq_index_G(par, md, spec, object$link, object$link_scale,
+                       object$tau, taus, ctrl)[keep, , drop = FALSE]
+    if (any(!is.finite(G))) {
+      stop("the quantile link is not finite at some fitted quantile of the grid.",
+           call. = FALSE)
+    }
+    .gkwq_index_parts(G, Xk, w, omega)
+  }
+  ip <- iota2_at(object$coefficients)
+  ## under a single law the residuals are rounding error: report the exact zero
+  if (isTRUE(object$single_law)) {
+    ip$iota2 <- 0
+    ip$profile2[] <- 0
+  }
+  iota <- sqrt(ip$iota2)
+
+  se_iota <- NA_real_
+  ci <- c(NA_real_, NA_real_)
+  unit_w <- isTRUE(all.equal(md$weights, rep(1, length(md$weights))))
+  if (isTRUE(se) && unit_w && !is.null(object$vcov) && !is.null(object$obj) &&
+      iota > sqrt(.Machine$double.eps)) {
+    n <- length(w)
+    g <- numDeriv::grad(function(p) iota2_at(p)$iota2, object$coefficients)
+    S <- estfun.gkwqreg(object)
+    ## influence of the coefficients, plus that of the law of the design
+    psi <- n * as.numeric(S %*% (object$vcov %*% g)) +
+      as.numeric((ip$E^2 - ip$iota2 * ip$Gc^2) %*% omega) / ip$D
+    se2 <- stats::sd(psi) / sqrt(n)
+    se_iota <- se2 / (2 * iota)
+    z <- stats::qnorm(1 - (1 - level) / 2)
+    ci <- c(max(0, iota - z * se_iota), iota + z * se_iota)
+  }
+
+  structure(list(
+    iota = iota, iota2 = ip$iota2, se = se_iota, conf.int = ci, level = level,
+    profile = data.frame(tau = taus, omega = omega,
+                         iota_k = sqrt(pmax(ip$profile2, 0))),
+    taus = taus, link = object$link[["mu"]], anchor = object$anchor,
+    family = object$family, tau = object$tau,
+    single_law = isTRUE(object$single_law)
+  ), class = "gkwq_incoherence")
+}
+
+#' @rdname incoherence_index
+#' @param x A `"gkwq_incoherence"` object.
+#' @param digits Number of significant digits to print.
+#' @param ... Unused.
+#' @export
+print.gkwq_incoherence <- function(x, digits = 4, ...) {
+  cat(sprintf("Incoherence index (family %s, anchor %s, link %s, fit at tau = %s)\n",
+              x$family, x$anchor, x$link, format(x$tau)))
+  cat(sprintf("  iota = %s", format(signif(x$iota, digits))))
+  if (is.finite(x$se)) {
+    cat(sprintf("  (SE %s; %s%% interval %s to %s)",
+                format(signif(x$se, digits)), format(100 * x$level),
+                format(signif(x$conf.int[1L], digits)),
+                format(signif(x$conf.int[2L], digits))))
+  }
+  cat("\n\nBy level:\n")
+  pr <- x$profile
+  pr$iota_k <- signif(pr$iota_k, digits)
+  pr$omega <- signif(pr$omega, digits)
+  print(pr, row.names = FALSE)
+  if (x$single_law) {
+    cat("\nThe fit is a single law across levels: the index is zero by construction.\n")
+  }
+  invisible(x)
+}
+
+#' Test of equal slopes across quantile levels
+#'
+#' Refits the model at each level of a grid and tests, with a Wald statistic
+#' built on the joint covariance of the separate fits, whether the slopes of the
+#' quantile part are the same at every level. The covariance comes from the
+#' stacked influence functions of the fits, so it accounts for their being
+#' computed on the same data and does not assume that any of the models holds.
+#'
+#' @details
+#' The hypothesis is about the best approximations to the data within each of
+#' the `length(taus)` models: it says that their slopes coincide. With a link
+#' that is not coherent, at most one of those models can contain a given law
+#' with non-constant quantiles, so the statistic compares projections, not a
+#' sequence of true quantile curves.
+#'
+#' Under the canonical link with constant outer shapes the estimated slopes are
+#' the same at every level in every sample, the covariance of their differences
+#' is zero and the statistic is undefined; the function stops in that case. Use
+#' [heterogeneity_test()] there.
+#'
+#' With three or more levels and slopes close to zero, the covariance of the
+#' contrasts is close to singular and the chi-squared reference with
+#' `(K - 1) * q` degrees of freedom is not justified (`q` is the number of
+#' slopes). `reduced = TRUE` keeps the `q` leading eigen-directions of that
+#' covariance and refers the statistic to a chi-squared law with `q` degrees of
+#' freedom; away from zero slopes it then tests `q` linear combinations of the
+#' contrasts only. With two levels the two versions coincide. Slopes are put in
+#' units of the standard deviation of their covariates before the statistic is
+#' formed, so neither version depends on the unit or the origin of a covariate.
+#'
+#' @param object A `"gkwqreg"` fit with an intercept and at least one covariate
+#'   in the quantile part.
+#' @param taus Two or more distinct quantile levels in (0, 1).
+#' @param reduced Logical; use the reduced-rank statistic?
+#'
+#' @return An object of class `"htest"` with the Wald statistic, its degrees of
+#' freedom and p-value, and the additional components `estimates` (slopes by
+#' level, one row per level), `covariance` (of the stacked contrasts, in the
+#' scaled units),
+#' `eigenvalues` (of that covariance), `rcond` (its reciprocal condition
+#' number) and `taus`.
+#'
+#' @seealso [incoherence_index()], [heterogeneity_test()],
+#'   [quantile_process()].
+#'
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x = runif(300))
+#' d$y <- gkwdist::rkw(300, alpha = exp(0.2 + 0.8 * d$x), beta = exp(0.3 + d$x))
+#' fit <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "beta")
+#' slope_equality_test(fit, taus = c(0.25, 0.75))
+#'
+#' @export
+slope_equality_test <- function(object, taus, reduced = FALSE) {
+  stopifnot(inherits(object, "gkwqreg"))
+  if (!is.numeric(taus) || length(taus) < 2L || anyNA(taus) ||
+      any(taus <= 0 | taus >= 1) || anyDuplicated(taus)) {
+    stop("`taus` must be two or more distinct levels strictly inside (0, 1).",
+         call. = FALSE)
+  }
+  if (isTRUE(object$single_law)) {
+    stop("the fit is a single law across levels: its slopes are the same at ",
+         "every level by construction and the statistic is undefined. Use ",
+         "heterogeneity_test() for level-varying effects.", call. = FALSE)
+  }
+  md <- .gkwq_md(object)
+  nm <- colnames(md$X[["mu"]])
+  sl <- which(nm != "(Intercept)")
+  if (!("(Intercept)" %in% nm) || !length(sl)) {
+    stop("the quantile part needs an explicit intercept and at least one ",
+         "covariate.", call. = FALSE)
+  }
+  sc <- .gkwq_col_scale(md, object$parts)
+  ## slopes are compared in units of the standard deviation of their columns,
+  ## which a change of origin or of unit of a covariate leaves alone
+  sdv <- apply(md$X[["mu"]][, sl, drop = FALSE], 2L, stats::sd)
+  sdv[!is.finite(sdv) | sdv <= 0] <- 1
+  to_sd <- sdv / sc[sl]
+  K <- length(taus)
+  q <- length(sl)
+
+  ## One refit per level; slopes and their influence functions (n by q), both
+  ## in units of the column scales.
+  B <- matrix(NA_real_, K, q, dimnames = list(format(taus, trim = TRUE), nm[sl]))
+  IF <- vector("list", K)
+  for (k in seq_len(K)) {
+    f <- .gkwq_refit(object, md, tau = taus[k], start = object$coef_list)
+    if (!.gkwq_refit_ok(f)) f <- .gkwq_refit(object, md, tau = taus[k])
+    if (!.gkwq_refit_ok(f)) {
+      stop("the fit at tau = ", format(taus[k]), " did not converge.",
+           call. = FALSE)
+    }
+    par <- f$opt$par
+    u <- par * sc
+    H <- stats::optimHess(u, function(v) f$obj$fn(v / sc),
+                          function(v) as.numeric(f$obj$gr(v / sc)) / sc)
+    V <- tryCatch(solve((H + t(H)) / 2), error = function(e) NULL)
+    if (is.null(V)) {
+      stop("the observed information at tau = ", format(taus[k]),
+           " is singular.", call. = FALSE)
+    }
+    S <- numDeriv::jacobian(
+      function(v) as.numeric(f$obj$report(v / sc)$loglik_i), u
+    )
+    B[k, ] <- par[sl]
+    IF[[k]] <- sweep((S %*% V)[, sl, drop = FALSE], 2L, to_sd, `*`)
+  }
+
+  ## Contrasts with the first level, in scaled units, and their covariance.
+  d <- unlist(lapply(seq_len(K)[-1L], function(k) (B[1L, ] - B[k, ]) * sdv))
+  Dm <- do.call(cbind, lapply(seq_len(K)[-1L], function(k) IF[[1L]] - IF[[k]]))
+  C <- crossprod(Dm)
+  eg <- eigen(C, symmetric = TRUE)
+  rc <- if (eg$values[1L] > 0) max(min(eg$values), 0) / eg$values[1L] else 0
+  if (eg$values[1L] <= 0) {
+    stop("the slopes do not vary across levels in this sample; the statistic ",
+         "is undefined.", call. = FALSE)
+  }
+
+  if (isTRUE(reduced)) {
+    r <- min(q, sum(eg$values > 0))
+    u <- crossprod(eg$vectors[, seq_len(r), drop = FALSE], d)
+    W <- sum(u^2 / eg$values[seq_len(r)])
+    df <- r
+    method <- "Reduced-rank Wald test of equal slopes across quantile levels"
+  } else {
+    if (rc < 1e-10) {
+      stop("the covariance of the slope contrasts is numerically singular. ",
+           "Use `reduced = TRUE` or two levels.", call. = FALSE)
+    }
+    W <- sum(crossprod(eg$vectors, d)^2 / eg$values)
+    df <- (K - 1L) * q
+    method <- "Stacked Wald test of equal slopes across quantile levels"
+    if (K > 2L && rc < 1e-6) {
+      warning("the covariance of the slope contrasts is close to singular, ",
+              "as it is near zero slopes with three or more levels; the ",
+              "chi-squared reference may not apply. Consider `reduced = TRUE`.",
+              call. = FALSE)
+    }
+  }
+
+  structure(list(
+    statistic = c(W = W), parameter = c(df = df),
+    p.value = stats::pchisq(W, df, lower.tail = FALSE),
+    method = method,
+    data.name = sprintf("%s; tau = %s", deparse1(object$call$formula %||% object$formula),
+                        paste(format(taus, trim = TRUE), collapse = ", ")),
+    estimates = B, covariance = C, eigenvalues = eg$values, rcond = rc,
+    taus = taus
+  ), class = "htest")
+}
+
+#' Likelihood-ratio test of level-varying effects
+#'
+#' Under the canonical link, a covariate has the same effect on every quantile,
+#' on the scale of the link, unless it also enters an inner shape of the anchor
+#' (`alpha` under the `"beta"` anchor; `alpha` and `beta` under the `"lambda"`
+#' anchor). This function tests the regressions in those inner shapes: the null
+#' model keeps each of them constant, the alternative is the fit supplied. Both
+#' are the same model at every quantile level, so the statistic does not depend
+#' on `tau`.
+#'
+#' @details
+#' The statistic is referred to a chi-squared law with as many degrees of
+#' freedom as the dimension removed from the inner designs. That reference needs the null model to be
+#' identified with a nonsingular information. It fails for the `"lambda"` anchor
+#' at `beta = 1` when the covariates of `alpha` lie in the span of the quantile
+#' design, where the regression in `alpha` is absorbed by the linear predictor.
+#'
+#' When an outer shape varies with the covariates the fit is not a single law
+#' across levels; the test is still a valid comparison of nested models at the
+#' level of the fit, and a warning says that it no longer bears on every level.
+#'
+#' @param object A `"gkwqreg"` fit with the canonical link and a regression in
+#'   at least one inner shape. Each tested shape needs a design that spans a
+#'   constant.
+#'
+#' @return An object of class `"htest"` with the likelihood-ratio statistic,
+#' its degrees of freedom and p-value, and the additional components
+#' `loglik` (null and alternative), `tested` (the shapes whose regressions are
+#' tested) and `null.coefficients`.
+#'
+#' @seealso [incoherence_index()], [slope_equality_test()], [boot_lrtest()],
+#'   [anova.gkwqreg()].
+#'
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x = runif(300))
+#' d$y <- gkwdist::rkw(300, alpha = exp(0.2 + 0.8 * d$x), beta = exp(0.3 + d$x))
+#' fit <- gkwqreg(y ~ x | x, data = d, family = "kw", anchor = "beta",
+#'                link = c(mu = "canonical"))
+#' heterogeneity_test(fit)
+#'
+#' @export
+heterogeneity_test <- function(object) {
+  stopifnot(inherits(object, "gkwqreg"))
+  if (object$link[["mu"]] != "canonical") {
+    stop("heterogeneity_test() needs a fit with the canonical quantile link.",
+         call. = FALSE)
+  }
+  md <- .gkwq_md(object)
+  n <- length(md$y)
+  inner <- .gkwq_inner_parts(object$spec)
+  ## a shape is tested when its design is more than a constant
+  rk <- vapply(inner, function(p) {
+    if (ncol(md$X[[p]])) qr(md$X[[p]])$rank else 0L
+  }, numeric(1))
+  is_const <- vapply(inner, function(p) {
+    rk[[p]] <= 1 && (rk[[p]] == 0 || !is.null(.gkwq_const_vec(md$X[[p]])))
+  }, logical(1))
+  tested <- inner[!is_const]
+  if (!length(tested)) {
+    stop("no inner shape of the anchor carries a regression; there is nothing ",
+         "to test.", call. = FALSE)
+  }
+  md0 <- md
+  start0 <- object$coef_list
+  for (p in tested) {
+    if (is.null(.gkwq_const_vec(md$X[[p]]))) {
+      stop("the design of `", p, "` does not span a constant, so the model ",
+           "with a constant `", p, "` is not nested in the fit.", call. = FALSE)
+    }
+    md0$X[[p]] <- matrix(1, n, 1L, dimnames = list(NULL, "(Intercept)"))
+    ## start the constant at the average linear predictor of the fit
+    start0[[p]] <- c("(Intercept)" =
+                       mean(as.numeric(md$X[[p]] %*% object$coef_list[[p]])))
+  }
+
+  ## Null fit from a warm and from the default starts; keep the better one.
+  cand <- list(.gkwq_refit(object, md0, start = start0),
+               .gkwq_refit(object, md0))
+  ok <- vapply(cand, .gkwq_refit_ok, logical(1))
+  if (!any(ok)) stop("the null model did not converge.", call. = FALSE)
+  ll <- vapply(cand[ok], function(f) sum(f$report$loglik_i), numeric(1))
+  f0 <- cand[ok][[which.max(ll)]]
+  ll0 <- max(ll)
+
+  ## dimension removed: rank of each tested design, minus its constant
+  df <- sum(rk[tested] - 1)
+  stat <- 2 * (object$loglik - ll0)
+  ## two maxima that coincide differ by optimizer tolerance only
+  if (stat < 0 && stat > -1e-3) stat <- 0
+  p <- stats::pchisq(stat, df, lower.tail = FALSE)
+  if (stat < 0) {
+    warning("the fit has a lower log-likelihood than its null model, so it has ",
+            "not converged; the p-value is NA.", call. = FALSE)
+    p <- NA_real_
+  }
+  if (!isTRUE(object$convergence == 0)) {
+    warning("the fit did not report convergence; the statistic is provisional.",
+            call. = FALSE)
+  }
+  if (!isTRUE(object$single_law)) {
+    warning("the fit is not a single law across levels, so the test compares ",
+            "nested models at tau = ", format(object$tau), " only.",
+            call. = FALSE)
+  }
+
+  nm0 <- .gkwq_coef_names(md0$X, object$parts)
+  structure(list(
+    statistic = c(LR = stat), parameter = c(df = df), p.value = p,
+    method = "Likelihood-ratio test of level-varying effects (canonical link)",
+    data.name = sprintf("%s; constant %s under the null",
+                        deparse1(object$call$formula %||% object$formula),
+                        paste(tested, collapse = ", ")),
+    loglik = c(null = ll0, alternative = object$loglik), tested = tested,
+    null.coefficients = stats::setNames(f0$opt$par, nm0)
+  ), class = "htest")
+}
+
+#' Parametric bootstrap likelihood-ratio test
+#'
+#' Compares two nested fits by the likelihood-ratio statistic and takes its
+#' reference distribution from data simulated under the null fit, with both
+#' models refitted to each simulated response. It is the route for hypotheses
+#' on the boundary of the parameter space, such as a sub-family against the
+#' family that contains it, where the chi-squared reference of [anova()] does
+#' not apply.
+#'
+#' @details
+#' Responses are drawn from the fitted null law given the observed covariates.
+#' Each replicate refits the two models from the original estimates, and from
+#' the default starting values if that fails or leaves the larger model below
+#' the smaller one. A replicate in which either refit does not converge is
+#' dropped; the p-value is `(1 + #{LR* >= LR}) / (B + 1)` over the `B`
+#' replicates kept, and a warning is issued when more than a tenth is dropped.
+#'
+#' When the larger model converges to the null model, as it does with positive
+#' probability on a boundary, the statistic is zero and the p-value is one.
+#' Weighted fits are not supported.
+#'
+#' The bootstrap reproduces the limit law of the statistic when the null model
+#' is regular at the truth. For an exponentiated Kumaraswamy null when the truth
+#' is Kumaraswamy this is not established.
+#'
+#' @param null,alternative Two `"gkwqreg"` fits of the same response at the same
+#'   quantile level, `null` nested in `alternative`.
+#' @param R Number of bootstrap replicates.
+#' @param seed Optional seed; the state of the random number generator is
+#'   restored on exit.
+#'
+#' @return An object of class `"htest"` with the observed statistic, the number
+#' of replicates kept and the bootstrap p-value, and the additional components
+#' `replicates` (the `R` bootstrap statistics, `NA` where a refit failed),
+#' `loglik` (null and alternative) and `df` (the difference in dimension).
+#'
+#' @seealso [anova.gkwqreg()], [heterogeneity_test()], [gkwq_boot()].
+#'
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' d <- data.frame(x = runif(150))
+#' d$y <- gkwdist::rkw(150, alpha = 2, beta = exp(0.3 + d$x))
+#' f0 <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "beta")
+#' f1 <- gkwqreg(y ~ x | 1 | 1, data = d, family = "ekw", anchor = "beta")
+#' boot_lrtest(f0, f1, R = 49, seed = 1)
+#' }
+#'
+#' @export
+boot_lrtest <- function(null, alternative, R = 199L, seed = NULL) {
+  stopifnot(inherits(null, "gkwqreg"), inherits(alternative, "gkwqreg"))
+  if (!is.numeric(R) || length(R) != 1L || !is.finite(R) || R < 1 ||
+      R != round(R) || R > .Machine$integer.max) {
+    stop("`R` must be a single positive integer.", call. = FALSE)
+  }
+  R <- as.integer(R)
+  if (!isTRUE(all.equal(null$tau, alternative$tau))) {
+    stop("the two fits are at different quantile levels.", call. = FALSE)
+  }
+  if (null$npar >= alternative$npar) {
+    stop("`null` must have fewer parameters than `alternative`.", call. = FALSE)
+  }
+  md0 <- .gkwq_md(null)
+  md1 <- .gkwq_md(alternative)
+  if (length(md0$y) != length(md1$y) || !isTRUE(all.equal(md0$y, md1$y)) ||
+      !isTRUE(all.equal(md0$weights, md1$weights))) {
+    stop("the two fits do not share the same response and weights.",
+         call. = FALSE)
+  }
+  if (!isTRUE(all.equal(md0$weights, rep(1, length(md0$weights))))) {
+    stop("boot_lrtest() does not support weighted fits: one simulated response ",
+         "per row does not reproduce a frequency-weighted sample.", call. = FALSE)
+  }
+  obs <- 2 * (alternative$loglik - null$loglik)
+  ## on the boundary the two maxima coincide up to optimizer tolerance
+  if (obs < 0 && obs > -1e-3) obs <- 0
+  if (obs < 0) {
+    stop("`alternative` has a lower log-likelihood than `null`: it has not ",
+         "converged, or the models are not nested.", call. = FALSE)
+  }
+
+  if (!is.null(seed)) {
+    if (!exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      stats::runif(1)
+    }
+    old <- get(".Random.seed", envir = .GlobalEnv)
+    on.exit(assign(".Random.seed", old, envir = .GlobalEnv), add = TRUE)
+    set.seed(seed)
+  }
+
+  pv <- null$parameter_vectors
+  n <- length(md0$y)
+  eps_y <- null$control$eps_y
+  ## best log-likelihood of a model on y, over the given list of starts
+  best <- function(object, md, starts) {
+    out <- -Inf
+    for (st in starts) {
+      f <- .gkwq_refit(object, md, start = st)
+      if (.gkwq_refit_ok(f)) out <- max(out, sum(f$report$loglik_i))
+    }
+    out
+  }
+
+  stat <- rep(NA_real_, R)
+  for (r in seq_len(R)) {
+    ys <- gkwdist::rgkw(n, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
+    ys <- tryCatch(.gkwq_validate_y(ys, eps_y), error = function(e) NULL)
+    if (is.null(ys)) next
+    md0$y <- ys
+    md1$y <- ys
+    l0 <- best(null, md0, list(null$coef_list))
+    l1 <- best(alternative, md1, list(alternative$coef_list))
+    ## a warm start can stop short: retry both from the default starts
+    if (!is.finite(l0) || !is.finite(l1) || l1 < l0 - 1e-6) {
+      l0 <- max(l0, best(null, md0, list(NULL)))
+      l1 <- max(l1, best(alternative, md1, list(NULL)))
+    }
+    if (is.finite(l0) && is.finite(l1)) stat[r] <- max(0, 2 * (l1 - l0))
+  }
+
+  ok <- !is.na(stat)
+  if (!any(ok)) stop("no bootstrap replicate converged.", call. = FALSE)
+  if (sum(ok) < 0.9 * R) {
+    warning(R - sum(ok), " of ", R, " bootstrap replicates failed to converge ",
+            "and were dropped; the p-value describes the remaining ", sum(ok),
+            ".", call. = FALSE)
+  }
+  ## a tolerance keeps ties from rounding out of the count
+  p <- (1 + sum(stat[ok] >= obs - 1e-8)) / (sum(ok) + 1)
+
+  structure(list(
+    statistic = c(LR = obs), parameter = c(B = sum(ok)), p.value = p,
+    method = "Parametric bootstrap likelihood-ratio test",
+    data.name = sprintf("%s (%s) against %s (%s)",
+                        deparse1(null$call$formula %||% null$formula), null$family,
+                        deparse1(alternative$call$formula %||% alternative$formula),
+                        alternative$family),
+    replicates = stat,
+    loglik = c(null = null$loglik, alternative = alternative$loglik),
+    df = alternative$npar - null$npar
+  ), class = "htest")
+}

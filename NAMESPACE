@@ -77,3 +77,8 @@ importFrom(stats, .getXlevels, AIC, BIC, anova, as.formula, coef, confint,
            qnorm, qqline, qqnorm, quantile, residuals, rnorm, sd, setNames,
            simulate, terms, uniroot, update, vcov, complete.cases, cov)
 importFrom(utils, head, tail)
+export(incoherence_index)
+export(slope_equality_test)
+export(heterogeneity_test)
+export(boot_lrtest)
+S3method(print,gkwq_incoherence)
