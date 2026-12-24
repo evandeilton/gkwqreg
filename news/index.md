@@ -1,5 +1,24 @@
 # Changelog
 
+## gkwqreg (development version)
+
+- New quantile links `"loglog"` and `"canonical"`. The canonical link of
+  the `alpha`, `beta` and `lambda` anchors makes the model log-linear in
+  the anchored shape, so one fit gives the same slopes, log-likelihood
+  and conditional law at every `tau`, and `predict(fit, tau = )` returns
+  the quantiles of a refit at another level. Inner shapes may carry
+  regressions. Under the `alpha` anchor `"loglog"` is the canonical link
+  and is fitted as such. See *Coherent links* in
+  [`?gkwqreg`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md).
+  This needs a constant in the quantile part and no regression on an
+  outer shape; the new component `single_law` of the fit, reported by
+  [`summary()`](https://rdrr.io/r/base/summary.html), says whether both
+  hold.
+- [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+  supports the new links. Under `"canonical"` it reports the total
+  derivative of the quantile, including the path through the inner
+  shapes and covariates that enter only there.
+
 ## gkwqreg 0.1.0
 
 First release. Fixed-level parametric quantile regression for the seven

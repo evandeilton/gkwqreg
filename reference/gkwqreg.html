@@ -31,7 +31,7 @@ the density, the mean and the variance are all available from it."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,7 +147,8 @@ below; this is a modeling argument, not an internal detail.
 <dt id="arg-link">link<a class="anchor" aria-label="anchor" href="#arg-link"></a></dt>
 <dd><p>Link functions, as a single name or a named vector indexed by
 part. The quantile part defaults to <code>"logit"</code> and must map to <code>(0,1)</code>, so it
-is one of <code>"logit"</code>, <code>"probit"</code>, <code>"cauchy"</code>, <code>"cloglog"</code>. The remaining
+is one of <code>"logit"</code>, <code>"probit"</code>, <code>"cauchy"</code>, <code>"cloglog"</code>, <code>"loglog"</code> or
+<code>"canonical"</code>; see <em>Coherent links</em>, below. The remaining
 parts default to <code>"log"</code> and may also be <code>"identity"</code>, <code>"sqrt"</code>,
 <code>"inverse"</code> or <code>"inverse-square"</code>. A single <em>unnamed</em> link applies to the
 nuisance parts only, never silently to the quantile; an unnamed vector as
@@ -220,6 +221,12 @@ other rather than both.</p></dd>
 include</p>
 <dl><dt><code>coefficients</code></dt>
 <dd><p>the stacked coefficient vector, named <code>"part:term"</code>.</p></dd>
+
+<dt><code>single_law</code></dt>
+<dd><p><code>TRUE</code> when the fitted law is guaranteed not to depend
+on <code>tau</code>: the quantile part uses the canonical link, its design spans a
+constant, and no outer shape varies with the covariates. See <em>Coherent
+links</em>.</p></dd>
 
 <dt><code>coef_list</code></dt>
 <dd><p>the same coefficients split by part; <code>coef(fit, part =)</code>
@@ -432,6 +439,49 @@ is refused with an error. And <code>family = "gkw"</code> is weakly identified i
 parametrization, with information-matrix condition numbers of order
 \(10^{8}\) to \(10^{11}\); it warns, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints the condition
 number so the warning can be checked.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="coherent-links">Coherent links<a class="anchor" aria-label="anchor" href="#coherent-links"></a></h2>
+
+
+<p>With the default <code>"logit"</code> link, fits at two levels <code>tau</code> are two different
+models: in general no single conditional law has both fitted quantiles. The
+<code>"canonical"</code> link removes this. It is the transform \(T\) of the anchored
+parameter for which
+$$T\{Q(\tau \mid x)\} = -\log \theta(x) + q_\tau,$$
+with \(\theta\) the anchored shape and \(q_\tau\) a function of the level
+and of the outer shapes only:</p><table class="table table"><tr><td>anchor</td><td>\(T(\mu)\)</td><td>inner shapes</td></tr><tr><td><code>"alpha"</code></td><td>\(\log(-\log \mu)\)</td><td>none</td></tr><tr><td><code>"beta"</code></td><td>\(\log\{-\log(1 - \mu^\alpha)\}\)</td><td>\(\alpha\)</td></tr><tr><td><code>"lambda"</code></td><td>\(\log[-\log\{1 - (1 - \mu^\alpha)^\beta\}]\)</td><td>\(\alpha, \beta\)</td></tr></table><p>The model is then log-linear in the anchored shape,
+\(\log \theta(x) = q_\tau - x^\top b\), and changing <code>tau</code> only adds the
+constant \(q_{\tau'} - q_\tau\) to the linear predictor. With an intercept
+that is a shift of the intercept; in a design without one, such as a factor
+coded by cell means, every coefficient that carries the constant moves.
+Slopes and contrasts, the log-likelihood and the fitted conditional law are
+the same at every level, and <code>predict(fit, tau = )</code>
+returns the quantiles that a refit at another level would give. This holds
+when the quantile part has an intercept, or any design that spans a
+constant, and the shapes outside the link, the <em>outer</em> shapes, are constant; the
+<em>inner</em> shapes of the table enter the link, are estimated jointly, and may
+carry their own regressions, which lets covariate effects on the quantile
+differ across levels within one law. A regression on an outer shape makes
+\(q_\tau\) depend on the covariates and the fits at different levels are
+again different models. The component <code>single_law</code> of the fit is <code>TRUE</code> when
+these conditions hold; when it is <code>FALSE</code> the property is not guaranteed,
+though it may still hold, as when an outer-shape covariate is a factor that
+the quantile part saturates. The guarantee is about the models, not the
+optimizer: when some shape is weakly identified, fits at two levels can stop
+at different coefficients that give the same law, or at different local
+optima, so compare <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> across levels before relying on it.</p>
+<p>\(T\) is decreasing in \(\mu\) for the <code>"alpha"</code> and <code>"lambda"</code> anchors
+and increasing for <code>"beta"</code>, so with the shapes held fixed a positive
+coefficient lowers the quantile in the first case and raises it in the
+second. A covariate that also enters an inner shape moves the quantile
+through the link as well; <code><a href="marginal_effects.html">marginal_effects()</a></code> reports the total. Unlike the
+other links, the canonical link is evaluated without the <code>eps_mu</code> clamp, so
+a fitted quantile can round to 0 or 1 at extreme covariate values. The
+implicit <code>"gamma"</code> anchor of the <code>"beta"</code> family has no canonical link.</p>
+<p><code>"loglog"</code> is the parameter-free link \(\log(-\log \mu)\), available with
+every anchor. Under the <code>"alpha"</code> anchor it is the canonical link, and the
+fit is made and reported as <code>"canonical"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a></h2>

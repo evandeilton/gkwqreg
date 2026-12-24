@@ -121,7 +121,7 @@ cmp <- suppressWarnings(
   compare_families(fit, families = c("kw", "ekw", "kkw", "bkw", "beta")))
 cmp
 #>   family anchor df   logLik       AIC       BIC    pinball converged
-#> 1    kkw   beta  8 308.4985 -600.9971 -571.4203 0.01396705      TRUE
+#> 1    kkw   beta  8 308.4928 -600.9856 -571.4089 0.01396793      TRUE
 #> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
 #> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
 #> 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE

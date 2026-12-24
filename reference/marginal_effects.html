@@ -11,7 +11,7 @@ standard errors and confidence intervals."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,9 +74,9 @@ standard errors and confidence intervals.</p>
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
 <dd><p>Character vector naming the covariates to report, using the
 coefficient names of the quantile part (<code>"x1"</code>, <code>"x21"</code> for the second
-level of a factor <code>x2</code>, and so on). Defaults to every non-intercept
-covariate in the quantile part. Names not present are dropped silently;
-if nothing remains the function errors.</p></dd>
+level of a factor <code>x2</code>, and so on) and, under the canonical link, of the
+inner shapes. Defaults to every non-intercept covariate there. Names not
+present are dropped silently; if nothing remains the function errors.</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
@@ -116,12 +116,14 @@ than the function failing.</p></dd>
     <p>For <code>at = "ame"</code> or <code>"mem"</code>, an object of class <code>"gkwq_meff"</code>: a list with
 components <code>table</code> (a data frame with one row per covariate and columns
 <code>variable</code>, <code>effect</code>, <code>std.error</code>, <code>lower</code>, <code>upper</code>), <code>at</code>, <code>tau</code>, <code>level</code>,
-<code>link</code>, and <code>overlap</code> (the covariates that also enter a nuisance part). It
+<code>link</code>, <code>overlap</code> (the covariates that also enter a nuisance part outside the
+link) and <code>through_inner</code> (those that enter an inner shape of the canonical
+link). It
 has a <code>print</code> method; extract <code>x$table</code> for further computation.</p>
 <p>For <code>at = "observed"</code>, an object of class <code>"gkwq_meff_observed"</code>: a list with
 components <code>effects</code> (an <code>n</code> by <code>p</code> numeric matrix of per-row derivatives,
 columns named after the covariates), <code>at</code> and <code>tau</code>. <code>p</code> is <code>length(variables)</code>
-after dropping any names not present among the quantile part's covariates
+after dropping any names not present among the covariates that can be reported
 (see <code>variables</code> above), so it can be smaller than <code>length(variables)</code> as
 originally supplied. There is no print method for this class; use
 <code>x$effects</code> directly.</p>
@@ -187,6 +189,28 @@ about 1.6.</p>
 whether it is computed correctly. Pass <code>vcov. = vcov(object, type = "sandwich")</code> if the conditional distribution may be misspecified, or a
 clustered covariance matrix if the data are grouped; the delta method is
 applied to whatever matrix is supplied.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-canonical-link">The canonical link<a class="anchor" aria-label="anchor" href="#the-canonical-link"></a></h2>
+
+
+<p>With <code>link = c(mu = "canonical")</code> the inverse link contains the inner shapes
+(\(\alpha\) under the <code>"beta"</code> anchor, \(\alpha\) and \(\beta\) under
+the <code>"lambda"</code> anchor; see <code><a href="gkwqreg.html">gkwqreg()</a></code>), so a covariate in the equation of
+one of them moves the quantile through the link as well. The function then
+reports the total derivative
+$$\frac{\partial Q(\tau \mid x)}{\partial x_j} \;=\;
+  b_j \frac{\partial\mu}{\partial\eta} \;+\; \sum_{s}
+  \frac{\partial\mu}{\partial\eta_s}\, c_{sj},$$
+the sum running over the inner shapes \(s\) with linear predictor
+\(\eta_s\) and coefficient \(c_{sj}\) on \(x_j\), and it includes
+covariates that enter only through an inner shape. As for the other links,
+effects are reported per design column, matched by name across parts: a
+transformed term such as <code>poly(x, 2)</code> or an interaction is a column of its
+own, so a variable written differently in two parts has one row per
+spelling, each for its own column. The delta method covers all the
+coefficients involved. The next section applies to this link only
+for parts outside it.</p>
     </div>
     <div class="section level2">
     <h2 id="covariates-that-also-enter-a-nuisance-part">Covariates that also enter a nuisance part<a class="anchor" aria-label="anchor" href="#covariates-that-also-enter-a-nuisance-part"></a></h2>

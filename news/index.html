@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,12 @@
       <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="gkwqreg-development-version">gkwqreg (development version)<a class="anchor" aria-label="anchor" href="#gkwqreg-development-version"></a></h2>
+<ul><li>New quantile links <code>"loglog"</code> and <code>"canonical"</code>. The canonical link of the <code>alpha</code>, <code>beta</code> and <code>lambda</code> anchors makes the model log-linear in the anchored shape, so one fit gives the same slopes, log-likelihood and conditional law at every <code>tau</code>, and <code>predict(fit, tau = )</code> returns the quantiles of a refit at another level. Inner shapes may carry regressions. Under the <code>alpha</code> anchor <code>"loglog"</code> is the canonical link and is fitted as such. See <em>Coherent links</em> in <code><a href="../reference/gkwqreg.html">?gkwqreg</a></code>. This needs a constant in the quantile part and no regression on an outer shape; the new component <code>single_law</code> of the fit, reported by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, says whether both hold.</li>
+<li>
+<code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> supports the new links. Under <code>"canonical"</code> it reports the total derivative of the quantile, including the path through the inner shapes and covariates that enter only there.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="gkwqreg-010">gkwqreg 0.1.0<a class="anchor" aria-label="anchor" href="#gkwqreg-010"></a></h2>
 <p>First release. Fixed-level parametric quantile regression for the seven Generalized Kumaraswamy families.</p>

@@ -85,11 +85,12 @@ gkwqreg(
 
   Link functions, as a single name or a named vector indexed by part.
   The quantile part defaults to `"logit"` and must map to `(0,1)`, so it
-  is one of `"logit"`, `"probit"`, `"cauchy"`, `"cloglog"`. The
-  remaining parts default to `"log"` and may also be `"identity"`,
-  `"sqrt"`, `"inverse"` or `"inverse-square"`. A single *unnamed* link
-  applies to the nuisance parts only, never silently to the quantile; an
-  unnamed vector as long as
+  is one of `"logit"`, `"probit"`, `"cauchy"`, `"cloglog"`, `"loglog"`
+  or `"canonical"`; see *Coherent links*, below. The remaining parts
+  default to `"log"` and may also be `"identity"`, `"sqrt"`, `"inverse"`
+  or `"inverse-square"`. A single *unnamed* link applies to the nuisance
+  parts only, never silently to the quantile; an unnamed vector as long
+  as
   [`gkwq_parts()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_parts.md)
   applies part by part.
 
@@ -169,6 +170,12 @@ components include
 - `coefficients`:
 
   the stacked coefficient vector, named `"part:term"`.
+
+- `single_law`:
+
+  `TRUE` when the fitted law is guaranteed not to depend on `tau`: the
+  quantile part uses the canonical link, its design spans a constant,
+  and no outer shape varies with the covariates. See *Coherent links*.
 
 - `coef_list`:
 
@@ -443,6 +450,61 @@ is weakly identified in *any* parametrization, with information-matrix
 condition numbers of order \\10^{8}\\ to \\10^{11}\\; it warns, and
 [`summary()`](https://rdrr.io/r/base/summary.html) prints the condition
 number so the warning can be checked.
+
+## Coherent links
+
+With the default `"logit"` link, fits at two levels `tau` are two
+different models: in general no single conditional law has both fitted
+quantiles. The `"canonical"` link removes this. It is the transform
+\\T\\ of the anchored parameter for which \$\$T\\Q(\tau \mid x)\\ =
+-\log \theta(x) + q\_\tau,\$\$ with \\\theta\\ the anchored shape and
+\\q\_\tau\\ a function of the level and of the outer shapes only:
+
+|  |  |  |
+|----|----|----|
+| anchor | \\T(\mu)\\ | inner shapes |
+| `"alpha"` | \\\log(-\log \mu)\\ | none |
+| `"beta"` | \\\log\\-\log(1 - \mu^\alpha)\\\\ | \\\alpha\\ |
+| `"lambda"` | \\\log\[-\log\\1 - (1 - \mu^\alpha)^\beta\\\]\\ | \\\alpha, \beta\\ |
+
+The model is then log-linear in the anchored shape, \\\log \theta(x) =
+q\_\tau - x^\top b\\, and changing `tau` only adds the constant
+\\q\_{\tau'} - q\_\tau\\ to the linear predictor. With an intercept that
+is a shift of the intercept; in a design without one, such as a factor
+coded by cell means, every coefficient that carries the constant moves.
+Slopes and contrasts, the log-likelihood and the fitted conditional law
+are the same at every level, and `predict(fit, tau = )` returns the
+quantiles that a refit at another level would give. This holds when the
+quantile part has an intercept, or any design that spans a constant, and
+the shapes outside the link, the *outer* shapes, are constant; the
+*inner* shapes of the table enter the link, are estimated jointly, and
+may carry their own regressions, which lets covariate effects on the
+quantile differ across levels within one law. A regression on an outer
+shape makes \\q\_\tau\\ depend on the covariates and the fits at
+different levels are again different models. The component `single_law`
+of the fit is `TRUE` when these conditions hold; when it is `FALSE` the
+property is not guaranteed, though it may still hold, as when an
+outer-shape covariate is a factor that the quantile part saturates. The
+guarantee is about the models, not the optimizer: when some shape is
+weakly identified, fits at two levels can stop at different coefficients
+that give the same law, or at different local optima, so compare
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) across levels before
+relying on it.
+
+\\T\\ is decreasing in \\\mu\\ for the `"alpha"` and `"lambda"` anchors
+and increasing for `"beta"`, so with the shapes held fixed a positive
+coefficient lowers the quantile in the first case and raises it in the
+second. A covariate that also enters an inner shape moves the quantile
+through the link as well;
+[`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+reports the total. Unlike the other links, the canonical link is
+evaluated without the `eps_mu` clamp, so a fitted quantile can round to
+0 or 1 at extreme covariate values. The implicit `"gamma"` anchor of the
+`"beta"` family has no canonical link.
+
+`"loglog"` is the parameter-free link \\\log(-\log \mu)\\, available
+with every anchor. Under the `"alpha"` anchor it is the canonical link,
+and the fit is made and reported as `"canonical"`.
 
 ## The anchor is a modeling choice
 

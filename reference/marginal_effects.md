@@ -29,9 +29,10 @@ marginal_effects(
 
   Character vector naming the covariates to report, using the
   coefficient names of the quantile part (`"x1"`, `"x21"` for the second
-  level of a factor `x2`, and so on). Defaults to every non-intercept
-  covariate in the quantile part. Names not present are dropped
-  silently; if nothing remains the function errors.
+  level of a factor `x2`, and so on) and, under the canonical link, of
+  the inner shapes. Defaults to every non-intercept covariate there.
+  Names not present are dropped silently; if nothing remains the
+  function errors.
 
 - at:
 
@@ -71,17 +72,18 @@ marginal_effects(
 For `at = "ame"` or `"mem"`, an object of class `"gkwq_meff"`: a list
 with components `table` (a data frame with one row per covariate and
 columns `variable`, `effect`, `std.error`, `lower`, `upper`), `at`,
-`tau`, `level`, `link`, and `overlap` (the covariates that also enter a
-nuisance part). It has a `print` method; extract `x$table` for further
-computation.
+`tau`, `level`, `link`, `overlap` (the covariates that also enter a
+nuisance part outside the link) and `through_inner` (those that enter an
+inner shape of the canonical link). It has a `print` method; extract
+`x$table` for further computation.
 
 For `at = "observed"`, an object of class `"gkwq_meff_observed"`: a list
 with components `effects` (an `n` by `p` numeric matrix of per-row
 derivatives, columns named after the covariates), `at` and `tau`. `p` is
 `length(variables)` after dropping any names not present among the
-quantile part's covariates (see `variables` above), so it can be smaller
-than `length(variables)` as originally supplied. There is no print
-method for this class; use `x$effects` directly.
+covariates that can be reported (see `variables` above), so it can be
+smaller than `length(variables)` as originally supplied. There is no
+print method for this class; use `x$effects` directly.
 
 ## Details
 
@@ -157,6 +159,26 @@ whether it is computed correctly. Pass
 distribution may be misspecified, or a clustered covariance matrix if
 the data are grouped; the delta method is applied to whatever matrix is
 supplied.
+
+## The canonical link
+
+With `link = c(mu = "canonical")` the inverse link contains the inner
+shapes (\\\alpha\\ under the `"beta"` anchor, \\\alpha\\ and \\\beta\\
+under the `"lambda"` anchor; see
+[`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)),
+so a covariate in the equation of one of them moves the quantile through
+the link as well. The function then reports the total derivative
+\$\$\frac{\partial Q(\tau \mid x)}{\partial x_j} \\=\\ b_j
+\frac{\partial\mu}{\partial\eta} \\+\\ \sum\_{s}
+\frac{\partial\mu}{\partial\eta_s}\\ c\_{sj},\$\$ the sum running over
+the inner shapes \\s\\ with linear predictor \\\eta_s\\ and coefficient
+\\c\_{sj}\\ on \\x_j\\, and it includes covariates that enter only
+through an inner shape. As for the other links, effects are reported per
+design column, matched by name across parts: a transformed term such as
+`poly(x, 2)` or an interaction is a column of its own, so a variable
+written differently in two parts has one row per spelling, each for its
+own column. The delta method covers all the coefficients involved. The
+next section applies to this link only for parts outside it.
 
 ## Covariates that also enter a nuisance part
 
