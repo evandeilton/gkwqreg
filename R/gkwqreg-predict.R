@@ -62,14 +62,24 @@
       else nd$offsets[[p]]
     }), object$parts)
   }
-  mu <- .gkwq_linkinv(eta[["mu"]], object$link[["mu"]], object$link_scale[["mu"]])
-  mu <- pmin(pmax(mu, object$control$eps_mu), 1 - object$control$eps_mu)
   tiny <- object$control$tiny %||% 1e-12
   theta <- stats::setNames(lapply(object$parts[-1L], function(p) {
     v <- .gkwq_linkinv(eta[[p]], object$link[[p]], object$link_scale[[p]])
     if (p == "delta") pmax(v, 0) else pmax(v, tiny)
   }), object$parts[-1L])
-  list(eta = eta, mu = mu, theta = theta)
+  ## The canonical inverse link needs the shapes and takes no clamp, as in the
+  ## likelihood; every other link is clamped to [eps_mu, 1 - eps_mu].
+  canon <- object$link[["mu"]] == "canonical"
+  mu <- if (canon) {
+    ab <- .gkwq_canon_ab(object$spec, theta)
+    .gkwq_canon_linkinv(eta[["mu"]], object$spec$anchor, ab$a, ab$b)
+  } else {
+    m <- .gkwq_linkinv(eta[["mu"]], object$link[["mu"]],
+                       object$link_scale[["mu"]])
+    pmin(pmax(m, object$control$eps_mu), 1 - object$control$eps_mu)
+  }
+  list(eta = eta, mu = mu, theta = theta,
+       eta_canon = if (canon) eta[["mu"]] else NULL)
 }
 
 #' Predictions from a fixed-level quantile regression fit
@@ -304,7 +314,9 @@ predict.gkwqreg <- function(object, newdata = NULL,
     return(as.data.frame(em$eta))
   }
 
-  P <- .gkwq_reconstruct(em$mu, object$tau, object$spec, em$theta)
+  P <- .gkwq_reconstruct(em$mu, object$tau, object$spec, em$theta,
+                         eta = em$eta_canon,
+                         tiny = object$control$tiny %||% 1e-12)
   pv <- as.data.frame(P)
 
   switch(type,
@@ -469,6 +481,25 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' clustered covariance matrix if the data are grouped; the delta method is
 #' applied to whatever matrix is supplied.
 #'
+#' @section The canonical link:
+#' With `link = c(mu = "canonical")` the inverse link contains the inner shapes
+#' (\eqn{\alpha} under the `"beta"` anchor, \eqn{\alpha} and \eqn{\beta} under
+#' the `"lambda"` anchor; see [gkwqreg()]), so a covariate in the equation of
+#' one of them moves the quantile through the link as well. The function then
+#' reports the total derivative
+#' \deqn{\frac{\partial Q(\tau \mid x)}{\partial x_j} \;=\;
+#'   b_j \frac{\partial\mu}{\partial\eta} \;+\; \sum_{s}
+#'   \frac{\partial\mu}{\partial\eta_s}\, c_{sj},}
+#' the sum running over the inner shapes \eqn{s} with linear predictor
+#' \eqn{\eta_s} and coefficient \eqn{c_{sj}} on \eqn{x_j}, and it includes
+#' covariates that enter only through an inner shape. As for the other links,
+#' effects are reported per design column, matched by name across parts: a
+#' transformed term such as `poly(x, 2)` or an interaction is a column of its
+#' own, so a variable written differently in two parts has one row per
+#' spelling, each for its own column. The delta method covers all the
+#' coefficients involved. The next section applies to this link only
+#' for parts outside it.
+#'
 #' @section Covariates that also enter a nuisance part:
 #' If \eqn{x_j} also appears in the equation for one of the remaining
 #' parameters, the effect on the quantile is still exactly
@@ -483,9 +514,9 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' @param object A `"gkwqreg"` fit, as returned by [gkwqreg()].
 #' @param variables Character vector naming the covariates to report, using the
 #'   coefficient names of the quantile part (`"x1"`, `"x21"` for the second
-#'   level of a factor `x2`, and so on). Defaults to every non-intercept
-#'   covariate in the quantile part. Names not present are dropped silently;
-#'   if nothing remains the function errors.
+#'   level of a factor `x2`, and so on) and, under the canonical link, of the
+#'   inner shapes. Defaults to every non-intercept covariate there. Names not
+#'   present are dropped silently; if nothing remains the function errors.
 #' @param at Where to evaluate the derivative: `"ame"` averages it over the
 #'   rows, `"mem"` evaluates it at the average linear predictor, and
 #'   `"observed"` returns the untouched per-row vector for each covariate. See
@@ -508,13 +539,15 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' For `at = "ame"` or `"mem"`, an object of class `"gkwq_meff"`: a list with
 #' components `table` (a data frame with one row per covariate and columns
 #' `variable`, `effect`, `std.error`, `lower`, `upper`), `at`, `tau`, `level`,
-#' `link`, and `overlap` (the covariates that also enter a nuisance part). It
+#' `link`, `overlap` (the covariates that also enter a nuisance part outside the
+#' link) and `through_inner` (those that enter an inner shape of the canonical
+#' link). It
 #' has a `print` method; extract `x$table` for further computation.
 #'
 #' For `at = "observed"`, an object of class `"gkwq_meff_observed"`: a list with
 #' components `effects` (an `n` by `p` numeric matrix of per-row derivatives,
 #' columns named after the covariates), `at` and `tau`. `p` is `length(variables)`
-#' after dropping any names not present among the quantile part's covariates
+#' after dropping any names not present among the covariates that can be reported
 #' (see `variables` above), so it can be smaller than `length(variables)` as
 #' originally supplied. There is no print method for this class; use
 #' `x$effects` directly.
@@ -588,46 +621,104 @@ marginal_effects <- function(object, variables = NULL,
   stopifnot(inherits(object, "gkwqreg"))
   at <- match.arg(at)
   b_mu <- object$coef_list[["mu"]]
-  vars <- variables %||% setdiff(names(b_mu), "(Intercept)")
-  vars <- intersect(vars, names(b_mu))
-  if (!length(vars)) {
-    stop("no covariates in the quantile part to report effects for.", call. = FALSE)
-  }
-
-  ## Design matrix and offset for the quantile part, so the effect can be
-  ## written as an explicit function of the coefficient vector.
-  if (is.null(newdata)) {
-    Xmu <- stats::model.matrix(object, part = "mu")
-    offmu <- object$offsets[["mu"]]
-  } else {
-    nd <- .gkwq_newdata_matrices(object, newdata)
-    Xmu <- nd$X[["mu"]]
-    offmu <- nd$offsets[["mu"]]
-  }
   lnk <- object$link[["mu"]]
   scl <- object$link_scale[["mu"]]
-  idx_mu <- seq_along(b_mu)          # the mu block is first in the stacked vector
+  canon <- lnk == "canonical"
+  anchor <- object$spec$anchor
+  tiny <- object$control$tiny %||% 1e-12
+
+  ## Under the canonical link the quantile also moves through the inner shapes
+  ## the link contains, so their covariates carry an effect of their own.
+  sh <- if (canon) {
+    intersect(switch(anchor, beta = "alpha", lambda = c("alpha", "beta"),
+                     character(0)), object$parts)
+  } else {
+    character(0)
+  }
+  cand <- unique(c(names(b_mu),
+                   unlist(lapply(sh, function(p) names(object$coef_list[[p]])))))
+  ## the intercept is reported only when asked for by name
+  vars <- intersect(variables %||% setdiff(cand, "(Intercept)"), cand)
+  if (!length(vars)) {
+    stop("no covariates to report effects for.", call. = FALSE)
+  }
+
+  ## Design matrices and offsets of the quantile part and of the inner shapes,
+  ## so the effect can be written as an explicit function of the coefficients.
+  parts_used <- c("mu", sh)
+  if (is.null(newdata)) {
+    Xs <- lapply(parts_used, function(p) stats::model.matrix(object, part = p))
+    os <- lapply(parts_used, function(p) object$offsets[[p]])
+  } else {
+    nd <- .gkwq_newdata_matrices(object, newdata)
+    Xs <- lapply(parts_used, function(p) nd$X[[p]])
+    os <- lapply(parts_used, function(p) nd$offsets[[p]])
+  }
+  names(Xs) <- names(os) <- parts_used
+
+  ## Coefficient of design column `v` in part `p`; 0 when the part lacks it.
+  coef_of <- function(cf, p, v) {
+    nm <- paste0(p, ":", v)
+    if (nm %in% names(cf)) cf[[nm]] else 0
+  }
+
+  ## Per-observation dQ/dx_j for every variable, as an EXACT function of the
+  ## coefficient vector:
+  ##   b_j dmu/deta + sum over inner shapes of (dmu/dshape)(dshape/deta_p) c_pj.
+  ## With `average`, every linear predictor is replaced by its mean first.
+  eff_obs <- function(cf, average = FALSE) {
+    eta <- lapply(parts_used, function(p) {
+      X <- Xs[[p]]
+      e <- if (ncol(X) > 0L) {
+        as.numeric(X %*% cf[paste0(p, ":", colnames(X))]) + os[[p]]
+      } else {
+        os[[p]]
+      }
+      if (average) mean(e) else e
+    })
+    names(eta) <- parts_used
+    if (!canon) {
+      dmu <- .gkwq_mu_eta(eta[["mu"]], lnk, scl)
+      return(vapply(vars, function(v) coef_of(cf, "mu", v) * dmu,
+                    numeric(length(dmu))))
+    }
+    theta <- lapply(sh, function(p) {
+      pmax(.gkwq_linkinv(eta[[p]], object$link[[p]], object$link_scale[[p]]), tiny)
+    })
+    names(theta) <- sh
+    ab <- .gkwq_canon_ab(object$spec, theta)
+    mu <- .gkwq_canon_linkinv(eta[["mu"]], anchor, ab$a, ab$b)
+    dmu <- .gkwq_canon_mu_eta(eta[["mu"]], anchor, ab$a, ab$b)
+    dl <- .gkwq_canon_dlogmu(eta[["mu"]], anchor, ab$a, ab$b)
+    ## d mu / d eta_p for each inner shape, through its own link
+    dsh <- lapply(sh, function(p) {
+      mu * (if (p == "alpha") dl$a else dl$b) *
+        .gkwq_mu_eta(eta[[p]], object$link[[p]], object$link_scale[[p]])
+    })
+    names(dsh) <- sh
+    vapply(vars, function(v) {
+      out <- coef_of(cf, "mu", v) * dmu
+      for (p in sh) out <- out + coef_of(cf, p, v) * dsh[[p]]
+      out
+    }, numeric(length(dmu)))
+  }
 
   if (at == "observed") {
-    eta <- as.numeric(Xmu %*% b_mu) + offmu
-    dmu <- .gkwq_mu_eta(eta, lnk, scl)
-    out <- vapply(vars, function(v) b_mu[[v]] * dmu, numeric(length(dmu)))
+    out <- eff_obs(object$coefficients)
+    if (is.null(dim(out))) out <- matrix(out, nrow = 1L, dimnames = list(NULL, vars))
     return(structure(list(effects = out, at = at, tau = object$tau),
                      class = "gkwq_meff_observed"))
   }
 
-  ## The effect as an EXACT function of the whole coefficient vector. Both
-  ## factors depend on it: the slope b_j directly, and mean(dmu/deta) through
-  ## eta = X b. Holding dmu/deta fixed at its average -- the obvious shortcut --
-  ## drops the second term and is NOT the delta method. The two terms partially
-  ## cancel (raising b_j spreads eta, which lowers mean(dmu/deta) once eta is off
-  ## the mode), so the shortcut overstates the standard error; on a logit fit at
-  ## tau = 0.9 it was 2.4 times too large.
+  ## Both factors of each term depend on the coefficients: the slope directly,
+  ## and the mean derivative through the linear predictors. Holding the
+  ## derivative fixed at its average -- the obvious shortcut -- drops the second
+  ## term and is NOT the delta method. The two terms partially cancel, so the
+  ## shortcut overstates the standard error; on a logit fit at tau = 0.9 it was
+  ## 2.4 times too large.
   eff_fun <- function(cf) {
-    eta <- as.numeric(Xmu %*% cf[idx_mu]) + offmu
-    if (at == "mem") eta <- mean(eta)
-    dmu <- .gkwq_mu_eta(eta, lnk, scl)
-    vapply(vars, function(v) cf[[paste0("mu:", v)]] * mean(dmu), numeric(1))
+    e <- eff_obs(cf, average = at == "mem")
+    if (is.null(dim(e))) stats::setNames(as.numeric(e), vars) else colMeans(e)
   }
 
   cf_full <- object$coefficients
@@ -642,18 +733,22 @@ marginal_effects <- function(object, variables = NULL,
   }
   z <- stats::qnorm(1 - (1 - level) / 2)
 
-  ## Does any of these also drive a nuisance part?
-  overlap <- vars[vapply(vars, function(v) {
-    any(vapply(object$parts[-1L], function(p) v %in% names(object$coef_list[[p]]),
-               logical(1)))
-  }, logical(1))]
+  ## Does any of these also drive a part that leaves the quantile untouched
+  ## (overlap), or an inner shape of the canonical link, whose contribution is
+  ## already in the effect (through_inner)?
+  in_parts <- function(v, parts) {
+    any(vapply(parts, function(p) v %in% names(object$coef_list[[p]]), logical(1)))
+  }
+  overlap <- vars[vapply(vars, in_parts, logical(1),
+                         parts = setdiff(object$parts[-1L], sh))]
+  through_inner <- vars[vapply(vars, in_parts, logical(1), parts = sh)]
 
   structure(list(
     table = data.frame(variable = vars, effect = est, std.error = se,
                        lower = est - z * se, upper = est + z * se,
                        row.names = NULL),
     at = at, tau = object$tau, level = level, link = object$link[["mu"]],
-    overlap = overlap
+    overlap = overlap, through_inner = through_inner
   ), class = "gkwq_meff")
 }
 
@@ -669,6 +764,12 @@ print.gkwq_meff <- function(x, digits = max(3L, getOption("digits") - 3L), ...) 
                 paste(x$overlap, collapse = ", ")))
     cat("      quantile is still exactly the above: mu IS the quantile, so the\n")
     cat("      nuisance part changes the spread, not the quantile modelled.\n")
+  }
+  if (length(x$through_inner)) {
+    cat(sprintf("\nNote: %s enter(s) an inner shape of the canonical link; the effect\n",
+                paste(x$through_inner, collapse = ", ")))
+    cat("      above is the derivative with respect to that design column, through\n")
+    cat("      the linear predictor and through that shape.\n")
   }
   invisible(x)
 }

@@ -19,9 +19,9 @@ marginal_effects(
 
 \item{variables}{Character vector naming the covariates to report, using the
 coefficient names of the quantile part (\code{"x1"}, \code{"x21"} for the second
-level of a factor \code{x2}, and so on). Defaults to every non-intercept
-covariate in the quantile part. Names not present are dropped silently;
-if nothing remains the function errors.}
+level of a factor \code{x2}, and so on) and, under the canonical link, of the
+inner shapes. Defaults to every non-intercept covariate there. Names not
+present are dropped silently; if nothing remains the function errors.}
 
 \item{at}{Where to evaluate the derivative: \code{"ame"} averages it over the
 rows, \code{"mem"} evaluates it at the average linear predictor, and
@@ -49,13 +49,15 @@ than the function failing.}
 For \code{at = "ame"} or \code{"mem"}, an object of class \code{"gkwq_meff"}: a list with
 components \code{table} (a data frame with one row per covariate and columns
 \code{variable}, \code{effect}, \code{std.error}, \code{lower}, \code{upper}), \code{at}, \code{tau}, \code{level},
-\code{link}, and \code{overlap} (the covariates that also enter a nuisance part). It
+\code{link}, \code{overlap} (the covariates that also enter a nuisance part outside the
+link) and \code{through_inner} (those that enter an inner shape of the canonical
+link). It
 has a \code{print} method; extract \code{x$table} for further computation.
 
 For \code{at = "observed"}, an object of class \code{"gkwq_meff_observed"}: a list with
 components \code{effects} (an \code{n} by \code{p} numeric matrix of per-row derivatives,
 columns named after the covariates), \code{at} and \code{tau}. \code{p} is \code{length(variables)}
-after dropping any names not present among the quantile part's covariates
+after dropping any names not present among the covariates that can be reported
 (see \code{variables} above), so it can be smaller than \code{length(variables)} as
 originally supplied. There is no print method for this class; use
 \code{x$effects} directly.
@@ -134,6 +136,27 @@ Whether the interval deserves to be believed is a separate question from
 whether it is computed correctly. Pass \code{vcov. = vcov(object, type = "sandwich")} if the conditional distribution may be misspecified, or a
 clustered covariance matrix if the data are grouped; the delta method is
 applied to whatever matrix is supplied.
+}
+
+\section{The canonical link}{
+
+With \code{link = c(mu = "canonical")} the inverse link contains the inner shapes
+(\eqn{\alpha} under the \code{"beta"} anchor, \eqn{\alpha} and \eqn{\beta} under
+the \code{"lambda"} anchor; see \code{\link[=gkwqreg]{gkwqreg()}}), so a covariate in the equation of
+one of them moves the quantile through the link as well. The function then
+reports the total derivative
+\deqn{\frac{\partial Q(\tau \mid x)}{\partial x_j} \;=\;
+  b_j \frac{\partial\mu}{\partial\eta} \;+\; \sum_{s}
+  \frac{\partial\mu}{\partial\eta_s}\, c_{sj},}
+the sum running over the inner shapes \eqn{s} with linear predictor
+\eqn{\eta_s} and coefficient \eqn{c_{sj}} on \eqn{x_j}, and it includes
+covariates that enter only through an inner shape. As for the other links,
+effects are reported per design column, matched by name across parts: a
+transformed term such as \code{poly(x, 2)} or an interaction is a column of its
+own, so a variable written differently in two parts has one row per
+spelling, each for its own column. The delta method covers all the
+coefficients involved. The next section applies to this link only
+for parts outside it.
 }
 
 \section{Covariates that also enter a nuisance part}{

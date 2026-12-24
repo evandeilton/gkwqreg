@@ -174,6 +174,56 @@
 #' \eqn{10^{8}}{1e8} to \eqn{10^{11}}{1e11}; it warns, and `summary()` prints the condition
 #' number so the warning can be checked.
 #'
+#' @section Coherent links:
+#' With the default `"logit"` link, fits at two levels `tau` are two different
+#' models: in general no single conditional law has both fitted quantiles. The
+#' `"canonical"` link removes this. It is the transform \eqn{T} of the anchored
+#' parameter for which
+#' \deqn{T\{Q(\tau \mid x)\} = -\log \theta(x) + q_\tau,}
+#' with \eqn{\theta} the anchored shape and \eqn{q_\tau} a function of the level
+#' and of the outer shapes only:
+#'
+#' | anchor | \eqn{T(\mu)} | inner shapes |
+#' |:--|:--|:--|
+#' | `"alpha"` | \eqn{\log(-\log \mu)} | none |
+#' | `"beta"` | \eqn{\log\{-\log(1 - \mu^\alpha)\}} | \eqn{\alpha} |
+#' | `"lambda"` | \eqn{\log[-\log\{1 - (1 - \mu^\alpha)^\beta\}]} | \eqn{\alpha, \beta} |
+#'
+#' The model is then log-linear in the anchored shape,
+#' \eqn{\log \theta(x) = q_\tau - x^\top b}, and changing `tau` only adds the
+#' constant \eqn{q_{\tau'} - q_\tau} to the linear predictor. With an intercept
+#' that is a shift of the intercept; in a design without one, such as a factor
+#' coded by cell means, every coefficient that carries the constant moves.
+#' Slopes and contrasts, the log-likelihood and the fitted conditional law are
+#' the same at every level, and `predict(fit, tau = )`
+#' returns the quantiles that a refit at another level would give. This holds
+#' when the quantile part has an intercept, or any design that spans a
+#' constant, and the shapes outside the link, the *outer* shapes, are constant; the
+#' *inner* shapes of the table enter the link, are estimated jointly, and may
+#' carry their own regressions, which lets covariate effects on the quantile
+#' differ across levels within one law. A regression on an outer shape makes
+#' \eqn{q_\tau} depend on the covariates and the fits at different levels are
+#' again different models. The component `single_law` of the fit is `TRUE` when
+#' these conditions hold; when it is `FALSE` the property is not guaranteed,
+#' though it may still hold, as when an outer-shape covariate is a factor that
+#' the quantile part saturates. The guarantee is about the models, not the
+#' optimizer: when some shape is weakly identified, fits at two levels can stop
+#' at different coefficients that give the same law, or at different local
+#' optima, so compare `logLik()` across levels before relying on it.
+#'
+#' \eqn{T} is decreasing in \eqn{\mu} for the `"alpha"` and `"lambda"` anchors
+#' and increasing for `"beta"`, so with the shapes held fixed a positive
+#' coefficient lowers the quantile in the first case and raises it in the
+#' second. A covariate that also enters an inner shape moves the quantile
+#' through the link as well; [marginal_effects()] reports the total. Unlike the
+#' other links, the canonical link is evaluated without the `eps_mu` clamp, so
+#' a fitted quantile can round to 0 or 1 at extreme covariate values. The
+#' implicit `"gamma"` anchor of the `"beta"` family has no canonical link.
+#'
+#' `"loglog"` is the parameter-free link \eqn{\log(-\log \mu)}, available with
+#' every anchor. Under the `"alpha"` anchor it is the canonical link, and the
+#' fit is made and reported as `"canonical"`.
+#'
 #' @section The anchor is a modeling choice:
 #' `anchor` names the parameter eliminated in favour of the conditional quantile.
 #' It looks like a reparametrization and, when every remaining parameter is
@@ -255,7 +305,8 @@
 #'   [gkwq_anchors()] lists what a family allows.
 #' @param link Link functions, as a single name or a named vector indexed by
 #'   part. The quantile part defaults to `"logit"` and must map to `(0,1)`, so it
-#'   is one of `"logit"`, `"probit"`, `"cauchy"`, `"cloglog"`. The remaining
+#'   is one of `"logit"`, `"probit"`, `"cauchy"`, `"cloglog"`, `"loglog"` or
+#'   `"canonical"`; see *Coherent links*, below. The remaining
 #'   parts default to `"log"` and may also be `"identity"`, `"sqrt"`,
 #'   `"inverse"` or `"inverse-square"`. A single *unnamed* link applies to the
 #'   nuisance parts only, never silently to the quantile; an unnamed vector as
@@ -300,6 +351,10 @@
 #'
 #' \describe{
 #'   \item{`coefficients`}{the stacked coefficient vector, named `"part:term"`.}
+#'   \item{`single_law`}{`TRUE` when the fitted law is guaranteed not to depend
+#'     on `tau`: the quantile part uses the canonical link, its design spans a
+#'     constant, and no outer shape varies with the covariates. See *Coherent
+#'     links*.}
 #'   \item{`coef_list`}{the same coefficients split by part; `coef(fit, part =)`
 #'     reads from it.}
 #'   \item{`se`, `vcov`, `hessian`, `cond_number`}{standard errors, the inverse
@@ -530,7 +585,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
                          ev$weights, ev$offset, contrasts, family, spec$anchor)
   yv <- .gkwq_validate_y(md$y, control$eps_y)
 
-  links <- .gkwq_links(link, spec$parts)
+  links <- .gkwq_links(link, spec$parts, spec$anchor)
   scales <- .gkwq_link_scales(link_scale, links, spec$parts)
 
   fit <- .gkwq_fit_one(yv, md, spec, tau, links, scales, control)
@@ -698,7 +753,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
   o1 <- md$offsets[["mu"]]
   p1 <- ncol(X1)
   c1 <- .gkwq_const_vec(X1)
-  z <- .gkwq_linkfun(yv, links[["mu"]], scales[["mu"]])
+  ## The canonical link reads the shapes, taken here from the marginal fit.
+  z <- .gkwq_mu_linkfun(yv, links[["mu"]], scales[["mu"]], spec, th0)
   if (p1 == 0L) {
     b1 <- numeric(0)
   } else {
@@ -709,7 +765,10 @@ gkwqreg <- function(formula, data, tau = 0.5,
     }
     if (!is.null(c1)) {
       r <- as.numeric(z - (as.numeric(X1 %*% b1) + o1))
-      b1 <- b1 + stats::quantile(r, probs = tau, names = FALSE, type = 7) * c1
+      ## A decreasing link reverses the order: the tau-quantile of y is the
+      ## (1 - tau)-quantile of g(y).
+      pr <- if (.gkwq_mu_link_decreasing(links[["mu"]], spec$anchor)) 1 - tau else tau
+      b1 <- b1 + stats::quantile(r, probs = pr, names = FALSE, type = 7) * c1
     }
   }
 
@@ -732,7 +791,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
     start[["mu"]] <- if (p1 == 0L) {
       numeric(0)
     } else if (!is.null(c1)) {
-      .gkwq_linkfun(mu0, links[["mu"]], scales[["mu"]]) * c1
+      .gkwq_mu_linkfun(mu0, links[["mu"]], scales[["mu"]], spec,
+                       as.list(neutral)) * c1
     } else {
       numeric(p1)
     }
@@ -777,7 +837,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
 .gkwq_feasible <- function(start, yv, md, spec, tau, links, scales, control) {
   pars <- .gkwq_eval_parts(start, md, spec, links, scales, tiny = control$tiny)
   mu <- pmin(pmax(pars$mu, control$eps_mu), 1 - control$eps_mu)
-  P <- try(.gkwq_reconstruct(mu, tau, spec, pars$theta), silent = TRUE)
+  P <- try(.gkwq_reconstruct(mu, tau, spec, pars$theta, eta = pars$eta_canon,
+                             tiny = control$tiny), silent = TRUE)
   if (inherits(P, "try-error")) return(FALSE)
   anc <- P[, match(spec$anchor, c("alpha", "beta", "gamma", "delta", "lambda"))]
   all(is.finite(anc)) && all(anc > 0) && all(anc < 1e8) &&
@@ -793,13 +854,21 @@ gkwqreg <- function(formula, data, tau = 0.5,
     else md$offsets[[p]]
   })
   names(eta) <- spec$parts
-  mu <- .gkwq_linkinv(eta[["mu"]], links[["mu"]], scales[["mu"]])
   theta <- lapply(spec$parts[-1L], function(p) {
     v <- .gkwq_linkinv(eta[[p]], links[[p]], scales[[p]])
     if (p == "delta") pmax(v, 0) else pmax(v, tiny)
   })
   names(theta) <- spec$parts[-1L]
-  list(eta = eta, mu = mu, theta = theta)
+  ## The canonical inverse link needs the shapes, so mu comes after theta.
+  canon <- links[["mu"]] == "canonical"
+  mu <- if (canon) {
+    ab <- .gkwq_canon_ab(spec, theta)
+    .gkwq_canon_linkinv(eta[["mu"]], spec$anchor, ab$a, ab$b)
+  } else {
+    .gkwq_linkinv(eta[["mu"]], links[["mu"]], scales[["mu"]])
+  }
+  list(eta = eta, mu = mu, theta = theta,
+       eta_canon = if (canon) eta[["mu"]] else NULL)
 }
 
 ## Intercept-only pre-fit: same tape, design matrices collapsed to intercepts.
@@ -827,7 +896,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
     } else if (ncol(Xp) > 0L && !is.null(cvecs[[p]])) {
       st0[[p]] <- mean(as.numeric(Xp %*% start[[p]]))
     } else if (p == "mu") {
-      st0[[p]] <- .gkwq_linkfun(mu0, links[[p]], scales[[p]])
+      st0[[p]] <- .gkwq_mu_linkfun(mu0, links[[p]], scales[[p]], spec,
+                                   as.list(neutral))
     } else {
       v <- .gkwq_linkfun(neutral[[p]], links[[p]], scales[[p]])
       st0[[p]] <- if (is.finite(v)) v else 0
@@ -950,6 +1020,26 @@ gkwqreg <- function(formula, data, tau = 0.5,
 ## Assembling the fitted object.
 ## ---------------------------------------------------------------------------
 
+## A fit is guaranteed to be a single law across quantile levels when the
+## quantile part uses the canonical link, its design spans a constant, which
+## absorbs the shift of the linear predictor, and
+## no outer shape varies with the covariates. Inner shapes (alpha under the
+## beta anchor; alpha and beta under the lambda anchor) may carry regressions.
+.gkwq_single_law <- function(md, spec, links) {
+  if (links[["mu"]] != "canonical" ||
+      is.null(.gkwq_const_vec(md$X[["mu"]]))) return(FALSE)
+  inner <- switch(spec$anchor, beta = "alpha", lambda = c("alpha", "beta"),
+                  character(0))
+  outer <- setdiff(spec$parts[-1L], inner)
+  varies <- vapply(outer, function(nm) {
+    X <- md$X[[nm]]
+    any(vapply(seq_len(ncol(X)), function(j) any(X[, j] != X[1L, j]),
+               logical(1))) ||
+      any(md$offsets[[nm]] != md$offsets[[nm]][1L])
+  }, logical(1))
+  !any(varies)
+}
+
 .gkwq_build <- function(fit, cl, formula, md, spec, tau, links, scales, control,
                         model, x, y, yv) {
   obj <- fit$obj
@@ -1039,6 +1129,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     call = cl, formula = md$formula, family = spec$family, tau = tau,
     anchor = spec$anchor, parts = spec$parts, spec = spec,
     link = links, link_scale = scales,
+    single_law = .gkwq_single_law(md, spec, links),
     coefficients = cf, coef_list = coef_list,
     se = se, vcov = vc, hessian = hess, cond_number = kappa_I,
     loglik = ll, npar = npar, nobs = n, nobs_eff = sum(md$weights),
@@ -1090,7 +1181,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
   md <- .gkwq_model_data(formula, data, spec$parts, subset, na.action,
                          weights, offset, contrasts, family, spec$anchor)
   yv <- .gkwq_validate_y(md$y, control$eps_y)
-  links <- .gkwq_links(link, spec$parts)
+  links <- .gkwq_links(link, spec$parts, spec$anchor)
   scales <- .gkwq_link_scales(link_scale, links, spec$parts)
 
   ## Warm-start outward from the level nearest the median. Neighbouring levels

@@ -17,7 +17,8 @@ ALL_FAMILIES <- c("kw", "ekw", "kkw", "bkw", "gkw", "mc", "beta")
 ## A bare TMB object for one family, at a chosen anchor and level. Shared by
 ## the gradient tests and the anchor tests, so it lives here rather than in
 ## whichever test file happens to load first.
-make_obj <- function(fam, d, tau = 0.5, par = NULL, anchor = NULL) {
+make_obj <- function(fam, d, tau = 0.5, par = NULL, anchor = NULL,
+                     link = NULL) {
   info <- gq(".gkwq_family_info"); md_f <- gq(".gkwq_model_data")
   val <- gq(".gkwq_validate_y"); lks <- gq(".gkwq_links")
   scl <- gq(".gkwq_link_scales"); tdat <- gq(".gkwq_tmb_data")
@@ -26,7 +27,7 @@ make_obj <- function(fam, d, tau = 0.5, par = NULL, anchor = NULL) {
   md <- md_f(y ~ x, d, spec$parts, NULL, stats::na.omit, NULL, NULL, NULL,
              fam, spec$anchor)
   yv <- val(md$y, 1e-10)
-  lk <- lks(NULL, spec$parts); sc <- scl(NULL, lk, spec$parts)
+  lk <- lks(link, spec$parts, spec$anchor); sc <- scl(NULL, lk, spec$parts)
   st <- lapply(spec$parts, function(p) numeric(ncol(md$X[[p]])))
   names(st) <- spec$parts
   TMB::MakeADFun(tdat(yv, md, spec, tau, lk, sc, gkwq_control()),
