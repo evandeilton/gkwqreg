@@ -172,9 +172,12 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
 - [`summary()`](https://rdrr.io/r/base/summary.html): an object of class
   `"summary.gkwqreg"` carrying the coefficient table, the fit
   statistics, the pinball loss, the pseudo-R1, the empirical coverage,
-  the information condition number and a `parameter_summary` component
-  (a named numeric vector with the mean of each column of
-  `fitted(object, type = "parameter")`), with a `print` method.
+  the information condition number, a `parameter_summary` component (a
+  named numeric vector with the mean of each column of
+  `fitted(object, type = "parameter")`) and `near_singular`, the strata
+  of the singular set of the family that the fit is close to (see
+  [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md)),
+  with a `print` method.
 
 ## Details
 
@@ -271,7 +274,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x561f38805250>
+#> <environment: 0x562f2e23eb90>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),

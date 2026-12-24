@@ -2,6 +2,18 @@
 
 ## gkwqreg (development version)
 
+- [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md)
+  lists the strata of the singular set of the family of a fit, where two
+  shapes enter the law only through a function of them, and measures how
+  far the fitted shapes are from each.
+  [`summary()`](https://rdrr.io/r/base/summary.html) reports the strata
+  a fit is close to.
+
+- [`coverage_table()`](https://evandeilton.github.io/gkwqreg/reference/coverage_table.md)
+  compares the nominal level of the fitted quantiles with the share of
+  responses at or below them, over the sample and within groups of a
+  covariate, and returns the probability integral transform of the fit.
+
 - [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
   gains `lower` and `upper`, box constraints on the coefficients of a
   part on the link scale. They stop a weakly identified shape from

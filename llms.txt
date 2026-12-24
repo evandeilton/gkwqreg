@@ -543,6 +543,10 @@ tests for comparing fits.
   : Residuals from a fitted quantile regression
 - [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md)
   : Pinball (check) loss of a fitted quantile regression
+- [`coverage_table()`](https://evandeilton.github.io/gkwqreg/reference/coverage_table.md)
+  : Coverage of the fitted quantiles
+- [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md)
+  : Distance of a fit to the singular set of its family
 
 ## The quantile process
 

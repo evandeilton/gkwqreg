@@ -175,10 +175,11 @@ attribute and contrasts as recorded at fit time.</p></li>
 <code>evaluate = FALSE</code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>: an object of class <code>"summary.gkwqreg"</code> carrying the
 coefficient table, the fit statistics, the pinball loss, the pseudo-R1, the
-empirical coverage, the information condition number and a
+empirical coverage, the information condition number, a
 <code>parameter_summary</code> component (a named numeric vector with the mean of
-each column of <code>fitted(object, type = "parameter")</code>), with a <code>print</code>
-method.</p></li>
+each column of <code>fitted(object, type = "parameter")</code>) and <code>near_singular</code>,
+the strata of the singular set of the family that the fit is close to
+(see <code><a href="identifiability_check.html">identifiability_check()</a></code>), with a <code>print</code> method.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -257,7 +258,7 @@ which case the formula must be updated in the same call.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mu"    "alpha"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ x1 + x2 | x1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x561f38805250&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x562f2e23eb90&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- fit statistics, all at this one quantile level ----------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span>,</span></span>
