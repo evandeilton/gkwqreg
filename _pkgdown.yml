@@ -91,6 +91,10 @@ reference:
   - vuong_test
   - compare_families
   - gkwq_boot
+  - boot_lrtest
+  - incoherence_index
+  - slope_equality_test
+  - heterogeneity_test
   - estfun.gkwqreg
   - bread.gkwqreg
 
