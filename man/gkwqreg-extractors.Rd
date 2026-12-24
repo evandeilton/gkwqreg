@@ -105,10 +105,11 @@ attribute and contrasts as recorded at fit time.
 \code{evaluate = FALSE}.
 \item \code{summary()}: an object of class \code{"summary.gkwqreg"} carrying the
 coefficient table, the fit statistics, the pinball loss, the pseudo-R1, the
-empirical coverage, the information condition number and a
+empirical coverage, the information condition number, a
 \code{parameter_summary} component (a named numeric vector with the mean of
-each column of \code{fitted(object, type = "parameter")}), with a \code{print}
-method.
+each column of \code{fitted(object, type = "parameter")}) and \code{near_singular},
+the strata of the singular set of the family that the fit is close to
+(see \code{\link[=identifiability_check]{identifiability_check()}}), with a \code{print} method.
 }
 }
 \description{

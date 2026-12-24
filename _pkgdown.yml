@@ -102,6 +102,8 @@ reference:
   contents:
   - residuals.gkwqreg
   - pinball
+  - coverage_table
+  - identifiability_check
 
 - title: The quantile process
   desc: >

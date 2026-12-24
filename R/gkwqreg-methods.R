@@ -103,10 +103,11 @@
 #'   `evaluate = FALSE`.
 #' * `summary()`: an object of class `"summary.gkwqreg"` carrying the
 #'   coefficient table, the fit statistics, the pinball loss, the pseudo-R1, the
-#'   empirical coverage, the information condition number and a
+#'   empirical coverage, the information condition number, a
 #'   `parameter_summary` component (a named numeric vector with the mean of
-#'   each column of `fitted(object, type = "parameter")`), with a `print`
-#'   method.
+#'   each column of `fitted(object, type = "parameter")`) and `near_singular`,
+#'   the strata of the singular set of the family that the fit is close to
+#'   (see [identifiability_check()]), with a `print` method.
 #'
 #' @seealso [gkwqreg()] for the model, [gkwq_parts()] for the part contract,
 #'   [vcov.gkwqreg()], [confint.gkwqreg()], [fitted.gkwqreg()].
@@ -934,11 +935,20 @@ summary.gkwqreg <- function(object, level = 0.95,
                                      names = FALSE)
   }
 
+  ## strata of the singular set of the family that the fit is close to
+  ic <- tryCatch(identifiability_check(object)$strata,
+                 error = function(e) NULL)
+  near_singular <- if (is.null(ic)) character(0) else {
+    sprintf("%s (%s enter the law through %s)", ic$stratum, ic$confounds,
+            ic$through)[ic$near]
+  }
+
   structure(list(
     call = object$call, family = object$family, tau = object$tau,
     anchor = object$anchor, parts = object$parts, link = object$link,
     single_law = isTRUE(object$single_law),
     at_bound = object$at_bound,
+    near_singular = near_singular,
     coefficients = tab, part = part_of, level = level, vcov_type = vt,
     loglik = object$loglik, npar = object$npar, nobs = object$nobs,
     aic = object$aic, bic = object$bic, pinball = object$pinball,
@@ -1000,6 +1010,10 @@ print.summary.gkwqreg <- function(x, digits = max(3L, getOption("digits") - 3L),
   if (length(x$at_bound)) {
     cat("On a bound: ", paste(x$at_bound, collapse = ", "),
         " (held fixed; the other standard errors are conditional on it)\n",
+        sep = "")
+  }
+  for (ns in x$near_singular) {
+    cat("Near the singular set: ", ns, "; see identifiability_check()\n",
         sep = "")
   }
   cat(sprintf("Log-likelihood: %s on %d Df   AIC: %s   BIC: %s\n",
