@@ -72,9 +72,8 @@
 #'     \ell_i(Q_i)\}]^{1/2}}. The supremum is taken numerically, one bounded
 #'     one-dimensional maximisation per observation, and it is genuinely a
 #'     maximum, so the difference is non-negative by construction.
-#'     It is tempting to use \eqn{\ell_i(y_i)} instead -- to relocate the fitted
-#'     quantile onto the observation -- and that is what this package did before
-#'     version 0.1.0. It is not the same thing: the density is generally
+#'     Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
+#'     the observation, is not equivalent: the density is generally
 #'     maximised at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall *below*
 #'     the fitted value and the residual is then floored to zero. On a
 #'     400-observation `kw` fit that silently zeroed 93 residuals; taking the

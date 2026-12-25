@@ -1,4 +1,4 @@
-# gkwqreg (development version)
+# gkwqreg 0.2.0
 
 * `identifiability_check()` lists the strata of the singular set of the family
   of a fit, where two shapes enter the law only through a function of them, and
@@ -7,7 +7,6 @@
 * `coverage_table()` compares the nominal level of the fitted quantiles with the
   share of responses at or below them, over the sample and within groups of a
   covariate, and returns the probability integral transform of the fit.
-
 * `gkwq_control()` gains `lower` and `upper`, box constraints on the
   coefficients of a part on the link scale. They stop a weakly identified shape
   from drifting without limit; the fit lists the coefficients that end on a
@@ -19,7 +18,6 @@
 * `boot_lrtest()` gains `starts`, additional starting values for the larger
   model, used for the observed statistic and for every replicate. It now warns
   when one of the two fits did not report convergence.
-
 * New diagnostics for coherence across quantile levels:
   `incoherence_index()` measures how much the slopes of a fitted model would
   depend on the level if the fitted law were true; `slope_equality_test()` is a
@@ -29,7 +27,6 @@
 * `boot_lrtest()` compares nested fits by a parametric bootstrap of the
   likelihood-ratio statistic, for hypotheses on the boundary of the parameter
   space.
-
 * New quantile links `"loglog"` and `"canonical"`. The canonical link of the
   `alpha`, `beta` and `lambda` anchors makes the model log-linear in the anchored
   shape, so one fit gives the same slopes, log-likelihood and conditional law at

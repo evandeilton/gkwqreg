@@ -3,7 +3,7 @@ bibentry(
   title    = "{gkwqreg}: Parametric Quantile Regression for the Generalized Kumaraswamy Family",
   author   = person("José Evandeilton", "Lopes"),
   year     = "2026",
-  note     = "R package version 0.1.0",
+  note     = "R package version 0.2.0",
   url      = "https://github.com/evandeilton/gkwqreg",
   header   = "To cite gkwqreg in publications use:"
 )
