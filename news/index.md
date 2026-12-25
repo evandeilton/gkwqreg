@@ -1,6 +1,6 @@
 # Changelog
 
-## gkwqreg (development version)
+## gkwqreg 0.2.0
 
 - [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md)
   lists the strata of the singular set of the family of a fit, where two
@@ -8,12 +8,10 @@
   far the fitted shapes are from each.
   [`summary()`](https://rdrr.io/r/base/summary.html) reports the strata
   a fit is close to.
-
 - [`coverage_table()`](https://evandeilton.github.io/gkwqreg/reference/coverage_table.md)
   compares the nominal level of the fitted quantiles with the share of
   responses at or below them, over the sample and within groups of a
   covariate, and returns the probability integral transform of the fit.
-
 - [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
   gains `lower` and `upper`, box constraints on the coefficients of a
   part on the link scale. They stop a weakly identified shape from
@@ -24,12 +22,10 @@
   bound. A bound on the quantile part sets `single_law` to `FALSE`,
   profile intervals are not available for a bounded fit, and the tests
   with a chi-squared reference warn when a coefficient is on a bound.
-
 - [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
   gains `starts`, additional starting values for the larger model, used
   for the observed statistic and for every replicate. It now warns when
   one of the two fits did not report convergence.
-
 - New diagnostics for coherence across quantile levels:
   [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
   measures how much the slopes of a fitted model would depend on the
@@ -40,11 +36,9 @@
   [`heterogeneity_test()`](https://evandeilton.github.io/gkwqreg/reference/heterogeneity_test.md)
   is the likelihood-ratio test of level-varying effects under the
   canonical link.
-
 - [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
   compares nested fits by a parametric bootstrap of the likelihood-ratio
   statistic, for hypotheses on the boundary of the parameter space.
-
 - New quantile links `"loglog"` and `"canonical"`. The canonical link of
   the `alpha`, `beta` and `lambda` anchors makes the model log-linear in
   the anchored shape, so one fit gives the same slopes, log-likelihood
@@ -57,7 +51,6 @@
   outer shape; the new component `single_law` of the fit, reported by
   [`summary()`](https://rdrr.io/r/base/summary.html), says whether both
   hold.
-
 - [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
   supports the new links. Under `"canonical"` it reports the total
   derivative of the quantile, including the path through the inner

@@ -17,7 +17,7 @@ diagnostic use of each."><meta property="og:image" content="https://evandeilton.
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -165,9 +165,8 @@ parameter is held at its fitted value, the residual is
     \ell_i(Q_i)\}]^{1/2}\). The supremum is taken numerically, one bounded
 one-dimensional maximisation per observation, and it is genuinely a
 maximum, so the difference is non-negative by construction.
-It is tempting to use \(\ell_i(y_i)\) instead – to relocate the fitted
-quantile onto the observation – and that is what this package did before
-version 0.1.0. It is not the same thing: the density is generally
+Using \(\ell_i(y_i)\) instead, which relocates the fitted quantile onto
+the observation, is not equivalent: the density is generally
 maximised at some \(m \neq y_i\), so \(\ell_i(y_i)\) can fall <em>below</em>
 the fitted value and the residual is then floored to zero. On a
 400-observation <code>kw</code> fit that silently zeroed 93 residuals; taking the
