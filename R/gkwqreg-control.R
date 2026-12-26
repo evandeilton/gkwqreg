@@ -123,10 +123,10 @@
 #' @section The covariance matrix:
 #' `vcov_type` sets the estimator that `summary()` reports by default;
 #' [vcov.gkwqreg()] can always be asked for another one after the fact.
-#' `"expected"` and `"observed"` both return the inverse observed information,
-#' computed by [stats::optimHess()] on the automatic-differentiation gradient --
-#' the same matrix under two names, so that scripts written against either
-#' convention run unchanged. `"sandwich"` returns
+#' `"observed"`, the default, is the inverse observed information,
+#' computed by [stats::optimHess()] on the automatic-differentiation gradient;
+#' `"expected"` is accepted as a synonym and stored as `"observed"`, so that
+#' scripts written against either convention run unchanged. `"sandwich"` returns
 #' \eqn{H^{-1}\bigl(\sum_i s_i s_i^{\top}\bigr)H^{-1}}{H^-1 (sum_i s_i s_i') H^-1} from the per-observation
 #' scores, which is the estimator to use when the family is a working model
 #' rather than a belief; it costs one numeric Jacobian of the per-observation
@@ -179,9 +179,9 @@
 #' @param tiny Strict-positivity floor applied inside the tape to each modelled
 #'   shape parameter after its inverse link. Not the floor used for log-scale
 #'   quantities, which is a fixed constant.
-#' @param vcov_type Default covariance reported by `summary()`: `"expected"` and
-#'   `"observed"` both invert the observed information, `"sandwich"` builds the
-#'   empirical sandwich from per-observation scores.
+#' @param vcov_type Default covariance reported by `summary()`: `"observed"`
+#'   inverts the observed information, `"expected"` is a synonym for it, and
+#'   `"sandwich"` builds the empirical sandwich from per-observation scores.
 #' @param hessian Whether to compute the covariance matrix at all. `FALSE` gives
 #'   a fit with point estimates but no standard errors.
 #' @param warm_start Only relevant when `tau` is a vector. `TRUE` fits the level
@@ -235,7 +235,7 @@
 #' dat <- data.frame(y = y, x1 = x1)
 #'
 #' fit <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw")
-#' round(cbind(model    = sqrt(diag(vcov(fit, type = "expected"))),
+#' round(cbind(model    = sqrt(diag(vcov(fit, type = "observed"))),
 #'             sandwich = sqrt(diag(vcov(fit, type = "sandwich")))), 4)
 #' ## Close agreement here is expected: the data really were generated from the
 #' ## fitted family. A large gap is evidence of misspecification, and then the
@@ -312,12 +312,14 @@ gkwq_control <- function(method = c("nlminb", "BFGS", "L-BFGS-B", "CG", "Nelder-
                          start_method = c("auto", "ols", "intercept", "gkwdist", "user"),
                          start = NULL,
                          eps_y = 1e-10, eps_mu = 1e-8, tiny = 1e-12,
-                         vcov_type = c("expected", "observed", "sandwich"),
+                         vcov_type = c("observed", "expected", "sandwich"),
                          hessian = TRUE, warm_start = TRUE, silent = TRUE,
                          lower = NULL, upper = NULL, ...) {
   method <- match.arg(method)
   start_method <- match.arg(start_method)
   vcov_type <- match.arg(vcov_type)
+  ## "expected" is a synonym: the matrix is the inverse observed information
+  if (vcov_type == "expected") vcov_type <- "observed"
   if (start_method == "user" && is.null(start)) {
     stop("start_method = \"user\" requires `start`.", call. = FALSE)
   }

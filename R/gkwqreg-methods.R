@@ -67,7 +67,7 @@
 #'   p-values rather than an interval, so changing `level` does not change what
 #'   `print()` shows; use [confint.gkwqreg()] for an interval at a chosen level.
 #' @param vcov_type Which covariance estimator `summary()` should use for its
-#'   standard errors, one of `"expected"`, `"observed"` or `"sandwich"`; see
+#'   standard errors, one of `"observed"`, its synonym `"expected"`, or `"sandwich"`; see
 #'   [vcov.gkwqreg()]. `NULL`, the default, uses the type recorded in the fit's
 #'   control object. If the requested type cannot be computed, `summary()` falls
 #'   back to the stored matrix rather than failing.
@@ -187,15 +187,15 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #'
 #' | `type` | Estimator | Appropriate when |
 #' | :----- | :-------- | :--------------- |
-#' | `"expected"` (default) | \eqn{\hat{H}^{-1}} | the family is taken to be correctly specified |
-#' | `"observed"` | \eqn{\hat{H}^{-1}}, identical to the above | provided for interface compatibility |
+#' | `"observed"` (default) | \eqn{\hat{H}^{-1}} | the family is taken to be correctly specified |
+#' | `"expected"` | \eqn{\hat{H}^{-1}}, identical to the above | a synonym, accepted for interface compatibility |
 #' | `"sandwich"` | \eqn{\hat{H}^{-1} \left(\sum_i s_i s_i^{\top}\right) \hat{H}^{-1}} | the conditional distribution may be misspecified |
 #'
-#' `"expected"` and `"observed"` return **the same matrix**. Nothing here
-#' evaluates a Fisher information by expectation: the two names are kept so that
-#' code written for other regression classes runs unchanged, and the label is
-#' recorded in `summary()` for the record. If the distinction matters to the
-#' argument being made, say "observed information" and mean it.
+#' `"observed"` and `"expected"` return **the same matrix**, the inverse of the
+#' observed information. Nothing here evaluates a Fisher information by
+#' expectation: `"expected"` is accepted so that code written for other
+#' regression classes runs unchanged, and `summary()` labels the result
+#' `"observed"` under either name.
 #'
 #' The sandwich form replaces the middle of the expression by the empirical
 #' outer product of the per-observation scores \eqn{s_i} returned by
@@ -278,7 +278,7 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #' round(cbind(Estimate = est, `Std. Error` = se, z = est / se,
 #'             `Pr(>|z|)` = 2 * pnorm(-abs(est / se))), 4)
 #' @export
-vcov.gkwqreg <- function(object, type = c("expected", "observed", "sandwich"),
+vcov.gkwqreg <- function(object, type = c("observed", "expected", "sandwich"),
                          ...) {
   type <- match.arg(type)
   if (type != "sandwich") {
@@ -883,6 +883,10 @@ confint.gkwqreg <- function(object, parm, level = 0.95,
 summary.gkwqreg <- function(object, level = 0.95,
                             vcov_type = NULL, ...) {
   vt <- vcov_type %||% object$control$vcov_type
+  ## "expected" is a synonym: the matrix is the inverse observed information.
+  ## Abbreviations are resolved here so that the label printed is the full name.
+  m <- pmatch(vt, c("observed", "expected", "sandwich"))
+  if (length(m) == 1L && !is.na(m)) vt <- c("observed", "observed", "sandwich")[m]
   V <- tryCatch(vcov(object, type = vt), error = function(e) object$vcov)
   cf <- object$coefficients
   ## A non-positive diagonal entry means the information matrix was not

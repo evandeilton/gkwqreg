@@ -4,7 +4,7 @@
 \alias{vcov.gkwqreg}
 \title{Covariance matrix of a quantile regression fit}
 \usage{
-\method{vcov}{gkwqreg}(object, type = c("expected", "observed", "sandwich"), ...)
+\method{vcov}{gkwqreg}(object, type = c("observed", "expected", "sandwich"), ...)
 }
 \arguments{
 \item{object}{A \code{"gkwqreg"} fit, as returned by \code{\link[=gkwqreg]{gkwqreg()}}.}
@@ -49,17 +49,17 @@ vary with covariates.
 \section{The three types}{
 \tabular{lll}{
    \code{type} \tab Estimator \tab Appropriate when \cr
-   \code{"expected"} (default) \tab \eqn{\hat{H}^{-1}} \tab the family is taken to be correctly specified \cr
-   \code{"observed"} \tab \eqn{\hat{H}^{-1}}, identical to the above \tab provided for interface compatibility \cr
+   \code{"observed"} (default) \tab \eqn{\hat{H}^{-1}} \tab the family is taken to be correctly specified \cr
+   \code{"expected"} \tab \eqn{\hat{H}^{-1}}, identical to the above \tab a synonym, accepted for interface compatibility \cr
    \code{"sandwich"} \tab \eqn{\hat{H}^{-1} \left(\sum_i s_i s_i^{\top}\right) \hat{H}^{-1}} \tab the conditional distribution may be misspecified \cr
 }
 
 
-\code{"expected"} and \code{"observed"} return \strong{the same matrix}. Nothing here
-evaluates a Fisher information by expectation: the two names are kept so that
-code written for other regression classes runs unchanged, and the label is
-recorded in \code{summary()} for the record. If the distinction matters to the
-argument being made, say "observed information" and mean it.
+\code{"observed"} and \code{"expected"} return \strong{the same matrix}, the inverse of the
+observed information. Nothing here evaluates a Fisher information by
+expectation: \code{"expected"} is accepted so that code written for other
+regression classes runs unchanged, and \code{summary()} labels the result
+\code{"observed"} under either name.
 
 The sandwich form replaces the middle of the expression by the empirical
 outer product of the per-observation scores \eqn{s_i} returned by

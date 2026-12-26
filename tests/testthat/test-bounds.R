@@ -265,3 +265,50 @@ test_that("boot_lrtest searches the given starts on data and replicates", {
   bad <- st; bad$lambda <- c(1, 2)
   expect_error(boot_lrtest(f0, f1, R = 3, starts = bad), "per part")
 })
+
+test_that("boot_lrtest searches null_starts on data and replicates", {
+  d <- make_ekw(150)
+  f0 <- gkwqreg(y ~ x1, data = d, family = "kw", link = c(mu = "canonical"))
+  f1 <- gkwqreg(y ~ x1, data = d, family = "ekw", link = c(mu = "canonical"))
+  st0 <- f0$coef_list
+  ## a null at its maximum: the search changes neither statistic nor replicates
+  b0 <- suppressWarnings(boot_lrtest(f0, f1, R = 4, seed = 3))
+  b1 <- suppressWarnings(boot_lrtest(f0, f1, R = 4, seed = 3, null_starts = st0))
+  expect_equal(unname(b1$statistic), unname(b0$statistic))
+  expect_equal(b1$replicates, b0$replicates, tolerance = 1e-5)
+  ## a null recorded below its maximum would inflate the statistic: stop
+  f0s <- f0
+  f0s$loglik <- f0$loglik - 1
+  expect_error(boot_lrtest(f0s, f1, R = 3, seed = 3, null_starts = st0),
+               "higher log-likelihood than `null`")
+  ## without null_starts the recorded value is taken as it is
+  bs <- suppressWarnings(boot_lrtest(f0s, f1, R = 3, seed = 3))
+  expect_equal(unname(bs$statistic), unname(b0$statistic) + 2, tolerance = 1e-8)
+  ## the null search runs once on the observed response and on each replicate
+  n0 <- 0L
+  refit <- gkwqreg:::.gkwq_refit
+  testthat::local_mocked_bindings(
+    .gkwq_refit = function(object, md, tau = object$tau, start = NULL) {
+      if (identical(object$family, "kw") && is.null(start)) n0 <<- n0 + 1L
+      refit(object, md, tau = tau, start = start)
+    },
+    .package = "gkwqreg"
+  )
+  suppressWarnings(boot_lrtest(f0, f1, R = 4, seed = 3, null_starts = st0))
+  expect_identical(n0, 5L)
+  expect_error(boot_lrtest(f0, f1, R = 3, null_starts = list(list(mu = 1))),
+               "`null_starts`")
+})
+
+test_that("the model-based covariance is labeled observed, with expected as a synonym", {
+  d <- make_ekw(150)
+  f <- gkwqreg(y ~ x1, data = d, family = "kw", link = c(mu = "canonical"))
+  expect_identical(vcov(f), vcov(f, type = "observed"))
+  expect_identical(vcov(f), vcov(f, type = "expected"))
+  expect_identical(gkwq_control()$vcov_type, "observed")
+  expect_identical(gkwq_control(vcov_type = "expected")$vcov_type, "observed")
+  expect_identical(summary(f)$vcov_type, "observed")
+  expect_identical(summary(f, vcov_type = "expected")$vcov_type, "observed")
+  expect_identical(summary(f, vcov_type = "exp")$vcov_type, "observed")
+  expect_identical(summary(f, vcov_type = "sandwich")$vcov_type, "sandwich")
+})
