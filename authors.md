@@ -8,17 +8,17 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/evandeilton/gkwqreg/blob/v0.2.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/evandeilton/gkwqreg/blob/main/inst/CITATION)
 
 Lopes J (2026). *gkwqreg: Parametric Quantile Regression for the
-Generalized Kumaraswamy Family*. R package version 0.2.0,
+Generalized Kumaraswamy Family*. R package version 0.2.1,
 <https://github.com/evandeilton/gkwqreg>.
 
     @Manual{,
       title = {{gkwqreg}: Parametric Quantile Regression for the Generalized Kumaraswamy Family},
       author = {José Evandeilton Lopes},
       year = {2026},
-      note = {R package version 0.2.0},
+      note = {R package version 0.2.1},
       url = {https://github.com/evandeilton/gkwqreg},
     }
 

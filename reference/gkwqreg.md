@@ -693,7 +693,7 @@ summary(fit)
 #> Log-likelihood: 191.9 on 4 Df   AIC: -375.9   BIC: -361.1
 #> Pinball loss: 0.06714   Pseudo-R1: 0.4726
 #> Empirical coverage: 0.5267 (target 0.5)
-#> Covariance: expected   Information condition number: 20.93
+#> Covariance: observed   Information condition number: 20.93
 ## The "mu" block should recover (0.4, 1.1, -0.6) up to sampling error, and
 ## the "alpha" block log(2) = 0.693 -- alpha is modelled on the log scale.
 ## The footer reports "Anchored parameter: beta", the reminder that beta was
@@ -837,7 +837,7 @@ compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
 #>   family anchor df   logLik       AIC       BIC    pinball converged
 #> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE
 #> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE
-#> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709512     FALSE
+#> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE
 #> 4   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
 # }
 ```

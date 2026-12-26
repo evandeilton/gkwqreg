@@ -10,7 +10,14 @@ against the family that contains it, where the chi-squared reference of
 ## Usage
 
 ``` r
-boot_lrtest(null, alternative, R = 199L, seed = NULL, starts = NULL)
+boot_lrtest(
+  null,
+  alternative,
+  R = 199L,
+  seed = NULL,
+  starts = NULL,
+  null_starts = NULL
+)
 ```
 
 ## Arguments
@@ -34,6 +41,13 @@ boot_lrtest(null, alternative, R = 199L, seed = NULL, starts = NULL)
   Optional list of additional starting values for `alternative`, each a
   named list of coefficient vectors by part, like its `coef_list`; a
   single such list is also accepted.
+
+- null_starts:
+
+  Optional list of additional starting values for `null`, in the same
+  form. When given, the null model is searched from the default starting
+  values and from each of them, on the observed response and on every
+  replicate; see Details.
 
 ## Value
 
@@ -65,6 +79,18 @@ replicates come from the same search. Bounds set through
 [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
 in the two fits apply to every refit, and starting values outside them
 are moved inside.
+
+The likelihood of the null model can have several local maxima too. By
+default `null` is taken as its maximum on the observed response, and on
+each simulated response the null model is refitted from the coefficients
+of `null`, which generated it. `null_starts` gives the null model a
+search of its own: it is refitted from the default starting values and
+from each element of `null_starts`, on the observed response and on
+every simulated one, where the coefficients of `null` are a further
+start. The simulated responses are drawn from `null`, so the function
+stops when that search reaches a higher log-likelihood on the observed
+response than `null` has: refit `null` from the better start and call
+again.
 
 When the larger model converges to the null model, as it does with
 positive probability on a boundary, the statistic is zero and the

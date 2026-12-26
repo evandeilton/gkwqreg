@@ -132,10 +132,10 @@ ll <- vapply(c("kw", "ekw", "kkw", "bkw", "gkw"), function(f) {
 }, numeric(1))
 round(ll[c("kw", "ekw", "kkw", "gkw")], 4)   # one chain
 #>       kw      ekw      kkw      gkw 
-#> 187.6676 187.6865 187.8980 188.0378
+#> 187.6676 187.6865 187.8980 188.0379
 round(ll[c("kw", "bkw", "gkw")], 4)          # the other
 #>       kw      bkw      gkw 
-#> 187.6676 187.6865 188.0378
+#> 187.6676 187.6865 188.0379
 ```
 
 What is printed are optimizer outputs, not maxima, and the distinction
@@ -434,7 +434,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 6.015389e+00 9.664306e+01 9.535233e+06
+#> 6.015389e+00 9.664306e+01 1.548718e+07
 ```
 
 ------------------------------------------------------------------------

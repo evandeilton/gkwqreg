@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,9 +36,16 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="gkwqreg-021">gkwqreg 0.2.1<a class="anchor" aria-label="anchor" href="#gkwqreg-021"></a></h2>
+<ul><li>The model-based covariance is now named for what it is: <code>"observed"</code> is the default <code>type</code> of <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code>vcov_type</code> of <code><a href="../reference/gkwq_control.html">gkwq_control()</a></code>, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints that label. <code>"expected"</code> is still accepted as a synonym and returns the same matrix, so existing code runs unchanged.</li>
+<li>
+<code><a href="../reference/boot_lrtest.html">boot_lrtest()</a></code> gains <code>null_starts</code>, additional starting values for the null model, used on the observed response and on every replicate. It stops when that search reaches a higher log-likelihood than the null fit, which would otherwise inflate the observed statistic.</li>
+<li>The confidence interval of <code><a href="../reference/incoherence_index.html">incoherence_index()</a></code> no longer exceeds one.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="gkwqreg-020">gkwqreg 0.2.0<a class="anchor" aria-label="anchor" href="#gkwqreg-020"></a></h2>
 <ul><li>

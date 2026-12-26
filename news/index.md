@@ -1,5 +1,23 @@
 # Changelog
 
+## gkwqreg 0.2.1
+
+- The model-based covariance is now named for what it is: `"observed"`
+  is the default `type` of [`vcov()`](https://rdrr.io/r/stats/vcov.html)
+  and `vcov_type` of
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+  and [`summary()`](https://rdrr.io/r/base/summary.html) prints that
+  label. `"expected"` is still accepted as a synonym and returns the
+  same matrix, so existing code runs unchanged.
+- [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  gains `null_starts`, additional starting values for the null model,
+  used on the observed response and on every replicate. It stops when
+  that search reaches a higher log-likelihood than the null fit, which
+  would otherwise inflate the observed statistic.
+- The confidence interval of
+  [`incoherence_index()`](https://evandeilton.github.io/gkwqreg/reference/incoherence_index.md)
+  no longer exceeds one.
+
 ## gkwqreg 0.2.0
 
 - [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md)

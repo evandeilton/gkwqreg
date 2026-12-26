@@ -27,7 +27,7 @@ gkwq_control(
   eps_y = 1e-10,
   eps_mu = 1e-08,
   tiny = 1e-12,
-  vcov_type = c("expected", "observed", "sandwich"),
+  vcov_type = c("observed", "expected", "sandwich"),
   hessian = TRUE,
   warm_start = TRUE,
   silent = TRUE,
@@ -94,9 +94,10 @@ gkwq_control(
 - vcov_type:
 
   Default covariance reported by
-  [`summary()`](https://rdrr.io/r/base/summary.html): `"expected"` and
-  `"observed"` both invert the observed information, `"sandwich"` builds
-  the empirical sandwich from per-observation scores.
+  [`summary()`](https://rdrr.io/r/base/summary.html): `"observed"`
+  inverts the observed information, `"expected"` is a synonym for it,
+  and `"sandwich"` builds the empirical sandwich from per-observation
+  scores.
 
 - hessian:
 
@@ -284,18 +285,19 @@ the optimizer stalls with one shape parameter pinned at zero.
 `vcov_type` sets the estimator that
 [`summary()`](https://rdrr.io/r/base/summary.html) reports by default;
 [`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md)
-can always be asked for another one after the fact. `"expected"` and
-`"observed"` both return the inverse observed information, computed by
+can always be asked for another one after the fact. `"observed"`, the
+default, is the inverse observed information, computed by
 [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html) on the
-automatic-differentiation gradient – the same matrix under two names, so
-that scripts written against either convention run unchanged.
-`"sandwich"` returns \\H^{-1}\bigl(\sum_i s_i s_i^{\top}\bigr)H^{-1}\\
-from the per-observation scores, which is the estimator to use when the
-family is a working model rather than a belief; it costs one numeric
-Jacobian of the per-observation log-likelihood. Because the conditional
-quantile is not orthogonal to the remaining parameters in the Cox-Reid
-sense, the off-diagonal blocks matter and the full matrix should be
-reported rather than per-part standard errors alone.
+automatic-differentiation gradient; `"expected"` is accepted as a
+synonym and stored as `"observed"`, so that scripts written against
+either convention run unchanged. `"sandwich"` returns
+\\H^{-1}\bigl(\sum_i s_i s_i^{\top}\bigr)H^{-1}\\ from the
+per-observation scores, which is the estimator to use when the family is
+a working model rather than a belief; it costs one numeric Jacobian of
+the per-observation log-likelihood. Because the conditional quantile is
+not orthogonal to the remaining parameters in the Cox-Reid sense, the
+off-diagonal blocks matter and the full matrix should be reported rather
+than per-part standard errors alone.
 
 `hessian = FALSE` skips the
 [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html) call
@@ -335,7 +337,7 @@ gkwq_control()
 #> gkwqreg control
 #>   optimizer    : nlminb (maxit 1000, reltol 1.0e-10)
 #>   start method : auto
-#>   covariance   : expected
+#>   covariance   : observed
 #>   guards       : eps_y 1.0e-10, eps_mu 1.0e-08
 gkwq_control(method = "BFGS", maxit = 500, vcov_type = "sandwich")
 #> gkwqreg control
@@ -377,7 +379,7 @@ y  <- gkwdist::rkw(n, alpha = 2,
 dat <- data.frame(y = y, x1 = x1)
 
 fit <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw")
-round(cbind(model    = sqrt(diag(vcov(fit, type = "expected"))),
+round(cbind(model    = sqrt(diag(vcov(fit, type = "observed"))),
             sandwich = sqrt(diag(vcov(fit, type = "sandwich")))), 4)
 #>                    model sandwich
 #> mu:(Intercept)    0.0807   0.0818

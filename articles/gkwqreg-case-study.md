@@ -67,7 +67,7 @@ summary(fit)
 #> Log-likelihood: 287 on 6 Df   AIC: -562   BIC: -539.8
 #> Pinball loss: 0.01432   Pseudo-R1: 0.07911
 #> Empirical coverage: 0.906 (target 0.9)
-#> Covariance: expected   Information condition number: 7229
+#> Covariance: observed   Information condition number: 7229
 ```
 
 Reading the quantile block:

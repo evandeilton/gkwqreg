@@ -74,7 +74,7 @@ summary(fit)
 #> Log-likelihood: 218.5 on 4 Df   AIC: -429.1   BIC: -413.1
 #> Pinball loss: 0.07309   Pseudo-R1: 0.4099
 #> Empirical coverage: 0.5475 (target 0.5)
-#> Covariance: expected   Information condition number: 14.7
+#> Covariance: observed   Information condition number: 14.7
 ```
 
 Three things in that output are worth pausing on.

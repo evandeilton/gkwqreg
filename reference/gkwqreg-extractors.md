@@ -118,8 +118,8 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
 
   Which covariance estimator
   [`summary()`](https://rdrr.io/r/base/summary.html) should use for its
-  standard errors, one of `"expected"`, `"observed"` or `"sandwich"`;
-  see
+  standard errors, one of `"observed"`, its synonym `"expected"`, or
+  `"sandwich"`; see
   [`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md).
   `NULL`, the default, uses the type recorded in the fit's control
   object. If the requested type cannot be computed,
@@ -274,7 +274,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x5630e7a0aa58>
+#> <environment: 0x5626121375f8>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),

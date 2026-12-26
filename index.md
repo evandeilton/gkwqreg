@@ -95,7 +95,7 @@ summary(fit)
     Log-likelihood: 230.6 on 4 Df   AIC: -453.2   BIC: -435.7
     Pinball loss: 0.02995   Pseudo-R1: 0.1603
     Empirical coverage: 0.895 (target 0.9)
-    Covariance: expected   Information condition number: 30.99
+    Covariance: observed   Information condition number: 30.99
 
 The true values were `0.20`, `1.60`, `-0.50`; every estimate is within
 about one standard error. Line by line:

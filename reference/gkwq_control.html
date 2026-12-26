@@ -21,7 +21,7 @@ object passed alongside it, so use one route or the other."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,7 @@ object passed alongside it, so use one route or the other."><meta property="og:i
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Tuning parameters for a Generalized Kumaraswamy quantile regression</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.0/R/gkwqreg-control.R" class="external-link"><code>R/gkwqreg-control.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-control.R" class="external-link"><code>R/gkwqreg-control.R</code></a></small>
       <div class="d-none name"><code>gkwq_control.Rd</code></div>
     </div>
 
@@ -76,7 +76,7 @@ object passed alongside it, so use one route or the other.</p>
 <span>  eps_y <span class="op">=</span> <span class="fl">1e-10</span>,</span>
 <span>  eps_mu <span class="op">=</span> <span class="fl">1e-08</span>,</span>
 <span>  tiny <span class="op">=</span> <span class="fl">1e-12</span>,</span>
-<span>  vcov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"expected"</span>, <span class="st">"observed"</span>, <span class="st">"sandwich"</span><span class="op">)</span>,</span>
+<span>  vcov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observed"</span>, <span class="st">"expected"</span>, <span class="st">"sandwich"</span><span class="op">)</span>,</span>
 <span>  hessian <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  warm_start <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -140,9 +140,9 @@ quantities, which is a fixed constant.</p></dd>
 
 
 <dt id="arg-vcov-type">vcov_type<a class="anchor" aria-label="anchor" href="#arg-vcov-type"></a></dt>
-<dd><p>Default covariance reported by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>: <code>"expected"</code> and
-<code>"observed"</code> both invert the observed information, <code>"sandwich"</code> builds the
-empirical sandwich from per-observation scores.</p></dd>
+<dd><p>Default covariance reported by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>: <code>"observed"</code>
+inverts the observed information, <code>"expected"</code> is a synonym for it, and
+<code>"sandwich"</code> builds the empirical sandwich from per-observation scores.</p></dd>
 
 
 <dt id="arg-hessian">hessian<a class="anchor" aria-label="anchor" href="#arg-hessian"></a></dt>
@@ -313,10 +313,10 @@ pinned at zero.</p>
 
 <p><code>vcov_type</code> sets the estimator that <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> reports by default;
 <code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code> can always be asked for another one after the fact.
-<code>"expected"</code> and <code>"observed"</code> both return the inverse observed information,
-computed by <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code> on the automatic-differentiation gradient –
-the same matrix under two names, so that scripts written against either
-convention run unchanged. <code>"sandwich"</code> returns
+<code>"observed"</code>, the default, is the inverse observed information,
+computed by <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code> on the automatic-differentiation gradient;
+<code>"expected"</code> is accepted as a synonym and stored as <code>"observed"</code>, so that
+scripts written against either convention run unchanged. <code>"sandwich"</code> returns
 \(H^{-1}\bigl(\sum_i s_i s_i^{\top}\bigr)H^{-1}\) from the per-observation
 scores, which is the estimator to use when the family is a working model
 rather than a belief; it costs one numeric Jacobian of the per-observation
@@ -350,7 +350,7 @@ trusted.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> gkwqreg control</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   optimizer    : nlminb (maxit 1000, reltol 1.0e-10)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   start method : auto</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   covariance   : expected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   covariance   : observed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   guards       : eps_y 1.0e-10, eps_mu 1.0e-08</span>
 <span class="r-in"><span><span class="fu">gkwq_control</span><span class="op">(</span>method <span class="op">=</span> <span class="st">"BFGS"</span>, maxit <span class="op">=</span> <span class="fl">500</span>, vcov_type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> gkwqreg control</span>
@@ -392,7 +392,7 @@ trusted.</p>
 <span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, x1 <span class="op">=</span> <span class="va">x1</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"expected"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>model    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>            sandwich <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    model sandwich</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mu:(Intercept)    0.0807   0.0818</span>

@@ -8,7 +8,7 @@ from the observed information alone or in sandwich form.
 
 ``` r
 # S3 method for class 'gkwqreg'
-vcov(object, type = c("expected", "observed", "sandwich"), ...)
+vcov(object, type = c("observed", "expected", "sandwich"), ...)
 ```
 
 ## Arguments
@@ -64,16 +64,16 @@ once the parameters vary with covariates.
 |  |  |  |
 |----|----|----|
 | `type` | Estimator | Appropriate when |
-| `"expected"` (default) | \\\hat{H}^{-1}\\ | the family is taken to be correctly specified |
-| `"observed"` | \\\hat{H}^{-1}\\, identical to the above | provided for interface compatibility |
+| `"observed"` (default) | \\\hat{H}^{-1}\\ | the family is taken to be correctly specified |
+| `"expected"` | \\\hat{H}^{-1}\\, identical to the above | a synonym, accepted for interface compatibility |
 | `"sandwich"` | \\\hat{H}^{-1} \left(\sum_i s_i s_i^{\top}\right) \hat{H}^{-1}\\ | the conditional distribution may be misspecified |
 
-`"expected"` and `"observed"` return **the same matrix**. Nothing here
-evaluates a Fisher information by expectation: the two names are kept so
-that code written for other regression classes runs unchanged, and the
-label is recorded in [`summary()`](https://rdrr.io/r/base/summary.html)
-for the record. If the distinction matters to the argument being made,
-say "observed information" and mean it.
+`"observed"` and `"expected"` return **the same matrix**, the inverse of
+the observed information. Nothing here evaluates a Fisher information by
+expectation: `"expected"` is accepted so that code written for other
+regression classes runs unchanged, and
+[`summary()`](https://rdrr.io/r/base/summary.html) labels the result
+`"observed"` under either name.
 
 The sandwich form replaces the middle of the expression by the empirical
 outer product of the per-observation scores \\s_i\\ returned by

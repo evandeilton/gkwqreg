@@ -17,7 +17,7 @@ not apply."><meta property="og:image" content="https://evandeilton.github.io/gkw
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@ not apply."><meta property="og:image" content="https://evandeilton.github.io/gkw
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Parametric bootstrap likelihood-ratio test</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.0/R/gkwqreg-coherence.R" class="external-link"><code>R/gkwqreg-coherence.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-coherence.R" class="external-link"><code>R/gkwqreg-coherence.R</code></a></small>
       <div class="d-none name"><code>boot_lrtest.Rd</code></div>
     </div>
 
@@ -61,7 +61,14 @@ not apply.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boot_lrtest</span><span class="op">(</span><span class="va">null</span>, <span class="va">alternative</span>, R <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, starts <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boot_lrtest</span><span class="op">(</span></span>
+<span>  <span class="va">null</span>,</span>
+<span>  <span class="va">alternative</span>,</span>
+<span>  R <span class="op">=</span> <span class="fl">199L</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  starts <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  null_starts <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -86,6 +93,13 @@ restored on exit.</p></dd>
 <dd><p>Optional list of additional starting values for <code>alternative</code>,
 each a named list of coefficient vectors by part, like its <code>coef_list</code>; a
 single such list is also accepted.</p></dd>
+
+
+<dt id="arg-null-starts">null_starts<a class="anchor" aria-label="anchor" href="#arg-null-starts"></a></dt>
+<dd><p>Optional list of additional starting values for <code>null</code>,
+in the same form. When given, the null model is searched from the default
+starting values and from each of them, on the observed response and on
+every replicate; see Details.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -115,6 +129,16 @@ the default starting values, include its <code>coef_list</code> in <code>starts<
 the observed statistic and its replicates come from the same search. Bounds
 set through <code><a href="gkwq_control.html">gkwq_control()</a></code> in the two fits apply to every refit, and
 starting values outside them are moved inside.</p>
+<p>The likelihood of the null model can have several local maxima too. By
+default <code>null</code> is taken as its maximum on the observed response, and on each
+simulated response the null model is refitted from the coefficients of
+<code>null</code>, which generated it. <code>null_starts</code> gives the null model a search of
+its own: it is refitted from the default starting values and from each
+element of <code>null_starts</code>, on the observed response and on every simulated
+one, where the coefficients of <code>null</code> are a further start. The simulated
+responses are drawn from <code>null</code>, so the function stops when that search
+reaches a higher log-likelihood on the observed response than <code>null</code> has:
+refit <code>null</code> from the better start and call again.</p>
 <p>When the larger model converges to the null model, as it does with positive
 probability on a boundary, the statistic is zero and the p-value is one.
 Weighted fits are not supported.</p>
