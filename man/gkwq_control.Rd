@@ -13,7 +13,7 @@ gkwq_control(
   eps_y = 1e-10,
   eps_mu = 1e-08,
   tiny = 1e-12,
-  vcov_type = c("expected", "observed", "sandwich"),
+  vcov_type = c("observed", "expected", "sandwich"),
   hessian = TRUE,
   warm_start = TRUE,
   silent = TRUE,
@@ -56,9 +56,9 @@ misbehaves.}
 shape parameter after its inverse link. Not the floor used for log-scale
 quantities, which is a fixed constant.}
 
-\item{vcov_type}{Default covariance reported by \code{summary()}: \code{"expected"} and
-\code{"observed"} both invert the observed information, \code{"sandwich"} builds the
-empirical sandwich from per-observation scores.}
+\item{vcov_type}{Default covariance reported by \code{summary()}: \code{"observed"}
+inverts the observed information, \code{"expected"} is a synonym for it, and
+\code{"sandwich"} builds the empirical sandwich from per-observation scores.}
 
 \item{hessian}{Whether to compute the covariance matrix at all. \code{FALSE} gives
 a fit with point estimates but no standard errors.}
@@ -227,10 +227,10 @@ pinned at zero.
 
 \code{vcov_type} sets the estimator that \code{summary()} reports by default;
 \code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}} can always be asked for another one after the fact.
-\code{"expected"} and \code{"observed"} both return the inverse observed information,
-computed by \code{\link[stats:optimHess]{stats::optimHess()}} on the automatic-differentiation gradient --
-the same matrix under two names, so that scripts written against either
-convention run unchanged. \code{"sandwich"} returns
+\code{"observed"}, the default, is the inverse observed information,
+computed by \code{\link[stats:optimHess]{stats::optimHess()}} on the automatic-differentiation gradient;
+\code{"expected"} is accepted as a synonym and stored as \code{"observed"}, so that
+scripts written against either convention run unchanged. \code{"sandwich"} returns
 \eqn{H^{-1}\bigl(\sum_i s_i s_i^{\top}\bigr)H^{-1}}{H^-1 (sum_i s_i s_i') H^-1} from the per-observation
 scores, which is the estimator to use when the family is a working model
 rather than a belief; it costs one numeric Jacobian of the per-observation
@@ -280,7 +280,7 @@ y  <- gkwdist::rkw(n, alpha = 2,
 dat <- data.frame(y = y, x1 = x1)
 
 fit <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw")
-round(cbind(model    = sqrt(diag(vcov(fit, type = "expected"))),
+round(cbind(model    = sqrt(diag(vcov(fit, type = "observed"))),
             sandwich = sqrt(diag(vcov(fit, type = "sandwich")))), 4)
 ## Close agreement here is expected: the data really were generated from the
 ## fitted family. A large gap is evidence of misspecification, and then the

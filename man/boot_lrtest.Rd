@@ -4,7 +4,14 @@
 \alias{boot_lrtest}
 \title{Parametric bootstrap likelihood-ratio test}
 \usage{
-boot_lrtest(null, alternative, R = 199L, seed = NULL, starts = NULL)
+boot_lrtest(
+  null,
+  alternative,
+  R = 199L,
+  seed = NULL,
+  starts = NULL,
+  null_starts = NULL
+)
 }
 \arguments{
 \item{null, alternative}{Two \code{"gkwqreg"} fits of the same response at the same
@@ -18,6 +25,11 @@ restored on exit.}
 \item{starts}{Optional list of additional starting values for \code{alternative},
 each a named list of coefficient vectors by part, like its \code{coef_list}; a
 single such list is also accepted.}
+
+\item{null_starts}{Optional list of additional starting values for \code{null},
+in the same form. When given, the null model is searched from the default
+starting values and from each of them, on the observed response and on
+every replicate; see Details.}
 }
 \value{
 An object of class \code{"htest"} with the observed statistic, the number
@@ -53,6 +65,17 @@ the default starting values, include its \code{coef_list} in \code{starts}, so t
 the observed statistic and its replicates come from the same search. Bounds
 set through \code{\link[=gkwq_control]{gkwq_control()}} in the two fits apply to every refit, and
 starting values outside them are moved inside.
+
+The likelihood of the null model can have several local maxima too. By
+default \code{null} is taken as its maximum on the observed response, and on each
+simulated response the null model is refitted from the coefficients of
+\code{null}, which generated it. \code{null_starts} gives the null model a search of
+its own: it is refitted from the default starting values and from each
+element of \code{null_starts}, on the observed response and on every simulated
+one, where the coefficients of \code{null} are a further start. The simulated
+responses are drawn from \code{null}, so the function stops when that search
+reaches a higher log-likelihood on the observed response than \code{null} has:
+refit \code{null} from the better start and call again.
 
 When the larger model converges to the null model, as it does with positive
 probability on a boundary, the statistic is zero and the p-value is one.

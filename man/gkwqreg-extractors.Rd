@@ -75,7 +75,7 @@ p-values rather than an interval, so changing \code{level} does not change what
 \code{print()} shows; use \code{\link[=confint.gkwqreg]{confint.gkwqreg()}} for an interval at a chosen level.}
 
 \item{vcov_type}{Which covariance estimator \code{summary()} should use for its
-standard errors, one of \code{"expected"}, \code{"observed"} or \code{"sandwich"}; see
+standard errors, one of \code{"observed"}, its synonym \code{"expected"}, or \code{"sandwich"}; see
 \code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}}. \code{NULL}, the default, uses the type recorded in the fit's
 control object. If the requested type cannot be computed, \code{summary()} falls
 back to the stored matrix rather than failing.}

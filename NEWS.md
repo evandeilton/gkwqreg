@@ -1,3 +1,15 @@
+# gkwqreg 0.2.1
+
+* The model-based covariance is now named for what it is: `"observed"` is the
+  default `type` of `vcov()` and `vcov_type` of `gkwq_control()`, and
+  `summary()` prints that label. `"expected"` is still accepted as a synonym
+  and returns the same matrix, so existing code runs unchanged.
+* `boot_lrtest()` gains `null_starts`, additional starting values for the null
+  model, used on the observed response and on every replicate. It stops when
+  that search reaches a higher log-likelihood than the null fit, which would
+  otherwise inflate the observed statistic.
+* The confidence interval of `incoherence_index()` no longer exceeds one.
+
 # gkwqreg 0.2.0
 
 * `identifiability_check()` lists the strata of the singular set of the family

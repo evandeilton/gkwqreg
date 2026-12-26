@@ -22,6 +22,7 @@ test_that("the index matches a direct computation and vanishes under a single la
   expect_lt(ii$profile$iota_k[2], 1e-8)
   expect_true(is.finite(ii$se) && ii$se > 0)
   expect_true(ii$conf.int[1] >= 0 && ii$conf.int[2] > ii$iota)
+  expect_lte(ii$conf.int[2], 1)
   ## unequal level weights change the index, not the profile
   i2 <- incoherence_index(f, taus = taus, omega = c(1, 1, 8), se = FALSE)
   expect_equal(i2$profile$iota_k, ii$profile$iota_k)

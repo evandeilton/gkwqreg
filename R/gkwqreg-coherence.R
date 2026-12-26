@@ -263,7 +263,8 @@ incoherence_index <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
     se2 <- stats::sd(psi) / sqrt(n)
     se_iota <- se2 / (2 * iota)
     z <- stats::qnorm(1 - (1 - level) / 2)
-    ci <- c(max(0, iota - z * se_iota), iota + z * se_iota)
+    ## the index lies in [0, 1]: clamp both ends of the Wald interval
+    ci <- c(max(0, iota - z * se_iota), min(1, iota + z * se_iota))
   }
 
   structure(list(
@@ -632,6 +633,17 @@ heterogeneity_test <- function(object) {
 #' set through [gkwq_control()] in the two fits apply to every refit, and
 #' starting values outside them are moved inside.
 #'
+#' The likelihood of the null model can have several local maxima too. By
+#' default `null` is taken as its maximum on the observed response, and on each
+#' simulated response the null model is refitted from the coefficients of
+#' `null`, which generated it. `null_starts` gives the null model a search of
+#' its own: it is refitted from the default starting values and from each
+#' element of `null_starts`, on the observed response and on every simulated
+#' one, where the coefficients of `null` are a further start. The simulated
+#' responses are drawn from `null`, so the function stops when that search
+#' reaches a higher log-likelihood on the observed response than `null` has:
+#' refit `null` from the better start and call again.
+#'
 #' When the larger model converges to the null model, as it does with positive
 #' probability on a boundary, the statistic is zero and the p-value is one.
 #' Weighted fits are not supported.
@@ -648,6 +660,10 @@ heterogeneity_test <- function(object) {
 #' @param starts Optional list of additional starting values for `alternative`,
 #'   each a named list of coefficient vectors by part, like its `coef_list`; a
 #'   single such list is also accepted.
+#' @param null_starts Optional list of additional starting values for `null`,
+#'   in the same form. When given, the null model is searched from the default
+#'   starting values and from each of them, on the observed response and on
+#'   every replicate; see Details.
 #'
 #' @return An object of class `"htest"` with the observed statistic, the number
 #' of replicates kept and the bootstrap p-value, and the additional components
@@ -668,7 +684,7 @@ heterogeneity_test <- function(object) {
 #'
 #' @export
 boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
-                        starts = NULL) {
+                        starts = NULL, null_starts = NULL) {
   stopifnot(inherits(null, "gkwqreg"), inherits(alternative, "gkwqreg"))
   if (!is.numeric(R) || length(R) != 1L || !is.finite(R) || R < 1 ||
       R != round(R) || R > .Machine$integer.max) {
@@ -693,22 +709,27 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
          "per row does not reproduce a frequency-weighted sample.", call. = FALSE)
   }
   ## a single start may be given bare; each start has one vector per part
-  if (!is.null(starts) && !is.null(names(starts)) &&
-      all(alternative$parts %in% names(starts))) {
-    starts <- list(starts)
-  }
-  for (st in starts) {
-    ok <- is.list(st) && all(alternative$parts %in% names(st)) &&
-      all(vapply(alternative$parts, function(p) {
-        is.numeric(st[[p]]) && length(st[[p]]) == ncol(md1$X[[p]]) &&
-          all(is.finite(st[[p]]))
-      }, logical(1)))
-    if (!ok) {
-      stop("each element of `starts` must hold one finite coefficient vector ",
-           "per part of `alternative`, as its `coef_list` does.", call. = FALSE)
+  check_starts <- function(starts, object, md, arg, model) {
+    if (!is.null(starts) && !is.null(names(starts)) &&
+        all(object$parts %in% names(starts))) {
+      starts <- list(starts)
     }
+    for (st in starts) {
+      ok <- is.list(st) && all(object$parts %in% names(st)) &&
+        all(vapply(object$parts, function(p) {
+          is.numeric(st[[p]]) && length(st[[p]]) == ncol(md$X[[p]]) &&
+            all(is.finite(st[[p]]))
+        }, logical(1)))
+      if (!ok) {
+        stop("each element of `", arg, "` must hold one finite coefficient ",
+             "vector per part of `", model, "`, as its `coef_list` does.",
+             call. = FALSE)
+      }
+    }
+    lapply(starts, function(st) st[object$parts])
   }
-  starts <- lapply(starts, function(st) st[alternative$parts])
+  starts <- check_starts(starts, alternative, md1, "starts", "alternative")
+  null_starts <- check_starts(null_starts, null, md0, "null_starts", "null")
 
   ## best log-likelihood of a model on y, over the given list of starts
   best <- function(object, md, starts) {
@@ -728,6 +749,20 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
   ## and each given start
   search <- if (length(starts)) c(list(NULL), starts) else NULL
   ll1 <- max(alternative$loglik, best(alternative, md1, search))
+  ## with `null_starts` the null model has its own search, shared by data and
+  ## replicates. The replicates are drawn from `null`, so it must be the best
+  ## maximum of that search: a higher one means `null` stopped short.
+  null_search <- if (length(null_starts)) c(list(NULL), null_starts) else NULL
+  if (length(null_search)) {
+    ll0 <- best(null, md0, null_search)
+    if (is.finite(ll0) && ll0 > null$loglik + 1e-6) {
+      stop("the search from the default start and `null_starts` reaches a ",
+           "higher log-likelihood than `null` (by ",
+           format(ll0 - null$loglik, digits = 3), "): `null` is not at its ",
+           "maximum. Refit it from the better start and call again.",
+           call. = FALSE)
+    }
+  }
   obs <- 2 * (ll1 - null$loglik)
   ## on the boundary the two maxima coincide up to optimizer tolerance
   if (obs < 0 && obs > -1e-3) obs <- 0
@@ -756,12 +791,13 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
     if (is.null(ys)) next
     md0$y <- ys
     md1$y <- ys
-    l0 <- best(null, md0, list(null$coef_list))
+    l0 <- best(null, md0, c(list(null$coef_list), null_search))
     l1 <- best(alternative, md1,
                if (length(starts)) search else list(alternative$coef_list))
     ## a warm start can stop short: retry both from the default starts
     if (!is.finite(l0) || !is.finite(l1) || l1 < l0 - 1e-6) {
-      l0 <- max(l0, best(null, md0, list(NULL)))
+      ## with `null_starts` the default start is already in the search
+      if (!length(null_search)) l0 <- max(l0, best(null, md0, list(NULL)))
       ## with `starts` the default start is already in the search
       if (!length(starts)) l1 <- max(l1, best(alternative, md1, list(NULL)))
     }
