@@ -550,7 +550,7 @@ print.gkwq_coverage <- function(x, digits = 3L, ...) {
   m <- t(vapply(grp, function(gr) tab$coverage[tab$group == gr],
                 numeric(length(x$taus))))
   m <- matrix(m, nrow = length(grp),
-              dimnames = list(grp, paste0("tau=", format(x$taus))))
+              dimnames = list(grp, paste0("tau=", .gkwq_tau_label(x$taus))))
   out <- data.frame(n = tab$n[match(grp, tab$group)], round(m, digits),
                     check.names = FALSE)
   print(out)

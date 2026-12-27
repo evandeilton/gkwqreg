@@ -391,7 +391,7 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
 
   ## One refit per level; slopes and their influence functions (n by q), both
   ## in units of the column scales.
-  B <- matrix(NA_real_, K, q, dimnames = list(format(taus, trim = TRUE), nm[sl]))
+  B <- matrix(NA_real_, K, q, dimnames = list(.gkwq_tau_label(taus), nm[sl]))
   IF <- vector("list", K)
   bounded <- numeric(0)
   for (k in seq_len(K)) {
@@ -474,7 +474,7 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
     p.value = stats::pchisq(W, df, lower.tail = FALSE),
     method = method,
     data.name = sprintf("%s; tau = %s", deparse1(object$call$formula %||% object$formula),
-                        paste(format(taus, trim = TRUE), collapse = ", ")),
+                        paste(.gkwq_tau_label(taus), collapse = ", ")),
     estimates = B, covariance = C, eigenvalues = eg$values, rcond = rc,
     taus = taus
   ), class = "htest")

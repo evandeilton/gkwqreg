@@ -30,8 +30,7 @@ An object of class \code{"gkwq_process"}, a list with components
 \item{\code{coef}}{Coefficient matrix, one row per model coefficient and one
 column per level. Rows are named \code{"part:term"} (for example \code{"mu:x"},
 \code{"alpha:(Intercept)"}); columns are named by level as plain formatted
-numbers (\code{"0.1"}, via \code{format(tau, trim = TRUE)} -- not \code{\link[=pinball]{pinball()}}'s
-\code{"tau=0.1"} form).}
+numbers (\code{"0.1"} -- not \code{\link[=pinball]{pinball()}}'s \code{"tau=0.1"} form).}
 \item{\code{se}}{Standard errors, same shape and dimnames as \code{coef}.}
 \item{\code{lower}, \code{upper}}{Pointwise Wald band limits, \code{coef} plus or minus
 \code{qnorm(1 - (1 - level) / 2)} standard errors.}
@@ -144,7 +143,7 @@ d <- data.frame(y = y, x = x)
 fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
 qp <- quantile_process(fit, taus = c(0.1, 0.25, 0.5, 0.75, 0.9))
 round(qp$coef, 3)
-#>                     0.10   0.25  0.50  0.75  0.90
+#>                      0.1   0.25   0.5  0.75   0.9
 #> mu:(Intercept)    -1.180 -0.409 0.436 1.342 2.272
 #> mu:x               0.750  0.891 1.116 1.425 1.789
 #> alpha:(Intercept)  0.664  0.680 0.688 0.685 0.675

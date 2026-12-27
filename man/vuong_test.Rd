@@ -25,14 +25,15 @@ An object of class \code{"gkwq_vuong"}: a list with components
 \describe{
 \item{\code{statistic}}{the value of \eqn{Z}.}
 \item{\code{p.value}}{the two-sided p-value \eqn{2\,\Phi(-|Z|)}.}
-\item{\code{n}}{the number of observations, common to both fits.}
+\item{\code{n}}{the sample size \eqn{N}: the number of observations, or the sum
+of the weights in weighted fits.}
 \item{\code{model1},\code{model2}}{character labels of the form
 \code{"family / anchor a"} identifying the two fits.}
 \item{\code{tau}}{the common quantile level.}
 \item{\code{correction}}{the value of \code{correction} that was used.}
 }
 The \code{print()} method reports the two labels, the statistic, the p-value, and
-the verdict at the five per cent level.
+the verdict at the five percent level.
 }
 \description{
 Tests whether two models fitted to the same responses, at the same quantile
@@ -59,36 +60,36 @@ that one model is nearer, never that it is right.
 }
 \section{The statistic}{
 
-Write \eqn{\ell_{ki}(\hat\theta_k)} for the log-likelihood contribution of
-observation \eqn{i} under model \eqn{k}, stored in \code{object$loglik_i}, and let
+Write \eqn{\ell_{ki}(\hat\theta_k)} for the log-density of observation
+\eqn{i} under model \eqn{k}, and let
 
 \deqn{m_i = \ell_{1i}(\hat\theta_1) - \ell_{2i}(\hat\theta_2), \qquad
-      i = 1, \ldots, n.}
+      i = 1, \ldots, n,}
 
-Here \eqn{n} is the number of observations, \code{object$nobs}. If the fits
-carry prior weights, each \eqn{\ell_{ki}} already includes its own weight
-(as in \code{\link[=gkwqreg]{gkwqreg()}}), but \eqn{n} is not itself reweighted, so the sample
-mean and variance below are the ordinary (unweighted) mean and variance of
-those already-weighted terms. That is exact whenever the weights are
-constant, the unweighted case included, because the common factor cancels
-between the numerator and \eqn{s}; it is a reasonable approximation, not an
-exact weighted extension of Vuong's test, when the weights vary across
-observations.
+with \eqn{n} the number of rows. Prior weights \eqn{w_i} are read as replication
+counts, as in the rest of the package: a row of weight \eqn{w_i} stands for
+\eqn{w_i} equal observations, the sample size is \eqn{N = \sum_i w_i}, and
+the test is the one the replicated rows would give. Without weights
+\eqn{w_i = 1} and \eqn{N = n}. Multiplying every weight by a constant
+therefore changes the statistic, because it changes the amount of data the
+weights declare; weights that are not counts, such as sampling weights, do not
+give a valid reference here. Rows with zero weight are left out.
 
 With \code{correction = TRUE} these differences are shifted by the per-observation
 share of the dimension penalty,
 
-\deqn{\tilde m_i = m_i - \frac{(p_1 - p_2)\log n}{2n},}
+\deqn{\tilde m_i = m_i - \frac{(p_1 - p_2)\log N}{2N},}
 
 where \eqn{p_k} is the number of coefficients estimated by model \eqn{k}; with
 \code{correction = FALSE}, \eqn{\tilde m_i = m_i}. The reported statistic is the
 studentized mean
 
-\deqn{Z = \frac{\sqrt{n}\, \bar{\tilde m}}{s}, \qquad
-      s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (\tilde m_i - \bar{\tilde m})^2,}
+\deqn{Z = \frac{\sqrt{N}\, \bar{\tilde m}}{s}, \qquad
+      \bar{\tilde m} = \frac{1}{N} \sum_{i=1}^{n} w_i \tilde m_i, \qquad
+      s^2 = \frac{1}{N - 1} \sum_{i=1}^{n} w_i (\tilde m_i - \bar{\tilde m})^2,}
 
-with \eqn{s} the ordinary sample standard deviation, as computed by
-\code{\link[stats:sd]{stats::sd()}}. Under \eqn{H_0}, and for strictly non-nested models,
+with \eqn{s} the ordinary sample standard deviation when there are no
+weights. Under \eqn{H_0}, and for strictly non-nested models,
 \eqn{Z} converges in distribution to a standard normal, so the two-sided
 p-value is \eqn{2\,\Phi(-|Z|)}.
 
@@ -102,11 +103,11 @@ driven by a handful of points is not.
 
 \section{Reading the sign}{
 
-The sign of \eqn{Z} points at the favoured model, and the p-value says
+The sign of \eqn{Z} points at the favored model, and the p-value says
 whether the data support the preference at all.
 \itemize{
-\item \eqn{Z > 0} with a small p-value: model 1, that is \code{object}, is favoured.
-\item \eqn{Z < 0} with a small p-value: model 2, that is \code{object2}, is favoured.
+\item \eqn{Z > 0} with a small p-value: model 1, that is \code{object}, is favored.
+\item \eqn{Z < 0} with a small p-value: model 2, that is \code{object2}, is favored.
 \item a large p-value: the data do not discriminate between the two. This is a
 genuine third conclusion and not a failure to establish a preference: it
 states that both models sit at the same Kullback-Leibler distance from the
@@ -115,7 +116,7 @@ expected outcome once the nuisance parameters are saturated, and the
 example below shows exactly that.
 }
 
-The \code{print()} method states the verdict at the conventional five per cent
+The \code{print()} method states the verdict at the conventional five percent
 level.
 }
 
@@ -126,23 +127,20 @@ rewards the more flexible model for its flexibility alone. The correction
 subtracts half the difference of BIC penalties, spread evenly over the
 observations. Summing the corrected differences shows what it buys:
 
-\deqn{\sum_{i=1}^{n} \tilde m_i \;=\; \ell_1 - \ell_2
-      - \frac{(p_1 - p_2)\log n}{2}
+\deqn{\sum_{i=1}^{n} w_i \tilde m_i \;=\; \ell_1 - \ell_2
+      - \frac{(p_1 - p_2)\log N}{2}
       \;=\; \frac{\mathrm{BIC}_2 - \mathrm{BIC}_1}{2},}
 
-since \eqn{\mathrm{BIC}_k = -2\ell_k + p_k \log n}. The corrected numerator is
-thus one half of the BIC difference, oriented so that a positive value favours
+since \eqn{\mathrm{BIC}_k = -2\ell_k + p_k \log N}. The corrected numerator is
+thus one half of the BIC difference, oriented so that a positive value favors
 model 1, and the test is a formal significance statement about a BIC
 comparison rather than an informal reading of one. When \eqn{p_1 = p_2} the
 correction term vanishes identically and the two settings of \code{correction}
 agree to the last digit.
 
-The \eqn{n} here is the same \code{object$nobs} used throughout this page, not
-\code{object$nobs_eff} (the sum of the prior weights) that a single fit's own
-\code{BIC()} and the \code{BIC} column of \code{\link[=compare_families]{compare_families()}} are built on. The two
-coincide when weights are constant, which is also when the identity above
-matches \code{object$bic} exactly; under weights that vary across observations
-the two BICs diverge, for the reason given in \emph{The statistic}.
+The \eqn{N} here is \code{object$nobs_eff}, the one behind a fit's own \code{BIC()} and
+the \code{BIC} column of \code{\link[=compare_families]{compare_families()}}, so the identity holds with and
+without weights.
 }
 
 \section{When this test does not apply}{
@@ -159,7 +157,7 @@ observations, both of which are checked. Fits at different levels answer
 different questions and their likelihoods are not commensurable; fits on
 different samples give differences \eqn{m_i} that are not paired.
 
-Two further situations stop with an error rather than returning a value.
+Three further situations stop with an error rather than returning a value.
 Comparing a fit with itself -- the same family, anchor, covariates, links,
 link scales and offsets in every part -- is refused, since there would then
 be no second model left for the test to weigh against the first; differing
@@ -169,7 +167,11 @@ per-observation differences
 \eqn{m_i} (\eqn{\tilde m_i} under \code{correction = TRUE}) happen to be
 numerically constant across every observation, their sample variance
 \eqn{s^2} is zero and \eqn{Z} is \code{0/0}: an undefined statistic, not a tie,
-so the function stops rather than report one.
+so the function stops rather than report one, as it does when a
+log-likelihood contribution is not finite. Finally, weights that sum to one
+or less are refused, since read as counts they hold no sample to test.
+
+A fit that did not report convergence is accepted with a warning.
 }
 
 \examples{
@@ -189,9 +191,9 @@ f_alpha <- gkwqreg(y ~ x, data = d, tau = 0.9, family = "kw",
                    anchor = "alpha")
 vuong_test(f_beta, f_alpha)
 ##   z = 6.316, p-value = 2.679e-10
-##   model 1 is favoured
+##   model 1 is favored
 ## z is large and positive, so model 1 -- the beta anchor, the one the data
-## were generated under -- is favoured decisively.
+## were generated under -- is favored decisively.
 
 ## Both fits estimate three coefficients, so the dimension correction is
 ## identically zero and switching it off changes nothing.
@@ -208,7 +210,7 @@ s_alpha <- gkwqreg(y ~ x | x, data = d, tau = 0.9, family = "kw",
                    anchor = "alpha")
 vuong_test(s_beta, s_alpha)
 ##   z = 1.62, p-value = 0.1052
-##   neither model is favoured
+##   neither model is favored
 ## The evidence has evaporated. Saturation has turned two different models
 ## into two parametrizations of very nearly the same one.
 
@@ -217,9 +219,9 @@ vuong_test(s_beta, s_alpha)
 f_bet <- gkwqreg(y ~ x, data = d, tau = 0.9, family = "beta")
 vuong_test(f_beta, f_bet)
 ##   z = 6.898, p-value = 5.277e-12
-##   model 1 is favoured
+##   model 1 is favored
 ## "kw" is the family the data were actually generated from, so it is no
-## surprise that it is favoured decisively over the misspecified "beta" fit.
+## surprise that it is favored decisively over the misspecified "beta" fit.
 
 }
 \references{

@@ -170,6 +170,44 @@ test_that("compare_families ranks families and Vuong compares anchors", {
   expect_output(print(vt), "Vuong")
 })
 
+test_that("compare_families lists unconverged fits after the ranking", {
+  set.seed(2); n <- 400; x <- stats::rnorm(n); z <- stats::rnorm(n)
+  d <- data.frame(x = x, z = z)
+  d$y <- stats::plogis(-1 + 0.5 * x + (1 + 0.4 * z) * stats::rnorm(n))
+  f <- gkwqreg(y ~ x + z, d, tau = 0.9, family = "kw")
+
+  ## Which families converge depends on the platform, so the outcome is set
+  ## here: the refits find this gkwqreg() first. "ekw" gets the best AIC but no
+  ## convergence, and "mc" cannot be fitted.
+  cmp <- local({
+    gkwqreg <- function(..., family) {
+      if (family == "mc") stop("no fit")
+      g <- gkwqreg::gkwqreg(..., family = family)
+      if (family == "ekw") {
+        g$convergence <- 1L
+        g$aic <- -1e6
+      }
+      g
+    }
+    expect_warning(
+      out <- compare_families(f, families = c("mc", "ekw", "beta", "kw")),
+      "no converged fit for .ekw., .mc.")
+    out
+  })
+  expect_equal(cmp$converged, c(TRUE, TRUE, FALSE, FALSE))
+  expect_equal(cmp$family[3:4], c("ekw", "mc"))
+  expect_false(is.unsorted(cmp$AIC[1:2]))
+  expect_true(is.na(cmp$AIC[4]))
+
+  ## one iteration is not enough for any of them
+  expect_warning(one <- compare_families(f, families = c("kw", "beta"),
+                                         control = gkwq_control(maxit = 1)),
+                 "no converged fit for")
+  expect_false(any(one$converged))
+  expect_silent(ok <- compare_families(f, families = c("kw", "beta")))
+  expect_true(all(ok$converged))
+})
+
 test_that("compare_families refuses a family override through ...", {
   ## cl$family <- fm was set per row, then silently clobbered by
   ## `for (nm in names(extra)) cl[[nm]] <- extra[[nm]]` whenever `family` was

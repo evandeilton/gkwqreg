@@ -420,3 +420,13 @@
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
+
+## Name of a quantile level, each formatted on its own so that 0.5 is "0.5" also
+## beside 0.25. Levels that seven digits do not tell apart are written in full.
+.gkwq_tau_label <- function(tau) {
+  out <- vapply(tau, function(t) format(t, digits = 7L), character(1))
+  if (anyDuplicated(out[!duplicated(tau)])) {
+    out <- vapply(tau, function(t) format(t, digits = 17L), character(1))
+  }
+  out
+}

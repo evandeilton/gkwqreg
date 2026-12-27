@@ -98,7 +98,7 @@ round(coef(fits), 4)
 
 Q <- fitted(fits)
 dim(Q)
-colnames(Q)                   # the levels, formatted: "0.25" "0.50" "0.75"
+colnames(Q)                   # the levels, as written: "0.25" "0.5" "0.75"
 colMeans(dat$y <= Q)          # 0.25, 0.46, 0.73: coverage at each level
 
 ## Each level is a separate fit, so nothing forces the columns to be

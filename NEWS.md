@@ -1,3 +1,19 @@
+# gkwqreg 0.2.2
+
+* `vuong_test()` reads weights as replication counts, as the rest of the package
+  does: a weighted fit now gives the statistic of the replicated rows. Before,
+  the statistic of a weighted fit was only approximate. Unweighted fits are
+  unaffected.
+* `vuong_test()` warns when a fit did not report convergence.
+* `compare_families()` lists the families that did not converge after the
+  converged ones and names them in a warning. Before, such a fit could take a
+  place in the ranking by AIC.
+* `marginal_effects()` returns `NA`, with a warning, for the standard error of an
+  effect without a positive variance. Before, it returned zero.
+* Quantile levels are named as they are written: `"tau=0.5"` and `"0.5"` also
+  beside `0.25`, where they were `"tau=0.50"` and `"0.50"`. Code that selects a
+  fit or a column by the padded name needs the new one.
+
 # gkwqreg 0.2.1
 
 * The model-based covariance is now named for what it is: `"observed"` is the

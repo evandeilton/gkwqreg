@@ -28,8 +28,8 @@
 #'   already is: `"tau=0.1"` and so on. That prefixed form is **not** the naming
 #'   convention used elsewhere in this file -- [check_crossing()], [rearrange()]
 #'   and [quantile_process()] name their columns just `"0.1"`, with no `tau=`
-#'   prefix, because they build the names themselves via
-#'   `format(tau, trim = TRUE)` rather than inheriting them from `object$fits`.
+#'   prefix, because they build the names themselves rather than inheriting
+#'   them from `object$fits`.
 #'
 #' @details
 #' Write \eqn{\hat{Q}_\tau(x_i)}{Qhat_i} for the fitted conditional
@@ -267,7 +267,7 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #'   \item{`taus`}{Numeric vector of the levels checked, in increasing order.}
 #'   \item{`Q`}{The \eqn{n \times m}{n x m} matrix of fitted quantiles, rows in
 #'     the order of the evaluation data and columns named by level, as plain
-#'     formatted numbers (`"0.1"`, via `format(tau, trim = TRUE)`) -- not
+#'     formatted numbers (`"0.1"`) -- not
 #'     [pinball()]'s `"tau=0.1"` form (see that function's Value section for
 #'     why the two differ).}
 #'   \item{`mode`}{`"separate"` for independently fitted levels, `"implied"` for
@@ -370,7 +370,7 @@ check_crossing <- function(object, newdata = NULL, taus = NULL, tol = 0, ...) {
                 numeric(if (is.null(newdata)) fits[[1L]]$nobs else nrow(newdata)))
     if (is.null(dim(Q))) Q <- matrix(Q, ncol = length(tv))
   }
-  colnames(Q) <- format(tv, trim = TRUE)
+  colnames(Q) <- .gkwq_tau_label(tv)
 
   D <- Q[, -1L, drop = FALSE] - Q[, -ncol(Q), drop = FALSE]
   viol <- D < -tol
@@ -393,7 +393,7 @@ qcrossing <- check_crossing
 #' @export
 print.gkwq_crossing <- function(x, ...) {
   cat("\nQuantile crossing check\n")
-  cat(sprintf("levels: %s\n", paste(format(x$taus, trim = TRUE), collapse = ", ")))
+  cat(sprintf("levels: %s\n", paste(.gkwq_tau_label(x$taus), collapse = ", ")))
   if (x$mode == "implied") {
     cat("source: quantiles implied by ONE fitted distribution\n")
   } else {
@@ -649,8 +649,7 @@ rearrange <- function(object, newdata = NULL, ...) {
 #'   \item{`coef`}{Coefficient matrix, one row per model coefficient and one
 #'     column per level. Rows are named `"part:term"` (for example `"mu:x"`,
 #'     `"alpha:(Intercept)"`); columns are named by level as plain formatted
-#'     numbers (`"0.1"`, via `format(tau, trim = TRUE)` -- not [pinball()]'s
-#'     `"tau=0.1"` form).}
+#'     numbers (`"0.1"` -- not [pinball()]'s `"tau=0.1"` form).}
 #'   \item{`se`}{Standard errors, same shape and dimnames as `coef`.}
 #'   \item{`lower`, `upper`}{Pointwise Wald band limits, `coef` plus or minus
 #'     `qnorm(1 - (1 - level) / 2)` standard errors.}
@@ -684,7 +683,7 @@ rearrange <- function(object, newdata = NULL, ...) {
 #' fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
 #' qp <- quantile_process(fit, taus = c(0.1, 0.25, 0.5, 0.75, 0.9))
 #' round(qp$coef, 3)
-#' #>                     0.10   0.25  0.50  0.75  0.90
+#' #>                      0.1   0.25   0.5  0.75   0.9
 #' #> mu:(Intercept)    -1.180 -0.409 0.436 1.342 2.272
 #' #> mu:x               0.750  0.891 1.116 1.425 1.789
 #' #> alpha:(Intercept)  0.664  0.680 0.688 0.685 0.675
@@ -740,7 +739,7 @@ quantile_process <- function(object, taus = seq(0.05, 0.95, by = 0.05),
     cf <- matrix(cf, nrow = 1L); se <- matrix(se, nrow = 1L)
   }
   rownames(cf) <- rownames(se) <- names(fits[[1L]]$coefficients)
-  colnames(cf) <- colnames(se) <- format(taus, trim = TRUE)
+  colnames(cf) <- colnames(se) <- .gkwq_tau_label(taus)
   z <- stats::qnorm(1 - (1 - level) / 2)
 
   structure(list(taus = taus, coef = cf, se = se,

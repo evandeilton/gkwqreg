@@ -1286,7 +1286,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
       prev <- fits[[idx]]$coef_list
     }
   }
-  names(fits) <- paste0("tau=", format(taus, trim = TRUE))
+  names(fits) <- paste0("tau=", .gkwq_tau_label(taus))
 
   structure(list(fits = fits, taus = taus, family = spec$family,
                  anchor = spec$anchor, parts = spec$parts, call = cl,

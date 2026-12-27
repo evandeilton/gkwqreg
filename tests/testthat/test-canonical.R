@@ -323,7 +323,8 @@ test_that("missing covariates give missing effects, never zeros", {
   nd <- d[1:5, ]; nd$x[2] <- NA
   obs <- marginal_effects(f, at = "observed", newdata = nd)$effects[, "x"]
   expect_true(is.na(obs[2]) && all(is.finite(obs[-2])))
-  expect_true(is.na(marginal_effects(f, newdata = nd)$table$effect))
+  expect_silent(m <- marginal_effects(f, newdata = nd)$table)
+  expect_true(is.na(m$effect) && is.na(m$std.error))
   expect_true(is.na(marginal_effects(f, at = "mem", newdata = nd)$table$effect))
   ## the intercept is still available by name
   expect_equal(marginal_effects(f, variables = "(Intercept)")$table$variable,
@@ -338,4 +339,28 @@ test_that("links that cannot apply are refused", {
                        link = c(alpha = "canonical")), "must map to")
   expect_error(gkwqreg(y ~ x | 1, data = d, family = "kw",
                        link = c(alpha = "loglog")), "must map to")
+})
+
+test_that("marginal_effects() gives NA, not zero, without a positive variance", {
+  d <- sim_kw(n = 200)
+  f <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
+  V <- -vcov(f)
+  for (a in c("ame", "mem")) {
+    expect_warning(tab <- marginal_effects(f, at = a, vcov. = V)$table,
+                   "no positive variance")
+    expect_true(is.na(tab$std.error))
+    expect_true(is.na(tab$lower) && is.na(tab$upper))
+    expect_true(is.finite(tab$effect))
+  }
+  ## a zero matrix declares the coefficients known: the error is zero
+  expect_silent(z <- marginal_effects(f, vcov. = 0 * V)$table)
+  expect_equal(z$std.error, 0)
+  ## the regular case is unchanged
+  J <- numDeriv::jacobian(function(b) {
+    eta <- b[1] + b[2] * d$x
+    mean(b[2] * stats::dlogis(eta))
+  }, coef(f, part = "mu"))
+  i <- c("mu:(Intercept)", "mu:x")
+  expect_equal(marginal_effects(f)$table$std.error,
+               sqrt(drop(J %*% vcov(f)[i, i] %*% t(J))), tolerance = 1e-6)
 })

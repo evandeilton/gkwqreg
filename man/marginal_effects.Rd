@@ -41,7 +41,8 @@ vector, dimensioned and named as \code{vcov(object)}. Typical choices are
 \code{vcov(object, type = "sandwich")} or a clustered matrix such as
 \code{sandwich::vcovCL()}. When \code{NULL} the model-based \code{vcov(object)} is used,
 and if that is unavailable the standard errors come back as \code{NA} rather
-than the function failing.}
+than the function failing. An effect whose variance under this matrix is not
+positive also gets \code{NA}, with a warning.}
 
 \item{...}{Currently unused.}
 }
@@ -175,7 +176,9 @@ the same covariate does move \emph{other} quantiles through the nuisance part.
 \section{Bounds}{
 
 Coefficients on a bound set through \code{\link[=gkwq_control]{gkwq_control()}} are held fixed: the
-standard errors are conditional on them, whichever covariance is used.
+standard errors are conditional on them, whichever covariance is used. An
+effect that depends on no other coefficient has standard error zero, or \code{NA}
+when every coefficient of the model is on a bound.
 }
 
 \examples{
