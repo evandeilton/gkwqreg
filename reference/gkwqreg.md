@@ -196,13 +196,15 @@ components include
 - `se`, `vcov`, `hessian`, `cond_number`:
 
   standard errors, the inverse observed information, the observed
-  information itself, and its exact condition number. `cond_number`
-  above `1e8` is the signature of a weakly identified fit. With
-  coefficients on a bound (see `at_bound`), `vcov` and `cond_number`
-  refer to the information of the other coefficients, while `hessian`
-  stays complete and `npar`, `aic` and `bic` still count every
-  coefficient. All four are attempted only when `control$hessian` is
-  `TRUE` (the default); with `control$hessian = FALSE`, or if
+  information itself, and its exact condition number, for coefficients
+  in units of the size of their columns, so that it does not depend on
+  the units of the covariates. `cond_number` above `1e8` is the
+  signature of a weakly identified fit. With coefficients on a bound
+  (see `at_bound`), `vcov` and `cond_number` refer to the information of
+  the other coefficients, while `hessian` stays complete and `npar`,
+  `aic` and `bic` still count every coefficient. All four are attempted
+  only when `control$hessian` is `TRUE` (the default); with
+  `control$hessian = FALSE`, or if
   [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html),
   [`solve()`](https://rdrr.io/r/base/solve.html) or
   [`kappa()`](https://rdrr.io/r/base/kappa.html) fails, the fit still
@@ -260,14 +262,17 @@ components include
 
 - `convergence`, `message`, `iterations`:
 
-  the optimizer's exit code and message, and the iteration count – but
-  the last of these is only ever populated under
+  the optimizer's exit code and message, and the iteration count of its
+  `nlminb` runs – but the last of these is only ever populated under
   `control$method = "nlminb"`;
   [`stats::optim()`](https://rdrr.io/r/stats/optim.html) (any other
   method) reports no `$iterations` component, so `iterations` is then
-  always `NA_integer_`. A non-zero `convergence` code triggers a warning
-  at fit time and a note in
-  [`summary()`](https://rdrr.io/r/base/summary.html).
+  always `NA_integer_`. Two codes do not come from the optimizer: 98,
+  every fitted quantile is at the limit `eps_mu` of
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+  and 99, the objective or its gradient is not finite at the end. A
+  non-zero `convergence` code triggers a warning at fit time and a note
+  in [`summary()`](https://rdrr.io/r/base/summary.html).
 
 - `control`, `start`, `obj`:
 
@@ -693,7 +698,7 @@ summary(fit)
 #> Log-likelihood: 191.9 on 4 Df   AIC: -375.9   BIC: -361.1
 #> Pinball loss: 0.06714   Pseudo-R1: 0.4726
 #> Empirical coverage: 0.5267 (target 0.5)
-#> Covariance: observed   Information condition number: 20.93
+#> Covariance: observed   Information condition number: 16.72
 ## The "mu" block should recover (0.4, 1.1, -0.6) up to sampling error, and
 ## the "alpha" block log(2) = 0.693 -- alpha is modelled on the log scale.
 ## The footer reports "Anchored parameter: beta", the reminder that beta was
@@ -705,7 +710,7 @@ summary(fit)
 ## -------------------------------------------------------------------------
 exp(coef(fit, part = "mu"))
 #> (Intercept)          x1          x2 
-#>   1.4855519   2.8609147   0.5386851 
+#>   1.4855513   2.8609144   0.5386853 
 ## exp(b_x1) should be close to exp(1.1) = 3.0: a one-unit rise in x1
 ## multiplies the ODDS OF THE CONDITIONAL MEDIAN, mu/(1 - mu), by about 3.
 ## It is not the odds of an event, and not an effect on a mean.
@@ -725,9 +730,9 @@ marginal_effects(fit)
 ## 3. Fitted values are quantiles
 ## -------------------------------------------------------------------------
 head(fitted(fit))                     # conditional medians
-#> [1] 0.8596617 0.2736838 0.7602655 0.6480307 0.4004488 0.7760286
+#> [1] 0.8596617 0.2736838 0.7602654 0.6480307 0.4004488 0.7760286
 head(fitted(fit, type = "mean"))      # conditional means, by quadrature
-#> [1] 0.7860434 0.2822266 0.7109591 0.6230794 0.4057070 0.7229222
+#> [1] 0.7860433 0.2822266 0.7109590 0.6230794 0.4057070 0.7229221
 mean(dat$y <= fitted(fit))            # empirical coverage; target is tau
 #> [1] 0.5266667
 
@@ -736,14 +741,14 @@ mean(dat$y <= fitted(fit))            # empirical coverage; target is tau
 ## -------------------------------------------------------------------------
 nd <- data.frame(x1 = c(-1, 0, 1), x2 = 0)
 predict(fit, newdata = nd)                        # conditional medians
-#> [1] 0.3417838 0.5976749 0.8095252
+#> [1] 0.3417837 0.5976748 0.8095251
 ## Other quantiles read off the SAME fitted distribution -- these cannot
 ## cross, because they are quantiles of one proper distribution function:
 predict(fit, newdata = nd, tau = c(0.1, 0.5, 0.9))
 #>        tau=0.1   tau=0.5   tau=0.9
-#> [1,] 0.1481773 0.3417838 0.5604450
-#> [2,] 0.2732389 0.5976749 0.8639080
-#> [3,] 0.4091304 0.8095252 0.9827776
+#> [1,] 0.1481773 0.3417837 0.5604449
+#> [2,] 0.2732388 0.5976748 0.8639079
+#> [3,] 0.4091303 0.8095251 0.9827776
 
 # \donttest{
 ## -------------------------------------------------------------------------
@@ -795,7 +800,7 @@ fas <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",
                anchor = "alpha")
 c(beta = coef(fbs)[["mu:x1"]], alpha = coef(fas)[["mu:x1"]])
 #>     beta    alpha 
-#> 1.079045 1.066361 
+#> 1.079046 1.066363 
 
 ## -------------------------------------------------------------------------
 ## 7. A grid of quantile levels
@@ -839,6 +844,6 @@ compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
 #> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE
 #> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE
 #> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
-#> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE
+#> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709513     FALSE
 # }
 ```

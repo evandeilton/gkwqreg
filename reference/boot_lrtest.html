@@ -17,7 +17,7 @@ not apply."><meta property="og:image" content="https://evandeilton.github.io/gkw
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,11 @@ of replicates kept and the bootstrap p-value, and the additional components
     <p>Responses are drawn from the fitted null law given the observed covariates.
 Without <code>starts</code>, each replicate refits the two models from the original
 estimates, and from the default starting values if that fails or leaves the
-larger model below the smaller one. A replicate in which a model converges
+larger model below the smaller one. A larger model that is still below the
+smaller one, in a replicate or in the observed statistic, is refitted from the
+estimates of the smaller one when the two share the anchor and the links, and
+the likelihood that refit attains counts even without convergence. A
+replicate in which a model converges
 from none of its starting values is dropped; the p-value is
 <code>(1 + #{LR* &gt;= LR}) / (B + 1)</code> over the <code>B</code> replicates kept, and a warning
 is issued when more than a tenth is dropped.</p>

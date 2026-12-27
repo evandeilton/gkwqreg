@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,17 @@
       <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.3" id="gkwqreg-023">gkwqreg 0.2.3<a class="anchor" aria-label="anchor" href="#gkwqreg-023"></a></h2>
+<ul><li>The fit no longer depends on the units of the covariates. A covariate with very large or very small values could stop the search short of the maximum, or leave the fit without standard errors, often without a warning. The condition number of the information matrix is now free of units too, so its value differs from the one of earlier versions.</li>
+<li>When <code>nlminb</code> stops without convergence, L-BFGS-B continues from its last point and <code>nlminb</code> runs once more. Fits with bounds gain most: they could end well below the maximum.</li>
+<li>
+<code><a href="../reference/gkwqreg.html">gkwqreg()</a></code> warns when fitted quantiles are at the limit set by <code>eps_mu</code>, and reports a fit with all of them there as not converged (code 98). It also warns when the information matrix is singular.</li>
+<li>
+<code><a href="../reference/boot_lrtest.html">boot_lrtest()</a></code> refits a larger model that ends below the null one from the null estimates. Before, the statistic of such a replicate was set to zero.</li>
+<li>
+<code><a href="../reference/incoherence_index.html">incoherence_index()</a></code> keeps its precision for quantiles that round to 0 or 1.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.2" id="gkwqreg-022">gkwqreg 0.2.2<a class="anchor" aria-label="anchor" href="#gkwqreg-022"></a></h2>
 <ul><li>

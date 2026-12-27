@@ -45,15 +45,15 @@ summary(fit)
 #> 
 #> Quantile residuals:
 #>     Min      1Q  Median      3Q     Max 
-#> -3.1407 -0.5557  0.0579  0.6705  3.3032 
+#> -3.1407 -0.5557  0.0579  0.6706  3.3032 
 #> 
 #> Conditional 0.9-quantile (link logit) -- coefficients are effects on the LOG QUANTILE ODDS log(mu/(1-mu)):
 #>                               Estimate Std. Error z value Pr(>|z|)    
-#> mu:(Intercept)                0.051005   0.069069   0.738  0.46024    
-#> mu:age                        0.012680   0.001617   7.842 4.44e-15 ***
-#> mu:ipaqinsufficiently active  0.031385   0.081807   0.384  0.70124    
-#> mu:ipaqactive                -0.010905   0.074687  -0.146  0.88392    
-#> mu:sexmale                   -0.164254   0.049657  -3.308  0.00094 ***
+#> mu:(Intercept)                0.051000   0.069069   0.738 0.460282    
+#> mu:age                        0.012680   0.001618   7.837  4.6e-15 ***
+#> mu:ipaqinsufficiently active  0.031389   0.081807   0.384 0.701203    
+#> mu:ipaqactive                -0.010901   0.074686  -0.146 0.883957    
+#> mu:sexmale                   -0.164252   0.049657  -3.308 0.000941 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
@@ -67,7 +67,7 @@ summary(fit)
 #> Log-likelihood: 287 on 6 Df   AIC: -562   BIC: -539.8
 #> Pinball loss: 0.01432   Pseudo-R1: 0.07911
 #> Empirical coverage: 0.906 (target 0.9)
-#> Covariance: observed   Information condition number: 7229
+#> Covariance: observed   Information condition number: 39.29
 ```
 
 Reading the quantile block:
@@ -103,10 +103,10 @@ marginal_effects(fit)
 #> dQ(tau|x)/dx_j, logit link
 #> 
 #>                   variable    effect std.error     lower    upper
-#>                        age  0.003111 0.0003868  0.002353  0.00387
-#>  ipaqinsufficiently active  0.007701 0.0200692 -0.031634  0.04704
-#>                 ipaqactive -0.002676 0.0183266 -0.038595  0.03324
-#>                    sexmale -0.040304 0.0121486 -0.064115 -0.01649
+#>                        age  0.003111  0.000387  0.002353  0.00387
+#>  ipaqinsufficiently active  0.007702  0.020069 -0.031633  0.04704
+#>                 ipaqactive -0.002675  0.018326 -0.038594  0.03324
+#>                    sexmale -0.040304  0.012149 -0.064115 -0.01649
 ```
 
 One additional year of age shifts the conditional 0.9-quantile of
@@ -125,7 +125,7 @@ cmp
 #> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
 #> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
 #> 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE
-#> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394497      TRUE
+#> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
 ```
 
 This is worth dwelling on, because it is the situation the documentation
@@ -245,8 +245,8 @@ fa <- gkwqreg(android ~ age + ipaq + sex | age, data = bodyfat,
 rbind(beta_anchor  = coef(fit_het)[c("mu:age", "mu:sexmale")],
       alpha_anchor = coef(fa)[c("mu:age", "mu:sexmale")])
 #>                   mu:age mu:sexmale
-#> beta_anchor  0.003873377 -0.1938826
-#> alpha_anchor 0.004073735 -0.1801922
+#> beta_anchor  0.003873458 -0.1938818
+#> alpha_anchor 0.004073734 -0.1801923
 ```
 
 With the nuisance parameter saturated, the two anchors agree closely —

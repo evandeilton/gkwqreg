@@ -61,10 +61,14 @@ replicates kept and the bootstrap p-value, and the additional components
 Responses are drawn from the fitted null law given the observed
 covariates. Without `starts`, each replicate refits the two models from
 the original estimates, and from the default starting values if that
-fails or leaves the larger model below the smaller one. A replicate in
-which a model converges from none of its starting values is dropped; the
-p-value is `(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept,
-and a warning is issued when more than a tenth is dropped.
+fails or leaves the larger model below the smaller one. A larger model
+that is still below the smaller one, in a replicate or in the observed
+statistic, is refitted from the estimates of the smaller one when the
+two share the anchor and the links, and the likelihood that refit
+attains counts even without convergence. A replicate in which a model
+converges from none of its starting values is dropped; the p-value is
+`(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a
+warning is issued when more than a tenth is dropped.
 
 The likelihood of the larger families can have several local maxima, one
 at the null model and another far from it. `starts` gives further

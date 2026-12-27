@@ -79,11 +79,11 @@ gkwq_control(
 
 - eps_mu:
 
-  Smooth clamp applied to the fitted conditional quantile inside the
-  tape. The anchor solves overflow in opposite tails (the beta solve as
-  `mu -> 0`, the alpha solve as `mu -> 1`), so this bound is what keeps
-  either usable near the boundary; raise it, do not lower it, when an
-  extreme `tau` misbehaves.
+  Clamp applied to the fitted conditional quantile inside the tape. The
+  anchor solves overflow in opposite tails (the beta solve as `mu -> 0`,
+  the alpha solve as `mu -> 1`), so this bound is what keeps either
+  usable near the boundary; raise it, do not lower it, when an extreme
+  `tau` misbehaves.
 
 - tiny:
 
@@ -169,7 +169,11 @@ keep rising as a shape grows without limit.
 optimizer reports a non-zero convergence code, which
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
 turns into a warning and
-[`summary()`](https://rdrr.io/r/base/summary.html) repeats. If more
+[`summary()`](https://rdrr.io/r/base/summary.html) repeats. When
+`nlminb` stops without convergence, L-BFGS-B continues from its last
+point and `nlminb` runs once more; `maxit` limits each of the three
+runs. The search uses the coefficients in units of the size of their
+columns, so it does not depend on the units of the covariates. If more
 iterations do not help, `"BFGS"` is the usual second attempt and
 `"Nelder-Mead"` a slow, derivative-free fallback for a badly scaled
 problem.
@@ -245,13 +249,13 @@ Values exactly at 0 or 1 lie outside the family's support and are
 rejected with an error rather than clamped; this guard exists for values
 that are merely indistinguishable from the boundary in double precision.
 
-`eps_mu` is the one worth understanding. It is a smooth clamp confining
-the fitted conditional quantile to \\\[\epsilon\_\mu,
-1-\epsilon\_\mu\]\\ inside the automatic-differentiation tape, and it is
-what keeps the anchor usable near the boundary. The two closed-form
-solves overflow in **opposite tails**. With `family = "kw"` at
-`tau = 0.5`, the \\\beta\\-solve \\\log(1-\tau)/\log(1-\mu^{\alpha})\\
-grows without bound as \\\mu\to 0\\, while the \\\alpha\\-solve
+`eps_mu` is the one worth understanding. It is a clamp confining the
+fitted conditional quantile to \\\[\epsilon\_\mu, 1-\epsilon\_\mu\]\\
+inside the automatic-differentiation tape, and it is what keeps the
+anchor usable near the boundary. The two closed-form solves overflow in
+**opposite tails**. With `family = "kw"` at `tau = 0.5`, the
+\\\beta\\-solve \\\log(1-\tau)/\log(1-\mu^{\alpha})\\ grows without
+bound as \\\mu\to 0\\, while the \\\alpha\\-solve
 \\\log(1-(1-\tau)^{1/\beta})/\log\mu\\ grows without bound as \\\mu\to
 1\\:
 
@@ -269,6 +273,11 @@ or astronomical shape parameters: `1e-6` is a reasonable next value.
 Second, where the response mass lies is a legitimate reason to prefer
 one anchor over the other – see the anchor section of
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md).
+
+A fitted quantile at the limit no longer responds to the covariates, and
+[`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+warns when there is one. When all of them are there the fit is reported
+as not converged, with code 98.
 
 `tiny` is a strict-positivity floor applied inside the tape to each
 *modelled* shape parameter (\\\alpha\\, \\\beta\\, \\\gamma\\,
@@ -425,7 +434,7 @@ g_warm <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw")
 g_cold <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw",
                   control = gkwq_control(warm_start = FALSE))
 max(abs(coef(g_warm) - coef(g_cold)))
-#> [1] 2.455494e-06
+#> [1] 3.038356e-07
 ## A negligible difference is the check that warm starting only saves time.
 
 ## -------------------------------------------------------------------------
@@ -436,7 +445,7 @@ fit_fast <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw",
                     control = gkwq_control(hessian = FALSE))
 coef(fit_fast)
 #>    mu:(Intercept)             mu:x1 alpha:(Intercept) 
-#>         0.5304315         1.0810585         0.7569236 
+#>         0.5304314         1.0810585         0.7569235 
 is.null(fit_fast$vcov)
 #> [1] TRUE
 # }

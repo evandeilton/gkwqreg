@@ -129,7 +129,7 @@ R <- rearrange(fits, newdata = grid)
 cr <- attr(R, "crossing")
 c(rows_repaired = cr$n_crossing, of = nrow(R), worst = cr$worst)
 #> rows_repaired            of         worst 
-#>  4.400000e+01  2.010000e+02  6.146177e-03 
+#>  4.400000e+01  2.010000e+02  6.146079e-03 
 #> rows_repaired            of         worst
 #>  4.400000e+01  2.010000e+02  6.146179e-03
 
@@ -146,7 +146,7 @@ identical(which(rowSums(abs(R - Q)) > 0), cr$which)
 
 ## And it is small -- the largest fitted value moved by sorting.
 max(abs(R - Q))
-#> [1] 0.0100315
+#> [1] 0.01003108
 #> 0.0100315
 
 ## A single fit has nothing to rearrange and says so.

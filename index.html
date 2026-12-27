@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,7 +139,7 @@ Anchored parameter: beta (computed from the quantile, not estimated)
 Log-likelihood: 230.6 on 4 Df   AIC: -453.2   BIC: -435.7
 Pinball loss: 0.02995   Pseudo-R1: 0.1603
 Empirical coverage: 0.895 (target 0.9)
-Covariance: observed   Information condition number: 30.99</code></pre>
+Covariance: observed   Information condition number: 19.45</code></pre>
 <p>The true values were <code>0.20</code>, <code>1.60</code>, <code>-0.50</code>; every estimate is within about one standard error. Line by line:</p>
 <table class="table">
 <colgroup>
@@ -172,7 +172,7 @@ Covariance: observed   Information condition number: 30.99</code></pre>
 </tr>
 <tr>
 <td><code>Information condition number</code></td>
-<td>Conditioning. Small (here 31) is healthy; above <code>1e8</code> means the standard errors are unreliable</td>
+<td>Conditioning. Small (here 19) is healthy; above <code>1e8</code> means the standard errors are unreliable</td>
 </tr>
 </tbody>
 </table>
@@ -201,7 +201,7 @@ dQ(tau|x)/dx_j, logit link
 <p>Three numbers, all in the summary above, plus one plot:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">access</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>        <span class="co"># 0.8950  -- should be ~ tau</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">cond_number</span>                        <span class="co"># 31.0    -- small is good</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">cond_number</span>                        <span class="co"># 19.5    -- small is good</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"tau-sign"</span><span class="op">)</span><span class="op">)</span><span class="co"># -0.0050 -- should be ~ 0</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>          <span class="co"># Q-Q, observed-vs-fitted, calibration</span></span></code></pre></div>

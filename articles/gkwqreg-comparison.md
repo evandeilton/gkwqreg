@@ -64,9 +64,9 @@ knitr::kable(out, digits = c(2, 5, 5, 5, 5, 10))
 
 |  tau | gkwqreg_b0 | gkwqreg_b1 | unitq_b0 | unitq_b1 |   max_diff |
 |-----:|-----------:|-----------:|---------:|---------:|-----------:|
-| 0.25 |   -0.48739 |    0.84984 | -0.48739 |  0.84984 | 4.1300e-08 |
-| 0.50 |    0.35985 |    1.06737 |  0.35985 |  1.06737 | 2.3951e-06 |
-| 0.75 |    1.25924 |    1.36879 |  1.25924 |  1.36879 | 3.3480e-07 |
+| 0.25 |   -0.48739 |    0.84984 | -0.48739 |  0.84984 | 7.5400e-08 |
+| 0.50 |    0.35985 |    1.06737 |  0.35985 |  1.06737 | 4.4540e-07 |
+| 0.75 |    1.25923 |    1.36878 |  1.25924 |  1.36879 | 1.4323e-06 |
 
 On the author’s machine the two agree to between `1.2e-08` and
 `4.4e-06`. They are the same estimator, implemented independently — one
@@ -226,7 +226,7 @@ a coefficient whose standard error refers to the 0.9-quantile:
 
 round(summary(gq)$coefficients["mu:temp", ], 5)
 #>   Estimate Std. Error    z value   Pr(>|z|) 
-#>    0.00838    0.00133    6.32103    0.00000
+#>    0.00838    0.00134    6.26698    0.00000
 ```
 
 In `betareg` the coefficient on `temp` describes the **mean**.

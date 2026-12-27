@@ -21,7 +21,7 @@ object passed alongside it, so use one route or the other."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +126,7 @@ clamping target.</p></dd>
 
 
 <dt id="arg-eps-mu">eps_mu<a class="anchor" aria-label="anchor" href="#arg-eps-mu"></a></dt>
-<dd><p>Smooth clamp applied to the fitted conditional quantile inside
+<dd><p>Clamp applied to the fitted conditional quantile inside
 the tape. The anchor solves overflow in opposite tails (the beta solve as
 <code>mu -&gt; 0</code>, the alpha solve as <code>mu -&gt; 1</code>), so this bound is what keeps either
 usable near the boundary; raise it, do not lower it, when an extreme <code>tau</code>
@@ -210,7 +210,11 @@ without limit.</p>
 and <code>factr</code> mapped from <code>reltol</code> for <code>"L-BFGS-B"</code>; <code>maxit</code> and <code>reltol</code> for
 the other <code>optim</code> methods). Raise <code>maxit</code> when the optimizer reports a non-zero
 convergence code, which <code><a href="gkwqreg.html">gkwqreg()</a></code> turns into a warning and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
-repeats. If more iterations do not help, <code>"BFGS"</code> is the usual second attempt
+repeats. When <code>nlminb</code> stops without convergence, L-BFGS-B continues from its
+last point and <code>nlminb</code> runs once more; <code>maxit</code> limits each of the three runs.
+The search uses the coefficients in units of the size of their columns, so it
+does not depend on the units of the covariates.
+If more iterations do not help, <code>"BFGS"</code> is the usual second attempt
 and <code>"Nelder-Mead"</code> a slow, derivative-free fallback for a badly scaled
 problem.</p>
     </div>
@@ -276,7 +280,7 @@ restart a model or to reproduce a fit exactly.</p></dd>
 exactly at 0 or 1 lie outside the family's support and are rejected with an
 error rather than clamped; this guard exists for values that are merely
 indistinguishable from the boundary in double precision.</p>
-<p><code>eps_mu</code> is the one worth understanding. It is a smooth clamp confining the
+<p><code>eps_mu</code> is the one worth understanding. It is a clamp confining the
 fitted conditional quantile to \([\epsilon_\mu, 1-\epsilon_\mu]\) inside the
 automatic-differentiation tape, and it is what keeps the anchor usable near
 the boundary. The two closed-form solves overflow in <strong>opposite tails</strong>. With
@@ -297,6 +301,9 @@ Neither anchor dominates, so two things follow. First, <code>eps_mu</code> shoul
 astronomical shape parameters: <code>1e-6</code> is a reasonable next value. Second,
 where the response mass lies is a legitimate reason to prefer one anchor over
 the other – see the anchor section of <code><a href="gkwqreg.html">gkwqreg()</a></code>.</p>
+<p>A fitted quantile at the limit no longer responds to the covariates, and
+<code><a href="gkwqreg.html">gkwqreg()</a></code> warns when there is one. When all of them are there the fit is
+reported as not converged, with code 98.</p>
 <p><code>tiny</code> is a strict-positivity floor applied inside the tape to each <em>modelled</em>
 shape parameter (\(\alpha\), \(\beta\), \(\gamma\), \(\lambda\)) after
 its inverse link, so that a linear predictor wandering far negative during the
@@ -438,7 +445,7 @@ trusted.</p>
 <span class="r-in"><span><span class="va">g_cold</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>
 <span class="r-in"><span>                  control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>warm_start <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_warm</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_cold</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.455494e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3.038356e-07</span>
 <span class="r-in"><span><span class="co">## A negligible difference is the check that warm starting only saves time.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -------------------------------------------------------------------------</span></span></span>
@@ -449,7 +456,7 @@ trusted.</p>
 <span class="r-in"><span>                    control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>hessian <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    mu:(Intercept)             mu:x1 alpha:(Intercept) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304315         1.0810585         0.7569236 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304314         1.0810585         0.7569235 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">$</span><span class="va">vcov</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

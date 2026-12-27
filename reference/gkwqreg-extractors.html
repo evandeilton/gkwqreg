@@ -11,7 +11,7 @@ a part argument; the rest behave as their generics lead one to expect."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -258,7 +258,7 @@ which case the formula must be updated in the same call.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mu"    "alpha"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ x1 + x2 | x1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x560185fd0c38&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55b87ac39fc0&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- fit statistics, all at this one quantile level ----------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span>,</span></span>
@@ -301,8 +301,8 @@ which case the formula must be updated in the same call.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha (link log):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   Estimate Std. Error z value Pr(&gt;|z|)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha:(Intercept) 0.792162   0.058309  13.586   &lt;2e-16 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha:x1          0.004371   0.046762   0.093    0.926    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha:(Intercept) 0.792165   0.058309  13.586   &lt;2e-16 ***</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha:x1          0.004373   0.046762   0.094    0.925    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -310,7 +310,7 @@ which case the formula must be updated in the same call.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Log-likelihood: 153.8 on 5 Df   AIC: -297.5   BIC: -279</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pinball loss: 0.07067   Pseudo-R1: 0.3959</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Empirical coverage: 0.5233 (target 0.5)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Covariance: sandwich   Information condition number: 22.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Covariance: sandwich   Information condition number: 16.77</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- update() re-evaluates the call --------------------------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">getCall</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
