@@ -123,7 +123,9 @@ converge the list can include a coefficient that merely started
 there.}
 \item{\code{se}, \code{vcov}, \code{hessian}, \code{cond_number}}{standard errors, the inverse
 observed information, the observed information itself, and its exact
-condition number. \code{cond_number} above \code{1e8} is the signature of a weakly
+condition number, for coefficients in units of the size of their columns,
+so that it does not depend on the units of the covariates. \code{cond_number}
+above \code{1e8} is the signature of a weakly
 identified fit. With coefficients on a bound (see \code{at_bound}), \code{vcov}
 and \code{cond_number} refer to the information of the other coefficients,
 while \code{hessian} stays complete and \code{npar}, \code{aic} and \code{bic} still count
@@ -158,10 +160,12 @@ the multi-part formula, per-part terms objects, the factor levels and the
 contrasts recorded at fit time, all used by \code{predict(newdata =)}.}
 \item{\code{weights}, \code{offsets}}{the prior weights and the per-part offsets.}
 \item{\code{convergence}, \code{message}, \code{iterations}}{the optimizer's exit code
-and message, and the iteration count -- but the last of these is only
-ever populated under \code{control$method = "nlminb"}; \code{\link[stats:optim]{stats::optim()}} (any
+and message, and the iteration count of its \code{nlminb} runs -- but the last
+of these is only ever populated under \code{control$method = "nlminb"}; \code{\link[stats:optim]{stats::optim()}} (any
 other method) reports no \verb{$iterations} component, so \code{iterations} is
-then always \code{NA_integer_}. A non-zero \code{convergence} code triggers a
+then always \code{NA_integer_}. Two codes do not come from the optimizer: 98,
+every fitted quantile is at the limit \code{eps_mu} of \code{\link[=gkwq_control]{gkwq_control()}}, and
+99, the objective or its gradient is not finite at the end. A non-zero \code{convergence} code triggers a
 warning at fit time and a note in \code{summary()}.}
 \item{\code{control}, \code{start}, \code{obj}}{the control object, the starting values
 actually used, and the TMB object. \code{obj} is what makes

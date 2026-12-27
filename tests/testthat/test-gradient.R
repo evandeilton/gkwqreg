@@ -106,7 +106,8 @@ test_that("the atomics agree with stats::qbeta and uniroot on every anchor", {
         f <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = tau,
                                       family = fam, anchor = anc))
         pv <- f$parameter_vectors
-        r <- recon(fitted(f), tau, info(fam, anc), as.list(pv))
+        ## stats::qbeta() may warn about its accuracy at extreme shapes
+        r <- suppressWarnings(recon(fitted(f), tau, info(fam, anc), as.list(pv)))
         expect_equal(pv[[anc]], as.numeric(r[, anc]), tolerance = 1e-6,
                      info = lab)
       }

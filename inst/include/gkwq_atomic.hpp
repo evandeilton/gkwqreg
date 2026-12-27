@@ -113,6 +113,7 @@ inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
   S    = T(1.0);
   T dSp = T(0.0), dSq = T(0.0), dTp = T(0.0), dTq = T(0.0);
 
+  bool done = false;
   for (int k = 1; k <= maxit; k++) {
     T pk = p + T(k);
     T r  = x * (p + q + T(k - 1)) / pk;
@@ -126,8 +127,14 @@ inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
     // The derivative terms decay more slowly than T_k, so they are checked too.
     if (fabs(asDouble(Tk))  < tol * fabs(asDouble(S)) &&
         fabs(asDouble(dTp)) <= tol * fabs(asDouble(dSp)) &&
-        fabs(asDouble(dTq)) <= tol * fabs(asDouble(dSq))) break;
+        fabs(asDouble(dTq)) <= tol * fabs(asDouble(dSq))) {
+      done = true;
+      break;
+    }
   }
+  // A truncated series is not a derivative: a non-finite gradient makes the
+  // optimizer step back and flags a fit that ends here.
+  if (!done) S = T(std::numeric_limits<double>::quiet_NaN());
 
   Ap = S * dLp + dSp;
   Aq = S * dLq + dSq;
@@ -149,6 +156,10 @@ inline void ibeta_deriv_scaled(const T &x, const T &p, const T &q,
   // exp((1-x)(p+q)), so it is used only while that cannot overflow.
   if (direct && 37.0 / -std::log(xd) > 1000.0 && (1.0 - xd) * (pd + qd) < 500.0)
     direct = false;
+  // The mirror image: a slow reflected series, with a direct one that is short.
+  else if (!direct && 37.0 / -std::log1p(-xd) > 1000.0 &&
+           xd * (pd + qd) < 500.0)
+    direct = true;
   if (direct) {
     T S;
     ibeta_series_scaled(x, p, q, S, Up, Uq);

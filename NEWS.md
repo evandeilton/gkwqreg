@@ -1,3 +1,20 @@
+# gkwqreg 0.2.3
+
+* The fit no longer depends on the units of the covariates. A covariate with very
+  large or very small values could stop the search short of the maximum, or leave
+  the fit without standard errors, often without a warning. The condition
+  number of the information matrix is now free of units too, so its value differs
+  from the one of earlier versions.
+* When `nlminb` stops without convergence, L-BFGS-B continues from its last point
+  and `nlminb` runs once more. Fits with bounds gain most: they could end well
+  below the maximum.
+* `gkwqreg()` warns when fitted quantiles are at the limit set by `eps_mu`, and
+  reports a fit with all of them there as not converged (code 98). It also warns
+  when the information matrix is singular.
+* `boot_lrtest()` refits a larger model that ends below the null one from the null
+  estimates. Before, the statistic of such a replicate was set to zero.
+* `incoherence_index()` keeps its precision for quantiles that round to 0 or 1.
+
 # gkwqreg 0.2.2
 
 * `vuong_test()` reads weights as replication counts, as the rest of the package

@@ -30,7 +30,8 @@ test_that("inactive bounds leave the fit unchanged", {
   f1 <- gkwqreg(y ~ x1, data = d, family = "kw",
                 control = gkwq_control(lower = c(alpha = -20),
                                        upper = c(alpha = 20)))
-  expect_equal(coef(f1), coef(f0), tolerance = 1e-6)
+  ## the two searches differ, so they agree up to the optimizer tolerance
+  expect_equal(coef(f1), coef(f0), tolerance = 1e-5)
   expect_equal(f1$loglik, f0$loglik, tolerance = 1e-8)
   expect_length(f0$at_bound, 0L)
   expect_length(f1$at_bound, 0L)

@@ -46,7 +46,7 @@ exactly this shape.}
 exactly 0 or 1 lie outside the family's support and are an error, not a
 clamping target.}
 
-\item{eps_mu}{Smooth clamp applied to the fitted conditional quantile inside
+\item{eps_mu}{Clamp applied to the fitted conditional quantile inside
 the tape. The anchor solves overflow in opposite tails (the beta solve as
 \code{mu -> 0}, the alpha solve as \code{mu -> 1}), so this bound is what keeps either
 usable near the boundary; raise it, do not lower it, when an extreme \code{tau}
@@ -124,7 +124,11 @@ without limit.
 and \code{factr} mapped from \code{reltol} for \code{"L-BFGS-B"}; \code{maxit} and \code{reltol} for
 the other \code{optim} methods). Raise \code{maxit} when the optimizer reports a non-zero
 convergence code, which \code{\link[=gkwqreg]{gkwqreg()}} turns into a warning and \code{summary()}
-repeats. If more iterations do not help, \code{"BFGS"} is the usual second attempt
+repeats. When \code{nlminb} stops without convergence, L-BFGS-B continues from its
+last point and \code{nlminb} runs once more; \code{maxit} limits each of the three runs.
+The search uses the coefficients in units of the size of their columns, so it
+does not depend on the units of the covariates.
+If more iterations do not help, \code{"BFGS"} is the usual second attempt
 and \code{"Nelder-Mead"} a slow, derivative-free fallback for a badly scaled
 problem.
 }
@@ -187,7 +191,7 @@ exactly at 0 or 1 lie outside the family's support and are rejected with an
 error rather than clamped; this guard exists for values that are merely
 indistinguishable from the boundary in double precision.
 
-\code{eps_mu} is the one worth understanding. It is a smooth clamp confining the
+\code{eps_mu} is the one worth understanding. It is a clamp confining the
 fitted conditional quantile to \eqn{[\epsilon_\mu, 1-\epsilon_\mu]} inside the
 automatic-differentiation tape, and it is what keeps the anchor usable near
 the boundary. The two closed-form solves overflow in \strong{opposite tails}. With
@@ -211,6 +215,10 @@ Neither anchor dominates, so two things follow. First, \code{eps_mu} should be
 astronomical shape parameters: \code{1e-6} is a reasonable next value. Second,
 where the response mass lies is a legitimate reason to prefer one anchor over
 the other -- see the anchor section of \code{\link[=gkwqreg]{gkwqreg()}}.
+
+A fitted quantile at the limit no longer responds to the covariates, and
+\code{\link[=gkwqreg]{gkwqreg()}} warns when there is one. When all of them are there the fit is
+reported as not converged, with code 98.
 
 \code{tiny} is a strict-positivity floor applied inside the tape to each \emph{modelled}
 shape parameter (\eqn{\alpha}, \eqn{\beta}, \eqn{\gamma}, \eqn{\lambda}) after

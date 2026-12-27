@@ -92,7 +92,7 @@ Anchored parameter: beta (computed from the quantile, not estimated)
 Log-likelihood: 230.6 on 4 Df   AIC: -453.2   BIC: -435.7
 Pinball loss: 0.02995   Pseudo-R1: 0.1603
 Empirical coverage: 0.895 (target 0.9)
-Covariance: observed   Information condition number: 30.99
+Covariance: observed   Information condition number: 19.45
 ```
 
 The true values were `0.20`, `1.60`, `-0.50`; every estimate is within about one standard
@@ -104,7 +104,7 @@ error. Line by line:
 | `alpha:` block | A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modelling |
 | `Anchored parameter` | Which parameter was eliminated to make room for the quantile. A **modeling choice** — see below |
 | `Empirical coverage` | Share of observations below the fitted quantile. Should sit at `tau`. **0.895 vs 0.900 — the model is doing its job** |
-| `Information condition number` | Conditioning. Small (here 31) is healthy; above `1e8` means the standard errors are unreliable |
+| `Information condition number` | Conditioning. Small (here 19) is healthy; above `1e8` means the standard errors are unreliable |
 
 ### 4. Turn a coefficient into a sentence
 
@@ -138,7 +138,7 @@ Three numbers, all in the summary above, plus one plot:
 
 ```r
 mean(dat$access <= fitted(fit))        # 0.8950  -- should be ~ tau
-fit$cond_number                        # 31.0    -- small is good
+fit$cond_number                        # 19.5    -- small is good
 mean(residuals(fit, type = "tau-sign"))# -0.0050 -- should be ~ 0
 
 plot(fit, which = c(3, 4, 5))          # Q-Q, observed-vs-fitted, calibration
