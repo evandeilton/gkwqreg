@@ -171,16 +171,33 @@ test_that("compare_families ranks families and Vuong compares anchors", {
 })
 
 test_that("compare_families lists unconverged fits after the ranking", {
-  ## Heteroscedastic data on which some of the larger families stop early with
-  ## an AIC below that of converged fits.
-  set.seed(2); n <- 1500; x <- stats::rnorm(n); z <- stats::rnorm(n)
+  set.seed(2); n <- 400; x <- stats::rnorm(n); z <- stats::rnorm(n)
   d <- data.frame(x = x, z = z)
   d$y <- stats::plogis(-1 + 0.5 * x + (1 + 0.4 * z) * stats::rnorm(n))
   f <- gkwqreg(y ~ x + z, d, tau = 0.9, family = "kw")
-  cmp <- suppressWarnings(compare_families(f, families = c("ekw", "gkw", "mc",
-                                                           "kw", "beta")))
-  expect_false(is.unsorted(!cmp$converged))
-  for (g in split(cmp$AIC, cmp$converged)) expect_false(is.unsorted(g))
+
+  ## Which families converge depends on the platform, so the outcome is set
+  ## here: the refits find this gkwqreg() first. "ekw" gets the best AIC but no
+  ## convergence, and "mc" cannot be fitted.
+  cmp <- local({
+    gkwqreg <- function(..., family) {
+      if (family == "mc") stop("no fit")
+      g <- gkwqreg::gkwqreg(..., family = family)
+      if (family == "ekw") {
+        g$convergence <- 1L
+        g$aic <- -1e6
+      }
+      g
+    }
+    expect_warning(
+      out <- compare_families(f, families = c("mc", "ekw", "beta", "kw")),
+      "no converged fit for .ekw., .mc.")
+    out
+  })
+  expect_equal(cmp$converged, c(TRUE, TRUE, FALSE, FALSE))
+  expect_equal(cmp$family[3:4], c("ekw", "mc"))
+  expect_false(is.unsorted(cmp$AIC[1:2]))
+  expect_true(is.na(cmp$AIC[4]))
 
   ## one iteration is not enough for any of them
   expect_warning(one <- compare_families(f, families = c("kw", "beta"),
