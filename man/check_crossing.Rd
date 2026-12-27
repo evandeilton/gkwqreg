@@ -42,7 +42,7 @@ An object of class \code{"gkwq_crossing"}, a list with components
 \item{\code{taus}}{Numeric vector of the levels checked, in increasing order.}
 \item{\code{Q}}{The \eqn{n \times m}{n x m} matrix of fitted quantiles, rows in
 the order of the evaluation data and columns named by level, as plain
-formatted numbers (\code{"0.1"}, via \code{format(tau, trim = TRUE)}) -- not
+formatted numbers (\code{"0.1"}) -- not
 \code{\link[=pinball]{pinball()}}'s \code{"tau=0.1"} form (see that function's Value section for
 why the two differ).}
 \item{\code{mode}}{\code{"separate"} for independently fitted levels, \code{"implied"} for

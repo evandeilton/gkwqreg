@@ -170,6 +170,27 @@ test_that("compare_families ranks families and Vuong compares anchors", {
   expect_output(print(vt), "Vuong")
 })
 
+test_that("compare_families lists unconverged fits after the ranking", {
+  ## Heteroscedastic data on which some of the larger families stop early with
+  ## an AIC below that of converged fits.
+  set.seed(2); n <- 1500; x <- stats::rnorm(n); z <- stats::rnorm(n)
+  d <- data.frame(x = x, z = z)
+  d$y <- stats::plogis(-1 + 0.5 * x + (1 + 0.4 * z) * stats::rnorm(n))
+  f <- gkwqreg(y ~ x + z, d, tau = 0.9, family = "kw")
+  cmp <- suppressWarnings(compare_families(f, families = c("ekw", "gkw", "mc",
+                                                           "kw", "beta")))
+  expect_false(is.unsorted(!cmp$converged))
+  for (g in split(cmp$AIC, cmp$converged)) expect_false(is.unsorted(g))
+
+  ## one iteration is not enough for any of them
+  expect_warning(one <- compare_families(f, families = c("kw", "beta"),
+                                         control = gkwq_control(maxit = 1)),
+                 "no converged fit for")
+  expect_false(any(one$converged))
+  expect_silent(ok <- compare_families(f, families = c("kw", "beta")))
+  expect_true(all(ok$converged))
+})
+
 test_that("compare_families refuses a family override through ...", {
   ## cl$family <- fm was set per row, then silently clobbered by
   ## `for (nm in names(extra)) cl[[nm]] <- extra[[nm]]` whenever `family` was

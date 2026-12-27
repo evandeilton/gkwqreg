@@ -245,7 +245,7 @@
 #'
 #' ## The comparison anova() refused is exactly the one vuong_test() makes.
 #' vuong_test(m_kw, m_alpha)
-#' ##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favoured.
+#' ##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favored.
 #'
 #' @seealso [lrtest()] for the same test under the name `lmtest` users expect;
 #'   [vuong_test()] for non-nested comparisons, including two anchors;
@@ -374,36 +374,36 @@ print.anova.gkwqreg <- function(x, ...) {
 #' that one model is nearer, never that it is right.
 #'
 #' @section The statistic:
-#' Write \eqn{\ell_{ki}(\hat\theta_k)} for the log-likelihood contribution of
-#' observation \eqn{i} under model \eqn{k}, stored in `object$loglik_i`, and let
+#' Write \eqn{\ell_{ki}(\hat\theta_k)} for the log-density of observation
+#' \eqn{i} under model \eqn{k}, and let
 #'
 #' \deqn{m_i = \ell_{1i}(\hat\theta_1) - \ell_{2i}(\hat\theta_2), \qquad
-#'       i = 1, \ldots, n.}
+#'       i = 1, \ldots, n,}
 #'
-#' Here \eqn{n} is the number of observations, `object$nobs`. If the fits
-#' carry prior weights, each \eqn{\ell_{ki}} already includes its own weight
-#' (as in [gkwqreg()]), but \eqn{n} is not itself reweighted, so the sample
-#' mean and variance below are the ordinary (unweighted) mean and variance of
-#' those already-weighted terms. That is exact whenever the weights are
-#' constant, the unweighted case included, because the common factor cancels
-#' between the numerator and \eqn{s}; it is a reasonable approximation, not an
-#' exact weighted extension of Vuong's test, when the weights vary across
-#' observations.
+#' with \eqn{n} the number of rows. Prior weights \eqn{w_i} are read as replication
+#' counts, as in the rest of the package: a row of weight \eqn{w_i} stands for
+#' \eqn{w_i} equal observations, the sample size is \eqn{N = \sum_i w_i}, and
+#' the test is the one the replicated rows would give. Without weights
+#' \eqn{w_i = 1} and \eqn{N = n}. Multiplying every weight by a constant
+#' therefore changes the statistic, because it changes the amount of data the
+#' weights declare; weights that are not counts, such as sampling weights, do not
+#' give a valid reference here. Rows with zero weight are left out.
 #'
 #' With `correction = TRUE` these differences are shifted by the per-observation
 #' share of the dimension penalty,
 #'
-#' \deqn{\tilde m_i = m_i - \frac{(p_1 - p_2)\log n}{2n},}
+#' \deqn{\tilde m_i = m_i - \frac{(p_1 - p_2)\log N}{2N},}
 #'
 #' where \eqn{p_k} is the number of coefficients estimated by model \eqn{k}; with
 #' `correction = FALSE`, \eqn{\tilde m_i = m_i}. The reported statistic is the
 #' studentized mean
 #'
-#' \deqn{Z = \frac{\sqrt{n}\, \bar{\tilde m}}{s}, \qquad
-#'       s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (\tilde m_i - \bar{\tilde m})^2,}
+#' \deqn{Z = \frac{\sqrt{N}\, \bar{\tilde m}}{s}, \qquad
+#'       \bar{\tilde m} = \frac{1}{N} \sum_{i=1}^{n} w_i \tilde m_i, \qquad
+#'       s^2 = \frac{1}{N - 1} \sum_{i=1}^{n} w_i (\tilde m_i - \bar{\tilde m})^2,}
 #'
-#' with \eqn{s} the ordinary sample standard deviation, as computed by
-#' [stats::sd()]. Under \eqn{H_0}, and for strictly non-nested models,
+#' with \eqn{s} the ordinary sample standard deviation when there are no
+#' weights. Under \eqn{H_0}, and for strictly non-nested models,
 #' \eqn{Z} converges in distribution to a standard normal, so the two-sided
 #' p-value is \eqn{2\,\Phi(-|Z|)}.
 #'
@@ -415,11 +415,11 @@ print.anova.gkwqreg <- function(x, ...) {
 #' driven by a handful of points is not.
 #'
 #' @section Reading the sign:
-#' The sign of \eqn{Z} points at the favoured model, and the p-value says
+#' The sign of \eqn{Z} points at the favored model, and the p-value says
 #' whether the data support the preference at all.
 #'
-#' * \eqn{Z > 0} with a small p-value: model 1, that is `object`, is favoured.
-#' * \eqn{Z < 0} with a small p-value: model 2, that is `object2`, is favoured.
+#' * \eqn{Z > 0} with a small p-value: model 1, that is `object`, is favored.
+#' * \eqn{Z < 0} with a small p-value: model 2, that is `object2`, is favored.
 #' * a large p-value: the data do not discriminate between the two. This is a
 #'   genuine third conclusion and not a failure to establish a preference: it
 #'   states that both models sit at the same Kullback-Leibler distance from the
@@ -427,7 +427,7 @@ print.anova.gkwqreg <- function(x, ...) {
 #'   expected outcome once the nuisance parameters are saturated, and the
 #'   example below shows exactly that.
 #'
-#' The `print()` method states the verdict at the conventional five per cent
+#' The `print()` method states the verdict at the conventional five percent
 #' level.
 #'
 #' @section The dimension correction:
@@ -436,23 +436,20 @@ print.anova.gkwqreg <- function(x, ...) {
 #' subtracts half the difference of BIC penalties, spread evenly over the
 #' observations. Summing the corrected differences shows what it buys:
 #'
-#' \deqn{\sum_{i=1}^{n} \tilde m_i \;=\; \ell_1 - \ell_2
-#'       - \frac{(p_1 - p_2)\log n}{2}
+#' \deqn{\sum_{i=1}^{n} w_i \tilde m_i \;=\; \ell_1 - \ell_2
+#'       - \frac{(p_1 - p_2)\log N}{2}
 #'       \;=\; \frac{\mathrm{BIC}_2 - \mathrm{BIC}_1}{2},}
 #'
-#' since \eqn{\mathrm{BIC}_k = -2\ell_k + p_k \log n}. The corrected numerator is
-#' thus one half of the BIC difference, oriented so that a positive value favours
+#' since \eqn{\mathrm{BIC}_k = -2\ell_k + p_k \log N}. The corrected numerator is
+#' thus one half of the BIC difference, oriented so that a positive value favors
 #' model 1, and the test is a formal significance statement about a BIC
 #' comparison rather than an informal reading of one. When \eqn{p_1 = p_2} the
 #' correction term vanishes identically and the two settings of `correction`
 #' agree to the last digit.
 #'
-#' The \eqn{n} here is the same `object$nobs` used throughout this page, not
-#' `object$nobs_eff` (the sum of the prior weights) that a single fit's own
-#' `BIC()` and the `BIC` column of [compare_families()] are built on. The two
-#' coincide when weights are constant, which is also when the identity above
-#' matches `object$bic` exactly; under weights that vary across observations
-#' the two BICs diverge, for the reason given in *The statistic*.
+#' The \eqn{N} here is `object$nobs_eff`, the one behind a fit's own `BIC()` and
+#' the `BIC` column of [compare_families()], so the identity holds with and
+#' without weights.
 #'
 #' @section When this test does not apply:
 #' The standard normal reference requires the two models to be *strictly*
@@ -467,7 +464,7 @@ print.anova.gkwqreg <- function(x, ...) {
 #' different questions and their likelihoods are not commensurable; fits on
 #' different samples give differences \eqn{m_i} that are not paired.
 #'
-#' Two further situations stop with an error rather than returning a value.
+#' Three further situations stop with an error rather than returning a value.
 #' Comparing a fit with itself -- the same family, anchor, covariates, links,
 #' link scales and offsets in every part -- is refused, since there would then
 #' be no second model left for the test to weigh against the first; differing
@@ -477,21 +474,26 @@ print.anova.gkwqreg <- function(x, ...) {
 #' \eqn{m_i} (\eqn{\tilde m_i} under `correction = TRUE`) happen to be
 #' numerically constant across every observation, their sample variance
 #' \eqn{s^2} is zero and \eqn{Z} is `0/0`: an undefined statistic, not a tie,
-#' so the function stops rather than report one.
+#' so the function stops rather than report one, as it does when a
+#' log-likelihood contribution is not finite. Finally, weights that sum to one
+#' or less are refused, since read as counts they hold no sample to test.
+#'
+#' A fit that did not report convergence is accepted with a warning.
 #'
 #' @return
 #' An object of class `"gkwq_vuong"`: a list with components
 #' \describe{
 #'   \item{`statistic`}{the value of \eqn{Z}.}
 #'   \item{`p.value`}{the two-sided p-value \eqn{2\,\Phi(-|Z|)}.}
-#'   \item{`n`}{the number of observations, common to both fits.}
+#'   \item{`n`}{the sample size \eqn{N}: the number of observations, or the sum
+#'     of the weights in weighted fits.}
 #'   \item{`model1`,`model2`}{character labels of the form
 #'     `"family / anchor a"` identifying the two fits.}
 #'   \item{`tau`}{the common quantile level.}
 #'   \item{`correction`}{the value of `correction` that was used.}
 #' }
 #' The `print()` method reports the two labels, the statistic, the p-value, and
-#' the verdict at the five per cent level.
+#' the verdict at the five percent level.
 #'
 #' @examples
 #' ## Data generated under the "beta" anchor of the Kumaraswamy family: alpha is
@@ -510,9 +512,9 @@ print.anova.gkwqreg <- function(x, ...) {
 #'                    anchor = "alpha")
 #' vuong_test(f_beta, f_alpha)
 #' ##   z = 6.316, p-value = 2.679e-10
-#' ##   model 1 is favoured
+#' ##   model 1 is favored
 #' ## z is large and positive, so model 1 -- the beta anchor, the one the data
-#' ## were generated under -- is favoured decisively.
+#' ## were generated under -- is favored decisively.
 #'
 #' ## Both fits estimate three coefficients, so the dimension correction is
 #' ## identically zero and switching it off changes nothing.
@@ -529,7 +531,7 @@ print.anova.gkwqreg <- function(x, ...) {
 #'                    anchor = "alpha")
 #' vuong_test(s_beta, s_alpha)
 #' ##   z = 1.62, p-value = 0.1052
-#' ##   neither model is favoured
+#' ##   neither model is favored
 #' ## The evidence has evaporated. Saturation has turned two different models
 #' ## into two parametrizations of very nearly the same one.
 #'
@@ -538,9 +540,9 @@ print.anova.gkwqreg <- function(x, ...) {
 #' f_bet <- gkwqreg(y ~ x, data = d, tau = 0.9, family = "beta")
 #' vuong_test(f_beta, f_bet)
 #' ##   z = 6.898, p-value = 5.277e-12
-#' ##   model 1 is favoured
+#' ##   model 1 is favored
 #' ## "kw" is the family the data were actually generated from, so it is no
-#' ## surprise that it is favoured decisively over the misspecified "beta" fit.
+#' ## surprise that it is favored decisively over the misspecified "beta" fit.
 #'
 #' @seealso [anova.gkwqreg()] for the nested case; [compare_families()] for a
 #'   sweep over all seven families by AIC, BIC and check loss; [gkwqreg()] for
@@ -593,24 +595,37 @@ vuong_test <- function(object, object2, correction = TRUE) {
          sQuote(object$anchor), " and the same covariates, links and offsets; ",
          "a Vuong test compares two different models.", call. = FALSE)
   }
-  ## n must be length(m): mean() and sd() below divide by the row count, and
-  ## sqrt(n) has to sit on the same scale or the two disagree about how many
-  ## terms are being averaged. object$nobs_eff (sum of the prior weights) is
-  ## the right n for a single fit's own BIC, which has no average to keep
-  ## consistent with -- but not for this one; see "The dimension correction".
-  m <- object$loglik_i - object2$loglik_i
-  n <- length(m)
+  if (!isTRUE(object$convergence == 0) || !isTRUE(object2$convergence == 0)) {
+    warning("a fit did not report convergence; its log-likelihood enters the ",
+            "test as it is.", call. = FALSE)
+  }
+  ## Weights are replication counts: loglik_i already carries w, so dividing by
+  ## it gives the log-density of one replicate, and the sample size is sum(w).
+  w <- object$weights %||% rep(1, length(object$loglik_i))
+  keep <- w > 0
+  w <- w[keep]
+  l1 <- object$loglik_i[keep] / w
+  l2 <- object2$loglik_i[keep] / w
+  n <- sum(w)
+  if (n <= 1) {
+    stop("the weights sum to ", format(n), ": they are read as replication ",
+         "counts, and the test needs more than one observation.", call. = FALSE)
+  }
+  m <- l1 - l2
+  ## Differences that are constant up to rounding leave s = 0 and the statistic
+  ## 0/0. That is a degenerate comparison, not a tie.
+  noise <- 8 * .Machine$double.eps * max(abs(l1), abs(l2))
+  if (!all(is.finite(m)) || diff(range(m)) <= noise) {
+    stop("the per-observation log-likelihoods of the two fits differ by a ",
+         "constant or are not finite, so the Vuong statistic is undefined.",
+         call. = FALSE)
+  }
   if (correction) {
     m <- m - (object$npar - object2$npar) * log(n) / (2 * n)
   }
-  s <- stats::sd(m)
-  ## Two fits that agree observation by observation leave s = 0, and the
-  ## statistic is 0/0. That is a degenerate comparison, not a tie.
-  if (!is.finite(s) || s <= 0) {
-    stop("the two fits have identical per-observation log-likelihoods, so the ",
-         "Vuong statistic is undefined.", call. = FALSE)
-  }
-  stat <- sqrt(n) * mean(m) / s
+  mbar <- sum(w * m) / n
+  s <- sqrt(sum(w * (m - mbar)^2) / (n - 1))
+  stat <- sqrt(n) * mbar / s
   p <- 2 * stats::pnorm(-abs(stat))
   structure(list(statistic = stat, p.value = p, n = n,
                  model1 = sprintf("%s / anchor %s", object$family, object$anchor),
@@ -629,8 +644,8 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
               base::format.pval(x$p.value, digits = digits)))
   cat(sprintf("  %s\n",
     if (!is.finite(x$p.value)) "the statistic is undefined; no verdict" else
-    if (x$p.value > 0.05) "neither model is favoured" else
-    if (x$statistic > 0) "model 1 is favoured" else "model 2 is favoured"))
+    if (x$p.value > 0.05) "neither model is favored" else
+    if (x$statistic > 0) "model 1 is favored" else "model 2 is favored"))
   invisible(x)
 }
 
@@ -676,9 +691,10 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' A family that fails to fit is not silently dropped. It contributes a row of
 #' `NA` values with `converged = FALSE`, so an absent family is visible as an
 #' absence rather than as nothing at all. The `converged` column carries the
-#' optimizer's own verdict, and a row reporting `FALSE` should be excluded from
-#' the ranking rather than interpreted: an unconverged fit's log-likelihood is
-#' a lower bound on its maximum, so its AIC is not comparable with the rest.
+#' optimizer's own verdict. Rows reporting `FALSE` are listed after the converged
+#' ones, whatever their AIC, and named in a warning: an unconverged fit's
+#' log-likelihood is a lower bound on its maximum, so its AIC is not comparable
+#' with the rest.
 #'
 #' @section The three criteria:
 #' With \eqn{\ell(\hat\theta)} the maximized log-likelihood, \eqn{p} the number
@@ -692,9 +708,8 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' \eqn{w} multiplies a row's log-density as though it were \eqn{w} replicated
 #' observations, so the dimension penalty has to sit on that same effective
 #' scale, or a heavily weighted refit would be penalized as though it had seen
-#' only as many observations as there are rows. The two coincide whenever
-#' weights are constant, the unweighted case included; see [vuong_test()] for
-#' the fuller account of the same distinction.
+#' only as many observations as there are rows. The two coincide without
+#' weights.
 #'
 #' Both are computed from the whole conditional density and differ only in how
 #' hard they penalize dimension: \eqn{\log n} exceeds 2 for any \eqn{n \ge 8},
@@ -751,8 +766,9 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' loss is the number to act on for a quantile question.
 #'
 #' @return
-#' A data frame with one row per entry of `families`, ordered by increasing
-#' `AIC` with failures last, and with row names reset. Its columns are
+#' A data frame with one row per entry of `families`, the converged fits first
+#' and by increasing `AIC`, then those that did not converge, then failures, with
+#' row names reset. Its columns are
 #' \describe{
 #'   \item{`family`}{the family fitted in that row.}
 #'   \item{`anchor`}{the anchor that family defaulted to; `NA` on failure.}
@@ -863,7 +879,15 @@ compare_families <- function(object,
                converged = isTRUE(f$convergence == 0))
   })
   out <- do.call(rbind, rows)
-  out <- out[order(out$AIC, na.last = TRUE), , drop = FALSE]
+  ## The AIC of a fit that did not converge is not comparable with the others,
+  ## so those rows go after the ranking instead of taking a place in it.
+  out <- out[order(!out$converged, out$AIC, na.last = TRUE), , drop = FALSE]
+  if (!all(out$converged)) {
+    warning("no converged fit for ",
+            paste(sQuote(out$family[!out$converged]), collapse = ", "),
+            "; listed last and not comparable with the other rows.",
+            call. = FALSE)
+  }
   rownames(out) <- NULL
   out
 }

@@ -213,7 +213,7 @@ try(anova(m_kw, m_alpha))      # different anchors: non-nested, equal dimension
 
 ## The comparison anova() refused is exactly the one vuong_test() makes.
 vuong_test(m_kw, m_alpha)
-##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favoured.
+##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favored.
 
 }
 \seealso{

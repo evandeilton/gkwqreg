@@ -209,7 +209,7 @@
 #' Applying `predict()` to the `"gkwqregs"` container returned by a vector-valued
 #' `tau` runs `predict()` on each fit in turn. The results are bound
 #' column-wise into a single numeric matrix -- columns named after the levels
-#' (e.g. `"0.25"`, via `format(object$taus, trim = TRUE)`) -- **only when
+#' (e.g. `"0.25"` or `"0.5"`) -- **only when
 #' every level's result is a plain, dim-less numeric vector of the same
 #' length**, which holds for the default `type` (with `tau` left `NULL`), for
 #' `type = "mu"`/`"mean"`/`"variance"`, and for `"density"`/`"probability"`
@@ -330,7 +330,7 @@ predict.gkwqreg <- function(object, newdata = NULL,
           gkwq_quantile(t, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
         }, numeric(nrow(pv)))
         if (is.null(dim(out))) out <- matrix(out, nrow = nrow(pv))
-        colnames(out) <- paste0("tau=", format(tau, trim = TRUE))
+        colnames(out) <- paste0("tau=", .gkwq_tau_label(tau))
         out
       }
     },
@@ -398,7 +398,7 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
   vec <- vapply(out, function(z) is.numeric(z) && is.null(dim(z)), logical(1))
   if (all(vec) && length(unique(lengths(out))) == 1L) {
     out <- do.call(cbind, out)
-    colnames(out) <- format(object$taus, trim = TRUE)
+    colnames(out) <- .gkwq_tau_label(object$taus)
   }
   out
 }
@@ -529,14 +529,17 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #'   ignored when `at = "observed"`.
 #' @section Bounds:
 #' Coefficients on a bound set through [gkwq_control()] are held fixed: the
-#' standard errors are conditional on them, whichever covariance is used.
+#' standard errors are conditional on them, whichever covariance is used. An
+#' effect that depends on no other coefficient has standard error zero, or `NA`
+#' when every coefficient of the model is on a bound.
 #'
 #' @param vcov. Optional covariance matrix for the full stacked coefficient
 #'   vector, dimensioned and named as `vcov(object)`. Typical choices are
 #'   `vcov(object, type = "sandwich")` or a clustered matrix such as
 #'   `sandwich::vcovCL()`. When `NULL` the model-based `vcov(object)` is used,
 #'   and if that is unavailable the standard errors come back as `NA` rather
-#'   than the function failing.
+#'   than the function failing. An effect whose variance under this matrix is not
+#'   positive also gets `NA`, with a warning.
 #' @param ... Currently unused.
 #'
 #' @return
@@ -739,7 +742,21 @@ marginal_effects <- function(object, variables = NULL,
     V[, onb] <- 0
     J <- numDeriv::jacobian(eff_fun, cf_full)
     Vme <- J %*% V %*% t(J)
-    se <- sqrt(pmax(diag(Vme), 0))
+    ## A variance that is not positive has no standard error, as in summary().
+    ## It is zero only when every term is, for an effect that depends on
+    ## nothing but coefficients held on a bound.
+    d <- diag(Vme)
+    size <- rowSums((abs(J) %*% abs(V)) * abs(J))
+    pos <- is.finite(d) & d > 0
+    se[pos] <- sqrt(d[pos])
+    se[size %in% 0] <- 0
+    ## an effect that is itself missing needs no warning about its variance
+    bad <- is.na(se) & is.finite(est)
+    if (any(bad)) {
+      warning("the covariance matrix gives no positive variance for the ",
+              "effect of ", paste(vars[bad], collapse = ", "),
+              "; its standard error is NA.", call. = FALSE)
+    }
   }
   z <- stats::qnorm(1 - (1 - level) / 2)
 

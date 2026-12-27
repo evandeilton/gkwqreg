@@ -1150,7 +1150,7 @@ print.gkwqregs <- function(x, ...) {
 #'
 #' Q <- fitted(fits)
 #' dim(Q)
-#' colnames(Q)                   # the levels, formatted: "0.25" "0.50" "0.75"
+#' colnames(Q)                   # the levels, as written: "0.25" "0.5" "0.75"
 #' colMeans(dat$y <= Q)          # 0.25, 0.46, 0.73: coverage at each level
 #'
 #' ## Each level is a separate fit, so nothing forces the columns to be
@@ -1170,7 +1170,7 @@ coef.gkwqregs <- function(object, ...) {
   vec <- vapply(out, function(z) is.numeric(z) && is.null(dim(z)), logical(1))
   if (all(vec) && length(unique(lengths(out))) == 1L) {
     cf <- do.call(cbind, out)
-    colnames(cf) <- format(object$taus, trim = TRUE)
+    colnames(cf) <- .gkwq_tau_label(object$taus)
     return(cf)
   }
   out
@@ -1183,7 +1183,7 @@ fitted.gkwqregs <- function(object, ...) {
   vec <- vapply(out, function(z) is.numeric(z) && is.null(dim(z)), logical(1))
   if (all(vec) && length(unique(lengths(out))) == 1L) {
     res <- do.call(cbind, out)
-    colnames(res) <- format(object$taus, trim = TRUE)
+    colnames(res) <- .gkwq_tau_label(object$taus)
     return(res)
   }
   out

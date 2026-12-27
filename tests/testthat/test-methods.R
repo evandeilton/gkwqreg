@@ -374,37 +374,79 @@ test_that("a frequency weight counts as the replication it is", {
   expect_equal(BIC(f1), -2 * f1$loglik + log(n) * f1$npar, tolerance = 1e-8)
 })
 
-test_that("vuong_test is invariant to a constant reweighting", {
-  ## The statistic used sum(weights) to scale sqrt(n) and the correction's
-  ## log(n), while mean()/sd() of the per-observation differences still
-  ## divided by the row count -- two different scales mixed into one Z. A
-  ## constant weight must cancel out of Z exactly, the way it cancels out of
-  ## an ordinary t-statistic; it did not before this fix.
+test_that("vuong_test reads weights as replication counts", {
+  ## The replicated rows are the definition of the weights, so they are the
+  ## oracle, for constant and for varying counts and with a zero among them.
+  ## The families differ in dimension so that the correction is at work.
   set.seed(4); n <- 300; x <- stats::runif(n)
   d <- data.frame(y = stats::qbeta(stats::runif(n), 2 + x, 3), x = x)
+  fit2 <- function(data, w = NULL) {
+    data$w <- if (is.null(w)) 1 else w
+    list(gkwqreg(y ~ x, data, tau = 0.5, family = "beta", weights = w),
+         gkwqreg(y ~ x | x, data, tau = 0.5, family = "kw", weights = w))
+  }
+  for (w in list(rep(3, n), rep(c(1, 4, 0, 2), length.out = n))) {
+    fw <- fit2(d, w)
+    fr <- fit2(d[rep(seq_len(n), times = w), ])
+    for (corr in c(TRUE, FALSE)) {
+      vw <- vuong_test(fw[[1]], fw[[2]], correction = corr)
+      vr <- vuong_test(fr[[1]], fr[[2]], correction = corr)
+      expect_equal(vw$statistic, vr$statistic, tolerance = 1e-4)
+      expect_equal(vw$n, vr$n)
+    }
+    ## with varying weights the statistic is not the one of the weighted rows
+    m <- fw[[1]]$loglik_i - fw[[2]]$loglik_i
+    expect_gt(abs(vw$statistic / (sqrt(n) * mean(m) / stats::sd(m)) - 1), 0.05)
+  }
 
+  ## unit weights: the textbook statistic, and the BIC identity
+  f <- fit2(d)
+  v <- vuong_test(f[[1]], f[[2]])
+  k <- f[[1]]$npar - f[[2]]$npar
+  m <- f[[1]]$loglik_i - f[[2]]$loglik_i - k * log(n) / (2 * n)
+  expect_equal(v$statistic, sqrt(n) * mean(m) / stats::sd(m), tolerance = 1e-10)
+  expect_equal(sum(m), (BIC(f[[2]]) - BIC(f[[1]])) / 2, tolerance = 1e-8)
+})
+
+test_that("vuong_test refuses weights that sum to one or less", {
+  d <- sim_kw(n = 150)
+  d$w <- 1 / 150
+  f1 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", weights = w)
+  f2 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", anchor = "alpha", weights = w)
+  expect_error(vuong_test(f1, f2), "replication")
+})
+
+test_that("vuong_test warns about a fit that did not converge", {
+  d <- sim_kw(n = 150)
   f1 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw")
   f2 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", anchor = "alpha")
-  fw1 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", weights = rep(3, n))
-  fw2 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", anchor = "alpha",
-                weights = rep(3, n))
+  expect_silent(vuong_test(f1, f2))
+  f2$convergence <- 1L
+  expect_warning(vuong_test(f1, f2), "did not report convergence")
+})
 
-  v  <- vuong_test(f1, f2)
-  vw <- vuong_test(fw1, fw2)
-  ## With default reltol = 1e-10, parameter stopping noise is O(sqrt(reltol))
-  ## ~ 1e-5, which enters per-observation loglik_i linearly; 1e-4 absorbs that
-  ## optimizer noise while still catching the sqrt(3) (~73%) scaling bug.
-  expect_equal(vw$statistic, v$statistic, tolerance = 1e-4)
-  expect_equal(vw$p.value, v$p.value, tolerance = 1e-4)
-
-  ## Exact algebraic invariance of vuong_test() at identical parameters:
-  f1s <- f1; f2s <- f2
-  f1s$loglik_i <- 3 * f1$loglik_i; f2s$loglik_i <- 3 * f2$loglik_i
-  f1s$weights <- rep(3, n); f2s$weights <- rep(3, n)
-  f1s$nobs_eff <- 3 * n; f2s$nobs_eff <- 3 * n
-  vs <- vuong_test(f1s, f2s)
-  expect_equal(vs$statistic, v$statistic, tolerance = 1e-14)
-  expect_equal(vs$p.value, v$p.value, tolerance = 1e-14)
+test_that("levels are named as they are written", {
+  d <- sim_kw(n = 150)
+  m <- gkwqreg(y ~ x, d, tau = c(0.25, 0.5, 0.9), family = "kw")
+  expect_named(m$fits, c("tau=0.25", "tau=0.5", "tau=0.9"))
+  expect_equal(m$fits[["tau=0.5"]]$tau, 0.5)
+  expect_equal(colnames(fitted(m)), c("0.25", "0.5", "0.9"))
+  expect_equal(colnames(coef(m)), colnames(residuals(m)))
+  expect_equal(colnames(predict(m)), colnames(fitted(m)))
+  expect_equal(colnames(predict(m$fits[[1]], tau = c(0.25, 0.5))),
+               c("tau=0.25", "tau=0.5"))
+  cc <- check_crossing(m)
+  expect_equal(colnames(cc$Q), colnames(fitted(m)))
+  expect_equal(colnames(rearrange(m)), colnames(fitted(m)))
+  expect_equal(colnames(check_crossing(m$fits[[1]], taus = c(0.25, 0.5))$Q),
+               c("0.25", "0.5"))
+  expect_equal(colnames(quantile_process(m)$coef), colnames(coef(m)))
+  expect_output(print(cc), "levels: 0.25, 0.5, 0.9", fixed = TRUE)
+  ## repeated levels keep the short name; levels equal to seven digits do not
+  lab <- gkwqreg:::.gkwq_tau_label
+  expect_equal(lab(c(0.1, 0.1)), c("0.1", "0.1"))
+  expect_equal(anyDuplicated(lab(c(0.5, 0.5 + 1e-9))), 0L)
+  expect_equal(lab(0.1 + 0.2), "0.3")
 })
 
 test_that("print.summary.gkwqreg only claims log-odds under the logit link", {
@@ -446,13 +488,13 @@ test_that("coef.gkwqregs() and fitted.gkwqregs() forward `...` to each fit", {
   ## The mu-only column must match what coef.gkwqreg(part = "mu") gives
   ## directly on the corresponding individual fit (tau = 0.5 is the 2nd level,
   ## levels being stored sorted).
-  expect_equal(unname(cf_mu[, "0.50"]),
+  expect_equal(unname(cf_mu[, "0.5"]),
                unname(coef(fits$fits[[2]], part = "mu")))
 
   fit_quantile <- fitted(fits)
   fit_mean     <- fitted(fits, type = "mean")
   expect_false(isTRUE(all.equal(fit_quantile, fit_mean)))
-  expect_equal(unname(fit_mean[, "0.50"]),
+  expect_equal(unname(fit_mean[, "0.5"]),
                unname(fitted(fits$fits[[2]], type = "mean")))
 
   ## A single-coefficient part (the default intercept-only alpha) must still
@@ -462,8 +504,8 @@ test_that("coef.gkwqregs() and fitted.gkwqregs() forward `...` to each fit", {
   cf_alpha <- coef(fits, part = "alpha")
   expect_true(is.matrix(cf_alpha))
   expect_equal(dim(cf_alpha), c(1L, 3L))
-  expect_equal(colnames(cf_alpha), c("0.25", "0.50", "0.75"))
-  expect_equal(unname(cf_alpha[1L, "0.50"]),
+  expect_equal(colnames(cf_alpha), c("0.25", "0.5", "0.75"))
+  expect_equal(unname(cf_alpha[1L, "0.5"]),
                unname(coef(fits$fits[[2]], part = "alpha")))
 
   cf_both <- coef(fits, part = c("mu", "alpha"))

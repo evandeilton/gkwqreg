@@ -284,7 +284,7 @@ residuals.gkwqreg <- function(object,
 #' @export
 residuals.gkwqregs <- function(object, ...) {
   out <- sapply(object$fits, residuals, ...)
-  colnames(out) <- format(object$taus, trim = TRUE)
+  colnames(out) <- .gkwq_tau_label(object$taus)
   out
 }
 

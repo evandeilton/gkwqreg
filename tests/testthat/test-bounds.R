@@ -202,7 +202,9 @@ test_that("compare_families drops bounds of parts a family lacks", {
     cc <- gkwq_control()
     gkwqreg(y ~ x1, data = d, family = "kw", control = cc)
   }
-  expect_s3_class(compare_families(mk(), c("kw", "ekw")), "data.frame")
+  expect_warning(c1 <- compare_families(mk(), c("kw", "ekw")),
+                 "no converged fit for")
+  expect_s3_class(c1, "data.frame")
   c2 <- compare_families(f0, c("kw", "ekw"), upper = c(lambda = log(50)))
   expect_true(all(is.finite(c2$logLik)))
   ## a part that exists only under the anchor passed in `...`

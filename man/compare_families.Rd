@@ -32,8 +32,9 @@ and dropped for the others.
 here is an error.}
 }
 \value{
-A data frame with one row per entry of \code{families}, ordered by increasing
-\code{AIC} with failures last, and with row names reset. Its columns are
+A data frame with one row per entry of \code{families}, the converged fits first
+and by increasing \code{AIC}, then those that did not converge, then failures, with
+row names reset. Its columns are
 \describe{
 \item{\code{family}}{the family fitted in that row.}
 \item{\code{anchor}}{the anchor that family defaulted to; \code{NA} on failure.}
@@ -68,9 +69,10 @@ result and worth reading.
 A family that fails to fit is not silently dropped. It contributes a row of
 \code{NA} values with \code{converged = FALSE}, so an absent family is visible as an
 absence rather than as nothing at all. The \code{converged} column carries the
-optimizer's own verdict, and a row reporting \code{FALSE} should be excluded from
-the ranking rather than interpreted: an unconverged fit's log-likelihood is
-a lower bound on its maximum, so its AIC is not comparable with the rest.
+optimizer's own verdict. Rows reporting \code{FALSE} are listed after the converged
+ones, whatever their AIC, and named in a warning: an unconverged fit's
+log-likelihood is a lower bound on its maximum, so its AIC is not comparable
+with the rest.
 }
 \section{The three criteria}{
 
@@ -85,9 +87,8 @@ the prior weights for that refit, not the row count \code{nobs}: a weight of
 \eqn{w} multiplies a row's log-density as though it were \eqn{w} replicated
 observations, so the dimension penalty has to sit on that same effective
 scale, or a heavily weighted refit would be penalized as though it had seen
-only as many observations as there are rows. The two coincide whenever
-weights are constant, the unweighted case included; see \code{\link[=vuong_test]{vuong_test()}} for
-the fuller account of the same distinction.
+only as many observations as there are rows. The two coincide without
+weights.
 
 Both are computed from the whole conditional density and differ only in how
 hard they penalize dimension: \eqn{\log n} exceeds 2 for any \eqn{n \ge 8},

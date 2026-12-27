@@ -81,7 +81,7 @@ matrix with zero columns.
 Applying \code{predict()} to the \code{"gkwqregs"} container returned by a vector-valued
 \code{tau} runs \code{predict()} on each fit in turn. The results are bound
 column-wise into a single numeric matrix -- columns named after the levels
-(e.g. \code{"0.25"}, via \code{format(object$taus, trim = TRUE)}) -- \strong{only when
+(e.g. \code{"0.25"} or \code{"0.5"}) -- \strong{only when
 every level's result is a plain, dim-less numeric vector of the same
 length}, which holds for the default \code{type} (with \code{tau} left \code{NULL}), for
 \code{type = "mu"}/\code{"mean"}/\code{"variance"}, and for \code{"density"}/\code{"probability"}
