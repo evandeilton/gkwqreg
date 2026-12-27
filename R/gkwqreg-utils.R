@@ -182,8 +182,7 @@
   exp(.gkwq_canon_logmu(eta, anchor, a, b))
 }
 
-.gkwq_canon_linkfun <- function(mu, anchor, a = 1, b = 1) {
-  lmu <- log(mu)
+.gkwq_canon_linkfun <- function(mu, anchor, a = 1, b = 1, lmu = log(mu)) {
   switch(anchor,
     alpha  = log(-lmu),
     beta   = log(-.log1mexp(a * lmu)),
@@ -257,6 +256,36 @@
   if (link != "canonical") return(.gkwq_linkfun(mu, link, scale))
   ab <- .gkwq_canon_ab(spec, shapes)
   .gkwq_canon_linkfun(mu, spec$anchor, ab$a, ab$b)
+}
+
+## The same link as a function of log(mu), exact also where mu rounds to 0 or 1.
+.gkwq_mu_linkfun_log <- function(lmu, link, scale, spec, shapes = list()) {
+  if (link == "canonical") {
+    ab <- .gkwq_canon_ab(spec, shapes)
+    return(.gkwq_canon_linkfun(NULL, spec$anchor, ab$a, ab$b, lmu = lmu))
+  }
+  if (link == "log") return(lmu)
+  if (!link %in% c("logit", "probit", "cauchy", "cloglog", "loglog")) {
+    return(.gkwq_linkfun(exp(lmu), link, scale))
+  }
+  ## mu / scale and its complement; a value above the scale has no link
+  lp <- lmu - log(scale)
+  lp[!is.na(lp) & lp > 0] <- NaN
+  lq <- .log1mexp(lp)
+  up <- !is.na(lp) & lp > log(0.5)
+  tails <- function(qf) {
+    out <- suppressWarnings(qf(lp, log.p = TRUE))
+    out[up] <- qf(lq[up], lower.tail = FALSE, log.p = TRUE)
+    out
+  }
+  switch(link,
+    logit = lp - lq,
+    probit = tails(stats::qnorm),
+    cauchy = tails(stats::qcauchy),
+    ## -log(1 - m) is m itself once m is negligible
+    cloglog = ifelse(!is.na(lp) & lp < -40, lp, log(-lq)),
+    loglog = log(-lp)
+  )
 }
 
 ## ---------------------------------------------------------------------------

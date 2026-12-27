@@ -79,6 +79,35 @@
   s
 }
 
+## Coefficients of `alternative` that reproduce the law of a smaller model with
+## the coefficients `cl0`: a shape the smaller family fixes starts at its fixed
+## value (delta close to zero), and a term it lacks at zero. NULL when the two
+## models do not nest that way.
+.gkwq_embed <- function(cl0, null, md0, alternative, md1) {
+  if (null$anchor != alternative$anchor ||
+      !all(null$parts %in% alternative$parts)) return(NULL)
+  same <- vapply(null$parts, function(p) {
+    identical(null$link[[p]], alternative$link[[p]]) &&
+      isTRUE(all.equal(null$link_scale[[p]], alternative$link_scale[[p]])) &&
+      isTRUE(all.equal(md0$offsets[[p]], md1$offsets[[p]])) &&
+      all(colnames(md0$X[[p]]) %in% colnames(md1$X[[p]]))
+  }, logical(1))
+  if (!all(same)) return(NULL)
+  fixed <- c(alpha = 1, beta = 1, gamma = 1, delta = 0.01, lambda = 1)
+  out <- lapply(alternative$parts, function(p) {
+    X <- md1$X[[p]]
+    if (p %in% null$parts) {
+      b <- stats::setNames(numeric(ncol(X)), colnames(X))
+      b[colnames(md0$X[[p]])] <- cl0[[p]]
+      b
+    } else {
+      .gkwq_start_part(X, md1$offsets[[p]], fixed[[p]], alternative$link[[p]],
+                       alternative$link_scale[[p]])
+    }
+  })
+  stats::setNames(out, alternative$parts)
+}
+
 ## Shapes inside the canonical transform of each anchor.
 .gkwq_inner_parts <- function(spec) {
   intersect(switch(spec$anchor, beta = "alpha", lambda = c("alpha", "beta"),
@@ -99,10 +128,9 @@
   P <- .gkwq_reconstruct(mu, tau, spec, ev$theta, eta = ev$eta_canon,
                          tiny = control$tiny)
   G <- vapply(taus, function(t) {
-    q <- gkwdist::qgkw(t, P[, 1L], P[, 2L], P[, 3L], P[, 4L], P[, 5L])
-    ## keep the link finite when a quantile rounds to 0 or 1
-    q <- pmin(pmax(q, .Machine$double.xmin), 1 - .Machine$double.eps / 2)
-    .gkwq_mu_linkfun(q, links[["mu"]], scales[["mu"]], spec, ev$theta)
+    ## on the log scale, a quantile that rounds to 0 or 1 keeps its digits
+    .gkwq_mu_linkfun_log(.gkwq_log_quantile(t, P), links[["mu"]],
+                         scales[["mu"]], spec, ev$theta)
   }, numeric(length(mu)))
   if (is.null(dim(G))) G <- matrix(G, nrow = length(mu))
   ## an offset is a known part of the linear predictor, not a lack of fit
@@ -255,7 +283,9 @@ incoherence_index <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
               "error of the index holds them fixed.", call. = FALSE)
     }
     n <- length(w)
-    g <- numDeriv::grad(function(p) iota2_at(p)$iota2, object$coefficients)
+    sc <- .gkwq_col_scale(md, spec$parts)
+    g <- sc * numDeriv::grad(function(u) iota2_at(u / sc)$iota2,
+                             object$coefficients * sc)
     S <- estfun.gkwqreg(object)
     ## influence of the coefficients, plus that of the law of the design
     psi <- n * as.numeric(S %*% (object$vcov %*% g)) +
@@ -616,7 +646,11 @@ heterogeneity_test <- function(object) {
 #' Responses are drawn from the fitted null law given the observed covariates.
 #' Without `starts`, each replicate refits the two models from the original
 #' estimates, and from the default starting values if that fails or leaves the
-#' larger model below the smaller one. A replicate in which a model converges
+#' larger model below the smaller one. A larger model that is still below the
+#' smaller one, in a replicate or in the observed statistic, is refitted from the
+#' estimates of the smaller one when the two share the anchor and the links, and
+#' the likelihood that refit attains counts even without convergence. A
+#' replicate in which a model converges
 #' from none of its starting values is dropped; the p-value is
 #' `(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a warning
 #' is issued when more than a tenth is dropped.
@@ -731,14 +765,32 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
   starts <- check_starts(starts, alternative, md1, "starts", "alternative")
   null_starts <- check_starts(null_starts, null, md0, "null_starts", "null")
 
-  ## best log-likelihood of a model on y, over the given list of starts
-  best <- function(object, md, starts) {
-    out <- -Inf
+  ## best log-likelihood of a model on y, over the given list of starts, and
+  ## the coefficients that reach it
+  best <- function(object, md, starts, from = list(ll = -Inf, coef = NULL)) {
     for (st in starts) {
       f <- .gkwq_refit(object, md, start = st)
-      if (.gkwq_refit_ok(f)) out <- max(out, sum(f$report$loglik_i))
+      if (!.gkwq_refit_ok(f)) next
+      ll <- sum(f$report$loglik_i)
+      if (is.finite(ll) && ll > from$ll) {
+        from <- list(ll = ll,
+                     coef = .gkwq_split_coef(f$opt$par, md, object$parts))
+      }
     }
-    out
+    from
+  }
+  ## The larger model contains the null one, so a maximum below that of the
+  ## null model is not its maximum: search again from the null estimates.
+  above <- function(l1, l0) {
+    if (!is.finite(l0$ll) || l1$ll >= l0$ll - 1e-6) return(l1)
+    st <- .gkwq_embed(l0$coef, null, md0, alternative, md1)
+    if (is.null(st)) return(l1)
+    ## any value it attains bounds the maximum from below, so the likelihood
+    ## counts whether or not the optimizer reports convergence
+    f <- .gkwq_refit(alternative, md1, start = st)
+    ll <- if (inherits(f, "try-error")) NA_real_ else sum(f$report$loglik_i)
+    if (!is.finite(ll) || ll <= l1$ll) return(l1)
+    list(ll = ll, coef = .gkwq_split_coef(f$opt$par, md1, alternative$parts))
   }
 
   if (!isTRUE(alternative$convergence == 0) || !isTRUE(null$convergence == 0)) {
@@ -748,13 +800,15 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
   ## with `starts`, data and replicates share one search: the default start
   ## and each given start
   search <- if (length(starts)) c(list(NULL), starts) else NULL
-  ll1 <- max(alternative$loglik, best(alternative, md1, search))
+  l1 <- best(alternative, md1, search,
+             from = list(ll = alternative$loglik, coef = alternative$coef_list))
+  ll1 <- above(l1, list(ll = null$loglik, coef = null$coef_list))$ll
   ## with `null_starts` the null model has its own search, shared by data and
   ## replicates. The replicates are drawn from `null`, so it must be the best
   ## maximum of that search: a higher one means `null` stopped short.
   null_search <- if (length(null_starts)) c(list(NULL), null_starts) else NULL
   if (length(null_search)) {
-    ll0 <- best(null, md0, null_search)
+    ll0 <- best(null, md0, null_search)$ll
     if (is.finite(ll0) && ll0 > null$loglik + 1e-6) {
       stop("the search from the default start and `null_starts` reaches a ",
            "higher log-likelihood than `null` (by ",
@@ -795,13 +849,18 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
     l1 <- best(alternative, md1,
                if (length(starts)) search else list(alternative$coef_list))
     ## a warm start can stop short: retry both from the default starts
-    if (!is.finite(l0) || !is.finite(l1) || l1 < l0 - 1e-6) {
+    if (!is.finite(l0$ll) || !is.finite(l1$ll) || l1$ll < l0$ll - 1e-6) {
       ## with `null_starts` the default start is already in the search
-      if (!length(null_search)) l0 <- max(l0, best(null, md0, list(NULL)))
+      if (!length(null_search)) l0 <- best(null, md0, list(NULL), from = l0)
       ## with `starts` the default start is already in the search
-      if (!length(starts)) l1 <- max(l1, best(alternative, md1, list(NULL)))
+      if (!length(starts)) {
+        l1 <- best(alternative, md1, list(NULL), from = l1)
+      }
+      l1 <- above(l1, l0)
     }
-    if (is.finite(l0) && is.finite(l1)) stat[r] <- max(0, 2 * (l1 - l0))
+    if (is.finite(l0$ll) && is.finite(l1$ll)) {
+      stat[r] <- max(0, 2 * (l1$ll - l0$ll))
+    }
   }
 
   ok <- !is.na(stat)

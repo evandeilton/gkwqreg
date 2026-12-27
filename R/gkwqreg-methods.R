@@ -398,8 +398,11 @@ estfun.gkwqreg <- function(x, ...) {
     stop("the fitted object does not carry its TMB object; refit in this session.",
          call. = FALSE)
   }
-  f <- function(par) as.numeric(obj$report(par)$loglik_i)
-  S <- numDeriv::jacobian(f, x$coefficients)
+  ## differentiate in units of the design columns: the numerical steps are then
+  ## right whatever the units of the covariates
+  sc <- x$coef_scale %||% rep(1, length(x$coefficients))
+  f <- function(u) as.numeric(obj$report(u / sc)$loglik_i)
+  S <- sweep(numDeriv::jacobian(f, x$coefficients * sc), 2L, sc, `*`)
   colnames(S) <- names(x$coefficients)
   S
 }

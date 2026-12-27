@@ -26,7 +26,11 @@
 #' and `factr` mapped from `reltol` for `"L-BFGS-B"`; `maxit` and `reltol` for
 #' the other `optim` methods). Raise `maxit` when the optimizer reports a non-zero
 #' convergence code, which [gkwqreg()] turns into a warning and `summary()`
-#' repeats. If more iterations do not help, `"BFGS"` is the usual second attempt
+#' repeats. When `nlminb` stops without convergence, L-BFGS-B continues from its
+#' last point and `nlminb` runs once more; `maxit` limits each of the three runs.
+#' The search uses the coefficients in units of the size of their columns, so it
+#' does not depend on the units of the covariates.
+#' If more iterations do not help, `"BFGS"` is the usual second attempt
 #' and `"Nelder-Mead"` a slow, derivative-free fallback for a badly scaled
 #' problem.
 #'
@@ -84,7 +88,7 @@
 #' error rather than clamped; this guard exists for values that are merely
 #' indistinguishable from the boundary in double precision.
 #'
-#' `eps_mu` is the one worth understanding. It is a smooth clamp confining the
+#' `eps_mu` is the one worth understanding. It is a clamp confining the
 #' fitted conditional quantile to \eqn{[\epsilon_\mu, 1-\epsilon_\mu]} inside the
 #' automatic-differentiation tape, and it is what keeps the anchor usable near
 #' the boundary. The two closed-form solves overflow in **opposite tails**. With
@@ -109,6 +113,10 @@
 #' astronomical shape parameters: `1e-6` is a reasonable next value. Second,
 #' where the response mass lies is a legitimate reason to prefer one anchor over
 #' the other -- see the anchor section of [gkwqreg()].
+#'
+#' A fitted quantile at the limit no longer responds to the covariates, and
+#' [gkwqreg()] warns when there is one. When all of them are there the fit is
+#' reported as not converged, with code 98.
 #'
 #' `tiny` is a strict-positivity floor applied inside the tape to each *modelled*
 #' shape parameter (\eqn{\alpha}, \eqn{\beta}, \eqn{\gamma}, \eqn{\lambda}) after
@@ -171,7 +179,7 @@
 #' @param eps_y Response values are clamped into `[eps_y, 1 - eps_y]`. Values at
 #'   exactly 0 or 1 lie outside the family's support and are an error, not a
 #'   clamping target.
-#' @param eps_mu Smooth clamp applied to the fitted conditional quantile inside
+#' @param eps_mu Clamp applied to the fitted conditional quantile inside
 #'   the tape. The anchor solves overflow in opposite tails (the beta solve as
 #'   `mu -> 0`, the alpha solve as `mu -> 1`), so this bound is what keeps either
 #'   usable near the boundary; raise it, do not lower it, when an extreme `tau`

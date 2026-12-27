@@ -365,7 +365,9 @@
 #'     there.}
 #'   \item{`se`, `vcov`, `hessian`, `cond_number`}{standard errors, the inverse
 #'     observed information, the observed information itself, and its exact
-#'     condition number. `cond_number` above `1e8` is the signature of a weakly
+#'     condition number, for coefficients in units of the size of their columns,
+#'     so that it does not depend on the units of the covariates. `cond_number`
+#'     above `1e8` is the signature of a weakly
 #'     identified fit. With coefficients on a bound (see `at_bound`), `vcov`
 #'     and `cond_number` refer to the information of the other coefficients,
 #'     while `hessian` stays complete and `npar`, `aic` and `bic` still count
@@ -400,10 +402,12 @@
 #'     contrasts recorded at fit time, all used by `predict(newdata =)`.}
 #'   \item{`weights`, `offsets`}{the prior weights and the per-part offsets.}
 #'   \item{`convergence`, `message`, `iterations`}{the optimizer's exit code
-#'     and message, and the iteration count -- but the last of these is only
-#'     ever populated under `control$method = "nlminb"`; [stats::optim()] (any
+#'     and message, and the iteration count of its `nlminb` runs -- but the last
+#'     of these is only ever populated under `control$method = "nlminb"`; [stats::optim()] (any
 #'     other method) reports no `$iterations` component, so `iterations` is
-#'     then always `NA_integer_`. A non-zero `convergence` code triggers a
+#'     then always `NA_integer_`. Two codes do not come from the optimizer: 98,
+#'     every fitted quantile is at the limit `eps_mu` of [gkwq_control()], and
+#'     99, the objective or its gradient is not finite at the end. A non-zero `convergence` code triggers a
 #'     warning at fit time and a note in `summary()`.}
 #'   \item{`control`, `start`, `obj`}{the control object, the starting values
 #'     actually used, and the TMB object. `obj` is what makes
@@ -997,7 +1001,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
   best <- which.min(vals)
   start <- candidates[[best]]
 
-  opt <- .gkwq_optimize(obj, pars[[best]], control, box$lower, box$upper)
+  sc <- .gkwq_col_scale(md, spec$parts)
+  opt <- .gkwq_optimize(obj, pars[[best]], control, box$lower, box$upper, sc)
   ## An optimizer can report success at a point where the objective or its
   ## gradient is not finite (a degenerate corner of the parameter space). That
   ## is never a maximum, so it is recorded as non-convergence and therefore
@@ -1012,16 +1017,30 @@ gkwqreg <- function(formula, data, tau = 0.5,
   }
   rep <- obj$report(opt$par)
 
+  ## Fitted quantiles held at the limit `eps_mu`. There the likelihood is flat
+  ## in the quantile coefficients; when it is so for every observation, nothing
+  ## was estimated, whatever the optimizer reports.
+  used <- md$weights > 0
+  n_limit <- if (links[["mu"]] == "canonical") 0L else {
+    m <- as.numeric(rep$muVec)[used]
+    sum(m <= control$eps_mu | m >= 1 - control$eps_mu, na.rm = TRUE)
+  }
+  if (n_limit > 0L && n_limit == sum(used) && isTRUE(opt$convergence == 0)) {
+    opt$convergence <- 98L
+    opt$message <- "every fitted quantile is at the limit set by `eps_mu`"
+  }
+
   ## coefficients that ended on a bound, up to rounding of the link scale
   at <- if (box$active && all(is.finite(opt$par))) {
-    tol <- 1e-8 * (1 + abs(opt$par))
+    tol <- 1e-8 * (1 + abs(opt$par * sc)) / sc
     opt$par <= box$lower + tol | opt$par >= box$upper - tol
   } else {
     rep(FALSE, length(opt$par))
   }
 
   list(obj = obj, opt = opt, report = rep, start = start, tmb_data = tmb_data,
-       start_used = names(candidates)[best], at_bound = at)
+       start_used = names(candidates)[best], at_bound = at, scale = sc,
+       n_limit = n_limit)
 }
 
 ## Bounds of `control`, expanded to one value per coefficient: a bound named
@@ -1045,30 +1064,82 @@ gkwqreg <- function(formula, data, tau = 0.5,
        active = any(is.finite(lower)) || any(is.finite(upper)))
 }
 
-.gkwq_optimize <- function(obj, par, control, lower = -Inf, upper = Inf) {
-  if (control$method == "nlminb") {
-    opt <- stats::nlminb(par, obj$fn, obj$gr, lower = lower, upper = upper,
-                         control = list(iter.max = control$maxit,
-                                        eval.max = 2L * control$maxit,
-                                        rel.tol = control$reltol))
-    opt$value <- opt$objective
-  } else if (control$method == "L-BFGS-B") {
-    ## L-BFGS-B stops when reduction <= factr * .Machine$double.eps and warns
-    ## if passed `reltol`. Map reltol onto factr cleanly.
+## The search runs on the coefficients times `sc`, the size of their columns,
+## so that it does not depend on the units of the covariates.
+.gkwq_optimize <- function(obj, par, control, lower = -Inf, upper = Inf,
+                           sc = rep(1, length(par))) {
+  last <- list(par = NULL, objective = Inf)
+  fn <- function(u) {
+    f <- as.numeric(obj$fn(u / sc))
+    last <<- list(par = u, objective = f)
+    f
+  }
+  ## nlminb fails with an error at a gradient that is not finite; the best
+  ## point with a finite one is kept, to go on from there
+  seen <- list(par = as.numeric(par) * sc, objective = Inf)
+  gr <- function(u) {
+    g <- as.numeric(obj$gr(u / sc)) / sc
+    if (all(is.finite(g))) {
+      ## the optimizers ask for the gradient where they have the objective
+      f <- if (identical(u, last$par)) last$objective else fn(u)
+      if (is.finite(f) && f < seen$objective) {
+        seen <<- list(par = u, objective = f)
+      }
+    }
+    g
+  }
+  u0 <- as.numeric(par) * sc
+  lo <- lower * sc
+  up <- upper * sc
+  nl <- function(u) {
+    stats::nlminb(u, fn, gr, lower = lo, upper = up,
+                  control = list(iter.max = control$maxit,
+                                 eval.max = 2L * control$maxit,
+                                 rel.tol = control$reltol))
+  }
+  ## L-BFGS-B stops when reduction <= factr * .Machine$double.eps and warns
+  ## if passed `reltol`. Map reltol onto factr cleanly.
+  lb <- function(u) {
     factr <- if (control$reltol <= 0) 0 else {
       min(max(control$reltol / .Machine$double.eps, 1), 1e12)
     }
-    opt <- stats::optim(par, obj$fn, obj$gr, method = "L-BFGS-B",
-                        lower = lower, upper = upper,
-                        control = list(maxit = control$maxit, factr = factr))
+    stats::optim(u, fn, gr, method = "L-BFGS-B", lower = lo, upper = up,
+                 control = list(maxit = control$maxit, factr = factr))
+  }
+  if (control$method == "nlminb") {
+    opt <- tryCatch(nl(u0), error = function(e) {
+      if (!is.finite(seen$objective)) stop(e)
+      c(seen, list(convergence = 1L, iterations = NA_integer_,
+                   message = conditionMessage(e)))
+    })
+    ## nlminb can stall far from the maximum, above all inside a box. L-BFGS-B
+    ## takes over from its last point, and a second run of nlminb has the final
+    ## word on convergence.
+    if (!isTRUE(opt$convergence == 0) && all(is.finite(opt$par))) {
+      mid <- tryCatch(lb(opt$par), error = function(e) NULL)
+      if (!is.null(mid) && isTRUE(mid$value <= opt$objective)) {
+        opt$par <- mid$par
+        opt$objective <- mid$value
+      }
+      again <- tryCatch(nl(opt$par), error = function(e) NULL)
+      if (!is.null(again) && isTRUE(again$objective <= opt$objective)) {
+        again$iterations <- again$iterations + opt$iterations
+        opt <- again
+      }
+    }
+    opt$value <- opt$objective
+  } else if (control$method == "L-BFGS-B") {
+    opt <- lb(u0)
     opt$objective <- opt$value
   } else {
-    gr <- if (control$method == "Nelder-Mead") NULL else obj$gr
-    opt <- stats::optim(par, obj$fn, gr, method = control$method,
+    opt <- stats::optim(u0, fn, if (control$method == "Nelder-Mead") NULL else gr,
+                        method = control$method,
                         control = list(maxit = control$maxit,
                                        reltol = control$reltol))
     opt$objective <- opt$value
   }
+  ## back to the units of the data; rounding must not leave the box
+  opt$par <- pmin(pmax(opt$par / sc, lower), upper)
   opt
 }
 
@@ -1119,29 +1190,39 @@ gkwqreg <- function(formula, data, tau = 0.5,
   ## never the naive J' H J sandwich of the unreparametrized Hessian, which
   ## omits the curvature term and is simply wrong in a regression (SPEC N5).
   vc <- NULL
+  sc <- fit$scale
   se <- rep(NA_real_, length(cf))
   hess <- NULL
   kappa_I <- NA_real_
   if (control$hessian && length(cf)) {
-    hess <- tryCatch(stats::optimHess(opt$par, obj$fn, obj$gr),
-                     error = function(e) NULL)
-    if (!is.null(hess)) {
-      hess <- (hess + t(hess)) / 2
+    ## Steps, inversion and checks use coefficients in units of their columns,
+    ## so that none of them depends on the units of the covariates.
+    hs <- tryCatch(stats::optimHess(opt$par * sc,
+                                    function(u) as.numeric(obj$fn(u / sc)),
+                                    function(u) as.numeric(obj$gr(u / sc)) / sc),
+                   error = function(e) NULL)
+    if (!is.null(hs)) {
+      hs <- (hs + t(hs)) / 2
+      hess <- hs * outer(sc, sc)
       ## A coefficient on a bound is held fixed: the covariance is the inverse
       ## information of the others, with zero rows and columns for it. The
       ## full inverse would spread its flat direction over every coefficient.
       free <- !(fit$at_bound %||% rep(FALSE, length(cf)))
-      hfree <- hess[free, free, drop = FALSE]
+      hfree <- hs[free, free, drop = FALSE]
       vfree <- if (any(free)) tryCatch(solve(hfree), error = function(e) NULL)
       vc <- if (!is.null(vfree) || !any(free)) {
         v <- matrix(0, length(cf), length(cf))
-        if (any(free)) v[free, free] <- vfree
+        if (any(free)) v[free, free] <- vfree / outer(sc[free], sc[free])
         v
       }
       kappa_I <- if (any(free)) {
         tryCatch(kappa(hfree, exact = TRUE), error = function(e) NA_real_)
       } else NA_real_
-      if (!is.null(vc)) {
+      if (is.null(vc)) {
+        ## code 98 explains the singular matrix by itself
+        if (!identical(opt$convergence, 98L)) warning("the information matrix is singular, so no standard error is ",
+                "available.", call. = FALSE)
+      } else {
         dimnames(vc) <- list(nms, nms)
         d <- diag(vc)
         se <- rep(NA_real_, length(d))
@@ -1190,7 +1271,13 @@ gkwqreg <- function(formula, data, tau = 0.5,
   converged <- isTRUE(opt$convergence == 0)
   if (!converged) {
     warning("the optimizer did not report convergence (code ", opt$convergence,
+            if (opt$convergence %in% 98:99) paste0(": ", opt$message),
             "). Treat the estimates as provisional.", call. = FALSE)
+  }
+  if (fit$n_limit > 0L && !identical(opt$convergence, 98L)) {
+    warning(fit$n_limit, " of ", sum(md$weights > 0), " fitted quantiles are ",
+            "at the limit set by `eps_mu` in gkwq_control(), where they no ",
+            "longer respond to the covariates.", call. = FALSE)
   }
 
   out <- list(
@@ -1228,7 +1315,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     convergence = opt$convergence, message = opt$message,
     iterations = opt$iterations %||% NA_integer_,
     at_bound = nms[which(fit$at_bound %||% FALSE)],
-    control = control, obj = obj, start = fit$start
+    control = control, obj = obj, start = fit$start, coef_scale = sc
   )
   if (isTRUE(model)) out$model <- md$mf
   if (isTRUE(x)) out$x <- md$X

@@ -107,6 +107,9 @@
     ## the Hessian carries no names: its order is that of the coefficients
     k <- names(object$coefficients) %in% free
     if (length(k) != nrow(H)) k <- rep(TRUE, nrow(H))
+    ## in units of the design columns, as the check made by gkwqreg()
+    sc <- object$coef_scale
+    if (length(sc) == nrow(H)) H <- H / outer(sc, sc)
     ev <- tryCatch(eigen(H[k, k, drop = FALSE], symmetric = TRUE,
                          only.values = TRUE)$values, error = function(e) NULL)
     if (!is.null(ev) && length(ev) && min(ev) <= 0) return("indefinite")
@@ -207,7 +210,9 @@
 #'     Wald statistic `z` (the one of largest absolute value among the
 #'     conditions, `NA` when one of them has none) and the flag `near`.}
 #'   \item{`near`}{`TRUE` when some stratum is flagged.}
-#'   \item{`cond_number`}{condition number of the information matrix.}
+#'   \item{`cond_number`}{condition number of the information matrix, for
+#'     coefficients in units of the size of their columns, so that the units of
+#'     the covariates do not matter.}
 #'   \item{`information`}{`"ok"`; `"singular"` when the fit carries no
 #'     covariance matrix; `"indefinite"` when the Hessian is not positive
 #'     definite or an estimated coefficient has no variance.}

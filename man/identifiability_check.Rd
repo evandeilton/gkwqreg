@@ -24,7 +24,9 @@ the smallest and largest distance over the sample (\code{min_dist},
 Wald statistic \code{z} (the one of largest absolute value among the
 conditions, \code{NA} when one of them has none) and the flag \code{near}.}
 \item{\code{near}}{\code{TRUE} when some stratum is flagged.}
-\item{\code{cond_number}}{condition number of the information matrix.}
+\item{\code{cond_number}}{condition number of the information matrix, for
+coefficients in units of the size of their columns, so that the units of
+the covariates do not matter.}
 \item{\code{information}}{\code{"ok"}; \code{"singular"} when the fit carries no
 covariance matrix; \code{"indefinite"} when the Hessian is not positive
 definite or an estimated coefficient has no variance.}

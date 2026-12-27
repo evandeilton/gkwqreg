@@ -63,7 +63,7 @@ inline Type log1m_exp(const Type &lx) {
   return logspace_sub(Type(0.0), lx);
 }
 
-// Smooth clamp to [eps, 1-eps].  CondExp, not an asDouble branch.
+// Clamp to [eps, 1-eps].  CondExp, not an asDouble branch.
 template <class Type>
 inline Type clamp01(const Type &x, const Type &eps) {
   Type lo = CppAD::CondExpLt(x, eps, eps, x);

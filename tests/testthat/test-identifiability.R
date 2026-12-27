@@ -22,8 +22,10 @@ test_that("the lambda anchor is refused when delta is fixed at 0 with gamma free
 
 test_that("family = 'gkw' warns that it is weakly identified", {
   d <- sim_kw(n = 150)
-  expect_warning(gkwqreg(y ~ x, data = d, tau = 0.5, family = "gkw"),
-                 "weakly identified")
+  ## the fit may also warn that it did not converge
+  w <- testthat::capture_warnings(gkwqreg(y ~ x, data = d, tau = 0.5,
+                                          family = "gkw"))
+  expect_match(w, "weakly identified", all = FALSE)
 })
 
 test_that("tau is validated and never estimated", {

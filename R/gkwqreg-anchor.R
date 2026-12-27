@@ -233,6 +233,30 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 }
 
 ## ---------------------------------------------------------------------------
+## log Q(tau) for a matrix of shapes in the order alpha, beta, gamma, delta,
+## lambda. It resolves quantiles that round to 0 or 1 on the natural scale.
+## ---------------------------------------------------------------------------
+
+.gkwq_log_quantile <- function(tau, P) {
+  g <- P[, 3L]
+  q2 <- P[, 4L] + 1
+  lz <- if (all(g %in% 1)) {
+    .log1mexp(log1p(-tau) / q2)
+  } else {
+    z <- stats::qbeta(tau, g, q2)
+    ## the upper tail gives log z its digits when z is near 1
+    ifelse(z > 0.5,
+           log1p(-stats::qbeta(tau, q2, g, lower.tail = FALSE)),
+           log(pmax(z, .Machine$double.xmin)))
+  }
+  ## log{1 - (1 - w)^(1 / beta)}; each log(1 - exp(.)) step is replaced by its
+  ## limit once its argument is negligible
+  lw <- lz / P[, 5L]
+  li <- ifelse(lw < -40, lw, log(-.log1mexp(lw))) - log(P[, 2L])
+  ifelse(li < -40, li, .log1mexp(-exp(li))) / P[, 1L]
+}
+
+## ---------------------------------------------------------------------------
 ## The log-density cascade (SPEC 3.5, hazards H1-H6).
 ##
 ## Never routed through gkwdist::dgkw: that returns -Inf in reachable corners
