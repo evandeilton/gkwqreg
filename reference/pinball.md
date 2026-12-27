@@ -47,8 +47,8 @@ vector with one entry per quantile level, named as the container's
 and
 [`quantile_process()`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md)
 name their columns just `"0.1"`, with no `tau=` prefix, because they
-build the names themselves via `format(tau, trim = TRUE)` rather than
-inheriting them from `object$fits`.
+build the names themselves rather than inheriting them from
+`object$fits`.
 
 ## Details
 

@@ -186,7 +186,7 @@ vuong_test(fb, fa)
 #>   model 2: kw / anchor alpha
 #> 
 #>   z = 9.268, p-value = < 2.2e-16
-#>   model 1 is favoured
+#>   model 1 is favored
 ```
 
 **The practical recommendation**: unless theory dictates an anchor,

@@ -13,7 +13,7 @@ about a quantile."><meta property="og:image" content="https://evandeilton.github
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,8 +91,8 @@ with one entry per quantile level, named as the container's <code>fits</code> li
 already is: <code>"tau=0.1"</code> and so on. That prefixed form is <strong>not</strong> the naming
 convention used elsewhere in this file – <code><a href="check_crossing.html">check_crossing()</a></code>, <code><a href="rearrange.html">rearrange()</a></code>
 and <code><a href="quantile_process.html">quantile_process()</a></code> name their columns just <code>"0.1"</code>, with no <code>tau=</code>
-prefix, because they build the names themselves via
-<code>format(tau, trim = TRUE)</code> rather than inheriting them from <code>object$fits</code>.</p>
+prefix, because they build the names themselves rather than inheriting
+them from <code>object$fits</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -115,10 +115,9 @@ Applying [`predict()`](https://rdrr.io/r/stats/predict.html) to the
 `"gkwqregs"` container returned by a vector-valued `tau` runs
 [`predict()`](https://rdrr.io/r/stats/predict.html) on each fit in turn.
 The results are bound column-wise into a single numeric matrix – columns
-named after the levels (e.g. `"0.25"`, via
-`format(object$taus, trim = TRUE)`) – **only when every level's result
-is a plain, dim-less numeric vector of the same length**, which holds
-for the default `type` (with `tau` left `NULL`), for
+named after the levels (e.g. `"0.25"` or `"0.5"`) – **only when every
+level's result is a plain, dim-less numeric vector of the same length**,
+which holds for the default `type` (with `tau` left `NULL`), for
 `type = "mu"`/`"mean"`/`"variance"`, and for `"density"`/`"probability"`
 when `elementwise = TRUE`. For any call where at least one level returns
 something else instead – a data frame (`type = "parameter"`/`"link"`), a

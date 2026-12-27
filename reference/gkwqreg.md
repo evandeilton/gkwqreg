@@ -785,7 +785,7 @@ vuong_test(fb, fa)
 #>   model 2: kw / anchor alpha
 #> 
 #>   z = 6.602, p-value = 4.064e-11
-#>   model 1 is favoured
+#>   model 1 is favored
 
 ## Saturating the nuisance part makes the choice nearly immaterial, which is
 ## the recommended default when theory does not dictate an anchor:
@@ -803,7 +803,7 @@ c(beta = coef(fbs)[["mu:x1"]], alpha = coef(fas)[["mu:x1"]])
 fits <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.25, 0.5, 0.75, 0.9),
                 family = "kw")
 round(coef(fits), 3)   # one column per level: the estimated quantile process
-#>                     0.10   0.25  0.50  0.75  0.90
+#>                      0.1   0.25   0.5  0.75   0.9
 #> mu:(Intercept)    -1.454 -0.736 0.028 0.817 1.594
 #> mu:x1              0.771  0.880 1.053 1.287 1.558
 #> alpha:(Intercept)  0.660  0.665 0.664 0.655 0.641
@@ -814,7 +814,7 @@ round(coef(fits), 3)   # one column per level: the estimated quantile process
 check_crossing(fits)
 #> 
 #> Quantile crossing check
-#> levels: 0.10, 0.25, 0.50, 0.75, 0.90
+#> levels: 0.1, 0.25, 0.5, 0.75, 0.9
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 0 of 300 (0.00%)
@@ -834,10 +834,11 @@ anova(fit, fit_ekw)    # kw is nested in ekw: one degree of freedom
 ## AIC -- and read the `converged` column before either of them, since a
 ## richer family that failed to converge can still post the best logLik:
 compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
+#> Warning: no converged fit for ‘kkw’; listed last and not comparable with the other rows.
 #>   family anchor df   logLik       AIC       BIC    pinball converged
 #> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE
 #> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE
-#> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE
-#> 4   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
+#> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
+#> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE
 # }
 ```

@@ -17,7 +17,7 @@ null hypothesis of restriction exists and no degrees of freedom remain."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,8 @@ comparison of two anchors.</p></dd>
 <dd><p>the two-sided p-value \(2\,\Phi(-|Z|)\).</p></dd>
 
 <dt><code>n</code></dt>
-<dd><p>the number of observations, common to both fits.</p></dd>
+<dd><p>the sample size \(N\): the number of observations, or the sum
+of the weights in weighted fits.</p></dd>
 
 <dt><code>model1</code>,<code>model2</code></dt>
 <dd><p>character labels of the form
@@ -108,7 +109,7 @@ comparison of two anchors.</p></dd>
 
 
 </dl><p>The <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method reports the two labels, the statistic, the p-value, and
-the verdict at the five per cent level.</p>
+the verdict at the five percent level.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -128,29 +129,29 @@ that one model is nearer, never that it is right.</p>
     <h2 id="the-statistic">The statistic<a class="anchor" aria-label="anchor" href="#the-statistic"></a></h2>
 
 
-<p>Write \(\ell_{ki}(\hat\theta_k)\) for the log-likelihood contribution of
-observation \(i\) under model \(k\), stored in <code>object$loglik_i</code>, and let</p>
+<p>Write \(\ell_{ki}(\hat\theta_k)\) for the log-density of observation
+\(i\) under model \(k\), and let</p>
 <p>$$m_i = \ell_{1i}(\hat\theta_1) - \ell_{2i}(\hat\theta_2), \qquad
-      i = 1, \ldots, n.$$</p>
-<p>Here \(n\) is the number of observations, <code>object$nobs</code>. If the fits
-carry prior weights, each \(\ell_{ki}\) already includes its own weight
-(as in <code><a href="gkwqreg.html">gkwqreg()</a></code>), but \(n\) is not itself reweighted, so the sample
-mean and variance below are the ordinary (unweighted) mean and variance of
-those already-weighted terms. That is exact whenever the weights are
-constant, the unweighted case included, because the common factor cancels
-between the numerator and \(s\); it is a reasonable approximation, not an
-exact weighted extension of Vuong's test, when the weights vary across
-observations.</p>
+      i = 1, \ldots, n,$$</p>
+<p>with \(n\) the number of rows. Prior weights \(w_i\) are read as replication
+counts, as in the rest of the package: a row of weight \(w_i\) stands for
+\(w_i\) equal observations, the sample size is \(N = \sum_i w_i\), and
+the test is the one the replicated rows would give. Without weights
+\(w_i = 1\) and \(N = n\). Multiplying every weight by a constant
+therefore changes the statistic, because it changes the amount of data the
+weights declare; weights that are not counts, such as sampling weights, do not
+give a valid reference here. Rows with zero weight are left out.</p>
 <p>With <code>correction = TRUE</code> these differences are shifted by the per-observation
 share of the dimension penalty,</p>
-<p>$$\tilde m_i = m_i - \frac{(p_1 - p_2)\log n}{2n},$$</p>
+<p>$$\tilde m_i = m_i - \frac{(p_1 - p_2)\log N}{2N},$$</p>
 <p>where \(p_k\) is the number of coefficients estimated by model \(k\); with
 <code>correction = FALSE</code>, \(\tilde m_i = m_i\). The reported statistic is the
 studentized mean</p>
-<p>$$Z = \frac{\sqrt{n}\, \bar{\tilde m}}{s}, \qquad
-      s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (\tilde m_i - \bar{\tilde m})^2,$$</p>
-<p>with \(s\) the ordinary sample standard deviation, as computed by
-<code><a href="https://rdrr.io/r/stats/sd.html" class="external-link">stats::sd()</a></code>. Under \(H_0\), and for strictly non-nested models,
+<p>$$Z = \frac{\sqrt{N}\, \bar{\tilde m}}{s}, \qquad
+      \bar{\tilde m} = \frac{1}{N} \sum_{i=1}^{n} w_i \tilde m_i, \qquad
+      s^2 = \frac{1}{N - 1} \sum_{i=1}^{n} w_i (\tilde m_i - \bar{\tilde m})^2,$$</p>
+<p>with \(s\) the ordinary sample standard deviation when there are no
+weights. Under \(H_0\), and for strictly non-nested models,
 \(Z\) converges in distribution to a standard normal, so the two-sided
 p-value is \(2\,\Phi(-|Z|)\).</p>
 <p>The denominator is what distinguishes this from a naive comparison of
@@ -164,16 +165,16 @@ driven by a handful of points is not.</p>
     <h2 id="reading-the-sign">Reading the sign<a class="anchor" aria-label="anchor" href="#reading-the-sign"></a></h2>
 
 
-<p>The sign of \(Z\) points at the favoured model, and the p-value says
-whether the data support the preference at all.</p><ul><li><p>\(Z &gt; 0\) with a small p-value: model 1, that is <code>object</code>, is favoured.</p></li>
-<li><p>\(Z &lt; 0\) with a small p-value: model 2, that is <code>object2</code>, is favoured.</p></li>
+<p>The sign of \(Z\) points at the favored model, and the p-value says
+whether the data support the preference at all.</p><ul><li><p>\(Z &gt; 0\) with a small p-value: model 1, that is <code>object</code>, is favored.</p></li>
+<li><p>\(Z &lt; 0\) with a small p-value: model 2, that is <code>object2</code>, is favored.</p></li>
 <li><p>a large p-value: the data do not discriminate between the two. This is a
 genuine third conclusion and not a failure to establish a preference: it
 states that both models sit at the same Kullback-Leibler distance from the
 truth as far as these data can tell. For an anchor comparison it is the
 expected outcome once the nuisance parameters are saturated, and the
 example below shows exactly that.</p></li>
-</ul><p>The <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method states the verdict at the conventional five per cent
+</ul><p>The <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method states the verdict at the conventional five percent
 level.</p>
     </div>
     <div class="section level2">
@@ -184,21 +185,18 @@ level.</p>
 rewards the more flexible model for its flexibility alone. The correction
 subtracts half the difference of BIC penalties, spread evenly over the
 observations. Summing the corrected differences shows what it buys:</p>
-<p>$$\sum_{i=1}^{n} \tilde m_i \;=\; \ell_1 - \ell_2
-      - \frac{(p_1 - p_2)\log n}{2}
+<p>$$\sum_{i=1}^{n} w_i \tilde m_i \;=\; \ell_1 - \ell_2
+      - \frac{(p_1 - p_2)\log N}{2}
       \;=\; \frac{\mathrm{BIC}_2 - \mathrm{BIC}_1}{2},$$</p>
-<p>since \(\mathrm{BIC}_k = -2\ell_k + p_k \log n\). The corrected numerator is
-thus one half of the BIC difference, oriented so that a positive value favours
+<p>since \(\mathrm{BIC}_k = -2\ell_k + p_k \log N\). The corrected numerator is
+thus one half of the BIC difference, oriented so that a positive value favors
 model 1, and the test is a formal significance statement about a BIC
 comparison rather than an informal reading of one. When \(p_1 = p_2\) the
 correction term vanishes identically and the two settings of <code>correction</code>
 agree to the last digit.</p>
-<p>The \(n\) here is the same <code>object$nobs</code> used throughout this page, not
-<code>object$nobs_eff</code> (the sum of the prior weights) that a single fit's own
-<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and the <code>BIC</code> column of <code><a href="compare_families.html">compare_families()</a></code> are built on. The two
-coincide when weights are constant, which is also when the identity above
-matches <code>object$bic</code> exactly; under weights that vary across observations
-the two BICs diverge, for the reason given in <em>The statistic</em>.</p>
+<p>The \(N\) here is <code>object$nobs_eff</code>, the one behind a fit's own <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and
+the <code>BIC</code> column of <code><a href="compare_families.html">compare_families()</a></code>, so the identity holds with and
+without weights.</p>
     </div>
     <div class="section level2">
     <h2 id="when-this-test-does-not-apply">When this test does not apply<a class="anchor" aria-label="anchor" href="#when-this-test-does-not-apply"></a></h2>
@@ -214,7 +212,7 @@ everything else.</p>
 observations, both of which are checked. Fits at different levels answer
 different questions and their likelihoods are not commensurable; fits on
 different samples give differences \(m_i\) that are not paired.</p>
-<p>Two further situations stop with an error rather than returning a value.
+<p>Three further situations stop with an error rather than returning a value.
 Comparing a fit with itself – the same family, anchor, covariates, links,
 link scales and offsets in every part – is refused, since there would then
 be no second model left for the test to weigh against the first; differing
@@ -224,7 +222,10 @@ per-observation differences
 \(m_i\) (\(\tilde m_i\) under <code>correction = TRUE</code>) happen to be
 numerically constant across every observation, their sample variance
 \(s^2\) is zero and \(Z\) is <code>0/0</code>: an undefined statistic, not a tie,
-so the function stops rather than report one.</p>
+so the function stops rather than report one, as it does when a
+log-likelihood contribution is not finite. Finally, weights that sum to one
+or less are refused, since read as counts they hold no sample to test.</p>
+<p>A fit that did not report convergence is accepted with a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -262,11 +263,11 @@ why two anchors are two models.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model 2: kw / anchor alpha</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   z = 6.316, p-value = 2.679e-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favoured</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favored</span>
 <span class="r-in"><span><span class="co">##   z = 6.316, p-value = 2.679e-10</span></span></span>
-<span class="r-in"><span><span class="co">##   model 1 is favoured</span></span></span>
+<span class="r-in"><span><span class="co">##   model 1 is favored</span></span></span>
 <span class="r-in"><span><span class="co">## z is large and positive, so model 1 -- the beta anchor, the one the data</span></span></span>
-<span class="r-in"><span><span class="co">## were generated under -- is favoured decisively.</span></span></span>
+<span class="r-in"><span><span class="co">## were generated under -- is favored decisively.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Both fits estimate three coefficients, so the dimension correction is</span></span></span>
 <span class="r-in"><span><span class="co">## identically zero and switching it off changes nothing.</span></span></span>
@@ -290,9 +291,9 @@ why two anchors are two models.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model 2: kw / anchor alpha</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   z = 1.62, p-value = 0.1052</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   neither model is favoured</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   neither model is favored</span>
 <span class="r-in"><span><span class="co">##   z = 1.62, p-value = 0.1052</span></span></span>
-<span class="r-in"><span><span class="co">##   neither model is favoured</span></span></span>
+<span class="r-in"><span><span class="co">##   neither model is favored</span></span></span>
 <span class="r-in"><span><span class="co">## The evidence has evaporated. Saturation has turned two different models</span></span></span>
 <span class="r-in"><span><span class="co">## into two parametrizations of very nearly the same one.</span></span></span>
 <span class="r-in"><span></span></span>
@@ -307,11 +308,11 @@ why two anchors are two models.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model 2: beta / anchor gamma</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   z = 6.898, p-value = 5.277e-12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favoured</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favored</span>
 <span class="r-in"><span><span class="co">##   z = 6.898, p-value = 5.277e-12</span></span></span>
-<span class="r-in"><span><span class="co">##   model 1 is favoured</span></span></span>
+<span class="r-in"><span><span class="co">##   model 1 is favored</span></span></span>
 <span class="r-in"><span><span class="co">## "kw" is the family the data were actually generated from, so it is no</span></span></span>
-<span class="r-in"><span><span class="co">## surprise that it is favoured decisively over the misspecified "beta" fit.</span></span></span>
+<span class="r-in"><span><span class="co">## surprise that it is favored decisively over the misspecified "beta" fit.</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

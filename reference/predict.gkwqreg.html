@@ -15,7 +15,7 @@ derived from the same fitted conditional distribution."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,7 +153,7 @@ matrix with zero columns.</p></li>
 </ul><p>Applying <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> to the <code>"gkwqregs"</code> container returned by a vector-valued
 <code>tau</code> runs <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> on each fit in turn. The results are bound
 column-wise into a single numeric matrix – columns named after the levels
-(e.g. <code>"0.25"</code>, via <code>format(object$taus, trim = TRUE)</code>) – <strong>only when
+(e.g. <code>"0.25"</code> or <code>"0.5"</code>) – <strong>only when
 every level's result is a plain, dim-less numeric vector of the same
 length</strong>, which holds for the default <code>type</code> (with <code>tau</code> left <code>NULL</code>), for
 <code>type = "mu"</code>/<code>"mean"</code>/<code>"variance"</code>, and for <code>"density"</code>/<code>"probability"</code>

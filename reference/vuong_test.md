@@ -47,7 +47,8 @@ An object of class `"gkwq_vuong"`: a list with components
 
 - `n`:
 
-  the number of observations, common to both fits.
+  the sample size \\N\\: the number of observations, or the sum of the
+  weights in weighted fits.
 
 - `model1`,`model2`:
 
@@ -63,8 +64,8 @@ An object of class `"gkwq_vuong"`: a list with components
   the value of `correction` that was used.
 
 The [`print()`](https://rdrr.io/r/base/print.html) method reports the
-two labels, the statistic, the p-value, and the verdict at the five per
-cent level.
+two labels, the statistic, the p-value, and the verdict at the five
+percent level.
 
 ## Details
 
@@ -84,41 +85,39 @@ rejecting \\H_0\\ says that one model is nearer, never that it is right.
 
 ## The statistic
 
-Write \\\ell\_{ki}(\hat\theta_k)\\ for the log-likelihood contribution
-of observation \\i\\ under model \\k\\, stored in `object$loglik_i`, and
-let
+Write \\\ell\_{ki}(\hat\theta_k)\\ for the log-density of observation
+\\i\\ under model \\k\\, and let
 
 \$\$m_i = \ell\_{1i}(\hat\theta_1) - \ell\_{2i}(\hat\theta_2), \qquad i
-= 1, \ldots, n.\$\$
+= 1, \ldots, n,\$\$
 
-Here \\n\\ is the number of observations, `object$nobs`. If the fits
-carry prior weights, each \\\ell\_{ki}\\ already includes its own weight
-(as in
-[`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)),
-but \\n\\ is not itself reweighted, so the sample mean and variance
-below are the ordinary (unweighted) mean and variance of those
-already-weighted terms. That is exact whenever the weights are constant,
-the unweighted case included, because the common factor cancels between
-the numerator and \\s\\; it is a reasonable approximation, not an exact
-weighted extension of Vuong's test, when the weights vary across
-observations.
+with \\n\\ the number of rows. Prior weights \\w_i\\ are read as
+replication counts, as in the rest of the package: a row of weight
+\\w_i\\ stands for \\w_i\\ equal observations, the sample size is \\N =
+\sum_i w_i\\, and the test is the one the replicated rows would give.
+Without weights \\w_i = 1\\ and \\N = n\\. Multiplying every weight by a
+constant therefore changes the statistic, because it changes the amount
+of data the weights declare; weights that are not counts, such as
+sampling weights, do not give a valid reference here. Rows with zero
+weight are left out.
 
 With `correction = TRUE` these differences are shifted by the
 per-observation share of the dimension penalty,
 
-\$\$\tilde m_i = m_i - \frac{(p_1 - p_2)\log n}{2n},\$\$
+\$\$\tilde m_i = m_i - \frac{(p_1 - p_2)\log N}{2N},\$\$
 
 where \\p_k\\ is the number of coefficients estimated by model \\k\\;
 with `correction = FALSE`, \\\tilde m_i = m_i\\. The reported statistic
 is the studentized mean
 
-\$\$Z = \frac{\sqrt{n}\\ \bar{\tilde m}}{s}, \qquad s^2 = \frac{1}{n -
-1} \sum\_{i=1}^{n} (\tilde m_i - \bar{\tilde m})^2,\$\$
+\$\$Z = \frac{\sqrt{N}\\ \bar{\tilde m}}{s}, \qquad \bar{\tilde m} =
+\frac{1}{N} \sum\_{i=1}^{n} w_i \tilde m_i, \qquad s^2 = \frac{1}{N - 1}
+\sum\_{i=1}^{n} w_i (\tilde m_i - \bar{\tilde m})^2,\$\$
 
-with \\s\\ the ordinary sample standard deviation, as computed by
-[`stats::sd()`](https://rdrr.io/r/stats/sd.html). Under \\H_0\\, and for
-strictly non-nested models, \\Z\\ converges in distribution to a
-standard normal, so the two-sided p-value is \\2\\\Phi(-\|Z\|)\\.
+with \\s\\ the ordinary sample standard deviation when there are no
+weights. Under \\H_0\\, and for strictly non-nested models, \\Z\\
+converges in distribution to a standard normal, so the two-sided p-value
+is \\2\\\Phi(-\|Z\|)\\.
 
 The denominator is what distinguishes this from a naive comparison of
 log-likelihoods. A difference in total log-likelihood says nothing on
@@ -129,14 +128,14 @@ large advantage driven by a handful of points is not.
 
 ## Reading the sign
 
-The sign of \\Z\\ points at the favoured model, and the p-value says
+The sign of \\Z\\ points at the favored model, and the p-value says
 whether the data support the preference at all.
 
 - \\Z \> 0\\ with a small p-value: model 1, that is `object`, is
-  favoured.
+  favored.
 
 - \\Z \< 0\\ with a small p-value: model 2, that is `object2`, is
-  favoured.
+  favored.
 
 - a large p-value: the data do not discriminate between the two. This is
   a genuine third conclusion and not a failure to establish a
@@ -147,7 +146,7 @@ whether the data support the preference at all.
   that.
 
 The [`print()`](https://rdrr.io/r/base/print.html) method states the
-verdict at the conventional five per cent level.
+verdict at the conventional five percent level.
 
 ## The dimension correction
 
@@ -157,24 +156,20 @@ correction subtracts half the difference of BIC penalties, spread evenly
 over the observations. Summing the corrected differences shows what it
 buys:
 
-\$\$\sum\_{i=1}^{n} \tilde m_i \\=\\ \ell_1 - \ell_2 - \frac{(p_1 -
-p_2)\log n}{2} \\=\\ \frac{\mathrm{BIC}\_2 - \mathrm{BIC}\_1}{2},\$\$
+\$\$\sum\_{i=1}^{n} w_i \tilde m_i \\=\\ \ell_1 - \ell_2 - \frac{(p_1 -
+p_2)\log N}{2} \\=\\ \frac{\mathrm{BIC}\_2 - \mathrm{BIC}\_1}{2},\$\$
 
-since \\\mathrm{BIC}\_k = -2\ell_k + p_k \log n\\. The corrected
+since \\\mathrm{BIC}\_k = -2\ell_k + p_k \log N\\. The corrected
 numerator is thus one half of the BIC difference, oriented so that a
-positive value favours model 1, and the test is a formal significance
+positive value favors model 1, and the test is a formal significance
 statement about a BIC comparison rather than an informal reading of one.
 When \\p_1 = p_2\\ the correction term vanishes identically and the two
 settings of `correction` agree to the last digit.
 
-The \\n\\ here is the same `object$nobs` used throughout this page, not
-`object$nobs_eff` (the sum of the prior weights) that a single fit's own
+The \\N\\ here is `object$nobs_eff`, the one behind a fit's own
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) and the `BIC` column of
-[`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
-are built on. The two coincide when weights are constant, which is also
-when the identity above matches `object$bic` exactly; under weights that
-vary across observations the two BICs diverge, for the reason given in
-*The statistic*.
+[`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md),
+so the identity holds with and without weights.
 
 ## When this test does not apply
 
@@ -191,17 +186,21 @@ observations, both of which are checked. Fits at different levels answer
 different questions and their likelihoods are not commensurable; fits on
 different samples give differences \\m_i\\ that are not paired.
 
-Two further situations stop with an error rather than returning a value.
-Comparing a fit with itself – the same family, anchor, covariates,
-links, link scales and offsets in every part – is refused, since there
-would then be no second model left for the test to weigh against the
-first; differing in any of those (for instance, two link functions on
-the same family and covariates) remains a valid non-nested comparison.
-Separately, if the per-observation differences \\m_i\\ (\\\tilde m_i\\
-under `correction = TRUE`) happen to be numerically constant across
-every observation, their sample variance \\s^2\\ is zero and \\Z\\ is
-`0/0`: an undefined statistic, not a tie, so the function stops rather
-than report one.
+Three further situations stop with an error rather than returning a
+value. Comparing a fit with itself – the same family, anchor,
+covariates, links, link scales and offsets in every part – is refused,
+since there would then be no second model left for the test to weigh
+against the first; differing in any of those (for instance, two link
+functions on the same family and covariates) remains a valid non-nested
+comparison. Separately, if the per-observation differences \\m_i\\
+(\\\tilde m_i\\ under `correction = TRUE`) happen to be numerically
+constant across every observation, their sample variance \\s^2\\ is zero
+and \\Z\\ is `0/0`: an undefined statistic, not a tie, so the function
+stops rather than report one, as it does when a log-likelihood
+contribution is not finite. Finally, weights that sum to one or less are
+refused, since read as counts they hold no sample to test.
+
+A fit that did not report convergence is accepted with a warning.
 
 ## References
 
@@ -242,11 +241,11 @@ vuong_test(f_beta, f_alpha)
 #>   model 2: kw / anchor alpha
 #> 
 #>   z = 6.316, p-value = 2.679e-10
-#>   model 1 is favoured
+#>   model 1 is favored
 ##   z = 6.316, p-value = 2.679e-10
-##   model 1 is favoured
+##   model 1 is favored
 ## z is large and positive, so model 1 -- the beta anchor, the one the data
-## were generated under -- is favoured decisively.
+## were generated under -- is favored decisively.
 
 ## Both fits estimate three coefficients, so the dimension correction is
 ## identically zero and switching it off changes nothing.
@@ -270,9 +269,9 @@ vuong_test(s_beta, s_alpha)
 #>   model 2: kw / anchor alpha
 #> 
 #>   z = 1.62, p-value = 0.1052
-#>   neither model is favoured
+#>   neither model is favored
 ##   z = 1.62, p-value = 0.1052
-##   neither model is favoured
+##   neither model is favored
 ## The evidence has evaporated. Saturation has turned two different models
 ## into two parametrizations of very nearly the same one.
 
@@ -287,9 +286,9 @@ vuong_test(f_beta, f_bet)
 #>   model 2: beta / anchor gamma
 #> 
 #>   z = 6.898, p-value = 5.277e-12
-#>   model 1 is favoured
+#>   model 1 is favored
 ##   z = 6.898, p-value = 5.277e-12
-##   model 1 is favoured
+##   model 1 is favored
 ## "kw" is the family the data were actually generated from, so it is no
-## surprise that it is favoured decisively over the misspecified "beta" fit.
+## surprise that it is favored decisively over the misspecified "beta" fit.
 ```

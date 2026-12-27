@@ -31,7 +31,7 @@ the density, the mean and the variance are all available from it."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -721,7 +721,7 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model 2: kw / anchor alpha</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   z = 6.602, p-value = 4.064e-11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favoured</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favored</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Saturating the nuisance part makes the choice nearly immaterial, which is</span></span></span>
 <span class="r-in"><span><span class="co">## the recommended default when theory does not dictate an anchor:</span></span></span>
@@ -739,7 +739,7 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu">gkwqreg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="fl">0.9</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>   <span class="co"># one column per level: the estimated quantile process</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                     0.10   0.25  0.50  0.75  0.90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      0.1   0.25   0.5  0.75   0.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mu:(Intercept)    -1.454 -0.736 0.028 0.817 1.594</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mu:x1              0.771  0.880 1.053 1.287 1.558</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha:(Intercept)  0.660  0.665 0.664 0.655 0.641</span>
@@ -750,7 +750,7 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-in"><span><span class="fu"><a href="check_crossing.html">check_crossing</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Quantile crossing check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.10, 0.25, 0.50, 0.75, 0.90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.1, 0.25, 0.5, 0.75, 0.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> source: independently fitted models, one per level</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rows with a crossing: 0 of 300 (0.00%)</span>
@@ -770,11 +770,12 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-in"><span><span class="co">## AIC -- and read the `converged` column before either of them, since a</span></span></span>
 <span class="r-in"><span><span class="co">## richer family that failed to converge can still post the best logLik:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="compare_families.html">compare_families</a></span><span class="op">(</span><span class="va">fit</span>, families <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"kkw"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>no converged fit for ‘kkw’; listed last and not comparable with the other rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   family anchor df   logLik       AIC       BIC    pinball converged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709514     FALSE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

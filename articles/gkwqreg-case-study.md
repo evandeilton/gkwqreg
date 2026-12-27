@@ -198,7 +198,7 @@ plot(qp, parm = c("mu:age", "mu:sexmale"))
 check_crossing(fits)
 #> 
 #> Quantile crossing check
-#> levels: 0.10, 0.25, 0.50, 0.75, 0.90
+#> levels: 0.1, 0.25, 0.5, 0.75, 0.9
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 0 of 298 (0.00%)

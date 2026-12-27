@@ -57,7 +57,7 @@ An object of class `"gkwq_process"`, a list with components
   Coefficient matrix, one row per model coefficient and one column per
   level. Rows are named `"part:term"` (for example `"mu:x"`,
   `"alpha:(Intercept)"`); columns are named by level as plain formatted
-  numbers (`"0.1"`, via `format(tau, trim = TRUE)` – not
+  numbers (`"0.1"` – not
   [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md)'s
   `"tau=0.1"` form).
 
@@ -210,11 +210,11 @@ d <- data.frame(y = y, x = x)
 fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
 qp <- quantile_process(fit, taus = c(0.1, 0.25, 0.5, 0.75, 0.9))
 round(qp$coef, 3)
-#>                     0.10   0.25  0.50  0.75  0.90
+#>                      0.1   0.25   0.5  0.75   0.9
 #> mu:(Intercept)    -1.180 -0.409 0.436 1.342 2.272
 #> mu:x               0.750  0.891 1.116 1.425 1.789
 #> alpha:(Intercept)  0.664  0.680 0.688 0.685 0.675
-#>                     0.10   0.25  0.50  0.75  0.90
+#>                      0.1   0.25   0.5  0.75   0.9
 #> mu:(Intercept)    -1.180 -0.409 0.436 1.342 2.272
 #> mu:x               0.750  0.891 1.116 1.425 1.789
 #> alpha:(Intercept)  0.664  0.680 0.688 0.685 0.675

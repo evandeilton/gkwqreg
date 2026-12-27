@@ -13,7 +13,7 @@ is not a conditional distribution at all. qcrossing() is an alias."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,7 +108,7 @@ a stable signature.</p></dd>
 <dt><code>Q</code></dt>
 <dd><p>The \(n \times m\) matrix of fitted quantiles, rows in
 the order of the evaluation data and columns named by level, as plain
-formatted numbers (<code>"0.1"</code>, via <code>format(tau, trim = TRUE)</code>) – not
+formatted numbers (<code>"0.1"</code>) – not
 <code><a href="pinball.html">pinball()</a></code>'s <code>"tau=0.1"</code> form (see that function's Value section for
 why the two differ).</p></dd>
 
@@ -212,7 +212,7 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-in"><span><span class="fu">check_crossing</span><span class="op">(</span><span class="va">fit</span>, taus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span>, by <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Quantile crossing check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> source: quantiles implied by ONE fitted distribution</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rows with a crossing: 0 of 120 (0.00%)</span>
@@ -230,7 +230,7 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-in"><span><span class="fu">check_crossing</span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Quantile crossing check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> source: independently fitted models, one per level</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rows with a crossing: 0 of 120 (0.00%)</span>
@@ -245,7 +245,7 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-in"><span><span class="va">cr</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Quantile crossing check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> source: independently fitted models, one per level</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rows with a crossing: 44 of 201 (21.89%)</span>
@@ -260,11 +260,11 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-in"><span><span class="va">cr</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="va">cr</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">n</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      tau_lo tau_hi  n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.65   0.60   0.65  2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.70   0.65   0.70 11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.7    0.65   0.70 11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.75   0.70   0.75 19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.80   0.75   0.80 26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.8    0.75   0.80 26</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.85   0.80   0.85 32</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.90   0.85   0.90 38</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.9    0.85   0.90 38</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.95   0.90   0.95 44</span>
 <span class="r-in"><span><span class="co">#&gt;      tau_lo tau_hi  n</span></span></span>
 <span class="r-in"><span><span class="co">#&gt; 0.65   0.60   0.65  2</span></span></span>

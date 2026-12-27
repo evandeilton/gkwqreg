@@ -213,7 +213,7 @@ container of independent fits rather than one pooled object.
 fits <- gkwqreg(y ~ x + z, data = dat, tau = c(0.1, 0.25, 0.5, 0.75, 0.9),
                 family = "kw")
 round(coef(fits), 3)
-#>                     0.10   0.25   0.50   0.75   0.90
+#>                      0.1   0.25    0.5   0.75    0.9
 #> mu:(Intercept)    -1.140 -0.391  0.409  1.223  2.007
 #> mu:x               0.782  0.906  1.096  1.340  1.612
 #> mu:z1             -0.440 -0.504 -0.590 -0.679 -0.754
@@ -240,7 +240,7 @@ increase with `tau`:
 check_crossing(fits)
 #> 
 #> Quantile crossing check
-#> levels: 0.10, 0.25, 0.50, 0.75, 0.90
+#> levels: 0.1, 0.25, 0.5, 0.75, 0.9
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 0 of 400 (0.00%)

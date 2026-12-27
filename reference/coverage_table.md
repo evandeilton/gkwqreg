@@ -106,11 +106,11 @@ d$y <- gkwdist::rkw(400, alpha = exp(0.2 + 0.8 * d$x), beta = 2)
 fit <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "beta")
 coverage_table(fit, by = ~ x)
 #> Coverage of the fitted quantiles, by x
-#>                  n tau=0.10 tau=0.25 tau=0.50 tau=0.75 tau=0.90
-#> (all)          400    0.095    0.218    0.498    0.765    0.900
-#> [0.0131,0.333] 134    0.149    0.261    0.575    0.754    0.866
-#> (0.333,0.644]  133    0.098    0.203    0.496    0.752    0.902
-#> (0.644,0.996]  133    0.038    0.188    0.421    0.789    0.932
+#>                  n tau=0.1 tau=0.25 tau=0.5 tau=0.75 tau=0.9
+#> (all)          400   0.095    0.218   0.498    0.765   0.900
+#> [0.0131,0.333] 134   0.149    0.261   0.575    0.754   0.866
+#> (0.333,0.644]  133   0.098    0.203   0.496    0.752   0.902
+#> (0.644,0.996]  133   0.038    0.188   0.421    0.789   0.932
 #> Largest deviation from the nominal level: 2.4 standard errors.
 #> Kolmogorov-Smirnov distance of the PIT from uniform: 0.0437
 ```

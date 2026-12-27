@@ -13,7 +13,7 @@ explain when that happens and which number to act on."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,8 +94,9 @@ here is an error.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per entry of <code>families</code>, ordered by increasing
-<code>AIC</code> with failures last, and with row names reset. Its columns are</p><dl><dt><code>family</code></dt>
+    <p>A data frame with one row per entry of <code>families</code>, the converged fits first
+and by increasing <code>AIC</code>, then those that did not converge, then failures, with
+row names reset. Its columns are</p><dl><dt><code>family</code></dt>
 <dd><p>the family fitted in that row.</p></dd>
 
 <dt><code>anchor</code></dt>
@@ -138,9 +139,10 @@ result and worth reading.</p>
 <p>A family that fails to fit is not silently dropped. It contributes a row of
 <code>NA</code> values with <code>converged = FALSE</code>, so an absent family is visible as an
 absence rather than as nothing at all. The <code>converged</code> column carries the
-optimizer's own verdict, and a row reporting <code>FALSE</code> should be excluded from
-the ranking rather than interpreted: an unconverged fit's log-likelihood is
-a lower bound on its maximum, so its AIC is not comparable with the rest.</p>
+optimizer's own verdict. Rows reporting <code>FALSE</code> are listed after the converged
+ones, whatever their AIC, and named in a warning: an unconverged fit's
+log-likelihood is a lower bound on its maximum, so its AIC is not comparable
+with the rest.</p>
     </div>
     <div class="section level2">
     <h2 id="the-three-criteria">The three criteria<a class="anchor" aria-label="anchor" href="#the-three-criteria"></a></h2>
@@ -155,9 +157,8 @@ the prior weights for that refit, not the row count <code>nobs</code>: a weight 
 \(w\) multiplies a row's log-density as though it were \(w\) replicated
 observations, so the dimension penalty has to sit on that same effective
 scale, or a heavily weighted refit would be penalized as though it had seen
-only as many observations as there are rows. The two coincide whenever
-weights are constant, the unweighted case included; see <code><a href="vuong_test.html">vuong_test()</a></code> for
-the fuller account of the same distinction.</p>
+only as many observations as there are rows. The two coincide without
+weights.</p>
 <p>Both are computed from the whole conditional density and differ only in how
 hard they penalize dimension: \(\log n\) exceeds 2 for any \(n \ge 8\),
 so BIC prefers smaller models and is consistent for the true model when it

@@ -1,5 +1,25 @@
 # Changelog
 
+## gkwqreg 0.2.2
+
+- [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  reads weights as replication counts, as the rest of the package does:
+  a weighted fit now gives the statistic of the replicated rows. Before,
+  the statistic of a weighted fit was only approximate. Unweighted fits
+  are unaffected.
+- [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  warns when a fit did not report convergence.
+- [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
+  lists the families that did not converge after the converged ones and
+  names them in a warning. Before, such a fit could take a place in the
+  ranking by AIC.
+- [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+  returns `NA`, with a warning, for the standard error of an effect
+  without a positive variance. Before, it returned zero.
+- Quantile levels are named as they are written: `"tau=0.5"` and `"0.5"`
+  also beside `0.25`, where they were `"tau=0.50"` and `"0.50"`. Code
+  that selects a fit or a column by the padded name needs the new one.
+
 ## gkwqreg 0.2.1
 
 - The model-based covariance is now named for what it is: `"observed"`
@@ -112,12 +132,12 @@ Generalized Kumaraswamy families.
 - Wald, likelihood-ratio, profile, bootstrap and sandwich inference.
   `estfun()` and `bread()` are registered when `sandwich` is installed,
   so
-  [`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+  [`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
   and
   [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
   work directly.
-  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
+  [`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)
   is not supported: it needs working residuals and a single design
   matrix aligned with the scores, which a multi-part model does not
   have. Use `vcov(type = "sandwich")` instead.

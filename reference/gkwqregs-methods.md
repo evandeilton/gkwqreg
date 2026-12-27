@@ -136,13 +136,13 @@ fits
 #>     family = "kw")
 #> 
 #> Coefficients by tau:
-#>                      0.25   0.50   0.75
+#>                      0.25    0.5   0.75
 #> mu:(Intercept)    -0.3503 0.4088 1.2208
 #> mu:x1              0.6959 0.8630 1.0947
 #> alpha:(Intercept)  0.7935 0.7908 0.7818
 
 round(coef(fits), 4)
-#>                      0.25   0.50   0.75
+#>                      0.25    0.5   0.75
 #> mu:(Intercept)    -0.3503 0.4088 1.2208
 #> mu:x1              0.6959 0.8630 1.0947
 #> alpha:(Intercept)  0.7935 0.7908 0.7818
@@ -153,10 +153,10 @@ round(coef(fits), 4)
 Q <- fitted(fits)
 dim(Q)
 #> [1] 300   3
-colnames(Q)                   # the levels, formatted: "0.25" "0.50" "0.75"
-#> [1] "0.25" "0.50" "0.75"
+colnames(Q)                   # the levels, as written: "0.25" "0.5" "0.75"
+#> [1] "0.25" "0.5"  "0.75"
 colMeans(dat$y <= Q)          # 0.25, 0.46, 0.73: coverage at each level
-#> 0.25 0.50 0.75 
+#> 0.25  0.5 0.75 
 #> 0.25 0.46 0.73 
 
 ## Each level is a separate fit, so nothing forces the columns to be

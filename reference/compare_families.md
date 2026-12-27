@@ -47,8 +47,9 @@ compare_families(
 
 ## Value
 
-A data frame with one row per entry of `families`, ordered by increasing
-`AIC` with failures last, and with row names reset. Its columns are
+A data frame with one row per entry of `families`, the converged fits
+first and by increasing `AIC`, then those that did not converge, then
+failures, with row names reset. Its columns are
 
 - `family`:
 
@@ -100,10 +101,10 @@ which is why `anchor` is a column of the result and worth reading.
 A family that fails to fit is not silently dropped. It contributes a row
 of `NA` values with `converged = FALSE`, so an absent family is visible
 as an absence rather than as nothing at all. The `converged` column
-carries the optimizer's own verdict, and a row reporting `FALSE` should
-be excluded from the ranking rather than interpreted: an unconverged
-fit's log-likelihood is a lower bound on its maximum, so its AIC is not
-comparable with the rest.
+carries the optimizer's own verdict. Rows reporting `FALSE` are listed
+after the converged ones, whatever their AIC, and named in a warning: an
+unconverged fit's log-likelihood is a lower bound on its maximum, so its
+AIC is not comparable with the rest.
 
 ## The three criteria
 
@@ -119,9 +120,7 @@ the prior weights for that refit, not the row count `nobs`: a weight of
 observations, so the dimension penalty has to sit on that same effective
 scale, or a heavily weighted refit would be penalized as though it had
 seen only as many observations as there are rows. The two coincide
-whenever weights are constant, the unweighted case included; see
-[`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
-for the fuller account of the same distinction.
+without weights.
 
 Both are computed from the whole conditional density and differ only in
 how hard they penalize dimension: \\\log n\\ exceeds 2 for any \\n \ge

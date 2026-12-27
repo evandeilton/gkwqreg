@@ -11,7 +11,7 @@ standard errors and confidence intervals."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,9 +102,10 @@ ignored when <code>at = "observed"</code>.</p></dd>
 <dd><p>Optional covariance matrix for the full stacked coefficient
 vector, dimensioned and named as <code>vcov(object)</code>. Typical choices are
 <code>vcov(object, type = "sandwich")</code> or a clustered matrix such as
-<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
+<code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
 and if that is unavailable the standard errors come back as <code>NA</code> rather
-than the function failing.</p></dd>
+than the function failing. An effect whose variance under this matrix is not
+positive also gets <code>NA</code>, with a warning.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -231,7 +232,9 @@ the same covariate does move <em>other</em> quantiles through the nuisance part.
 
 
 <p>Coefficients on a bound set through <code><a href="gkwq_control.html">gkwq_control()</a></code> are held fixed: the
-standard errors are conditional on them, whichever covariance is used.</p>
+standard errors are conditional on them, whichever covariance is used. An
+effect that depends on no other coefficient has standard error zero, or <code>NA</code>
+when every coefficient of the model is on a bound.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

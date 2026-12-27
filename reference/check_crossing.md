@@ -65,7 +65,7 @@ An object of class `"gkwq_crossing"`, a list with components
 
   The \\n \times m\\ matrix of fitted quantiles, rows in the order of
   the evaluation data and columns named by level, as plain formatted
-  numbers (`"0.1"`, via `format(tau, trim = TRUE)`) – not
+  numbers (`"0.1"`) – not
   [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md)'s
   `"tau=0.1"` form (see that function's Value section for why the two
   differ).
@@ -184,7 +184,7 @@ fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
 check_crossing(fit, taus = seq(0.05, 0.95, by = 0.05))
 #> 
 #> Quantile crossing check
-#> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95
+#> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95
 #> source: quantiles implied by ONE fitted distribution
 #> 
 #>   rows with a crossing: 0 of 120 (0.00%)
@@ -202,7 +202,7 @@ fits <- gkwqreg(y ~ x | x, data = d, tau = seq(0.05, 0.95, by = 0.05),
 check_crossing(fits)
 #> 
 #> Quantile crossing check
-#> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95
+#> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 0 of 120 (0.00%)
@@ -217,7 +217,7 @@ cr <- check_crossing(fits, newdata = grid)
 cr
 #> 
 #> Quantile crossing check
-#> levels: 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95
+#> levels: 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 44 of 201 (21.89%)
@@ -232,11 +232,11 @@ cr
 cr$pairs[cr$pairs$n > 0, ]
 #>      tau_lo tau_hi  n
 #> 0.65   0.60   0.65  2
-#> 0.70   0.65   0.70 11
+#> 0.7    0.65   0.70 11
 #> 0.75   0.70   0.75 19
-#> 0.80   0.75   0.80 26
+#> 0.8    0.75   0.80 26
 #> 0.85   0.80   0.85 32
-#> 0.90   0.85   0.90 38
+#> 0.9    0.85   0.90 38
 #> 0.95   0.90   0.95 44
 #>      tau_lo tau_hi  n
 #> 0.65   0.60   0.65  2

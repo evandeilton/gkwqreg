@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,18 @@
       <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.2" id="gkwqreg-022">gkwqreg 0.2.2<a class="anchor" aria-label="anchor" href="#gkwqreg-022"></a></h2>
+<ul><li>
+<code><a href="../reference/vuong_test.html">vuong_test()</a></code> reads weights as replication counts, as the rest of the package does: a weighted fit now gives the statistic of the replicated rows. Before, the statistic of a weighted fit was only approximate. Unweighted fits are unaffected.</li>
+<li>
+<code><a href="../reference/vuong_test.html">vuong_test()</a></code> warns when a fit did not report convergence.</li>
+<li>
+<code><a href="../reference/compare_families.html">compare_families()</a></code> lists the families that did not converge after the converged ones and names them in a warning. Before, such a fit could take a place in the ranking by AIC.</li>
+<li>
+<code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> returns <code>NA</code>, with a warning, for the standard error of an effect without a positive variance. Before, it returned zero.</li>
+<li>Quantile levels are named as they are written: <code>"tau=0.5"</code> and <code>"0.5"</code> also beside <code>0.25</code>, where they were <code>"tau=0.50"</code> and <code>"0.50"</code>. Code that selects a fit or a column by the padded name needs the new one.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="gkwqreg-021">gkwqreg 0.2.1<a class="anchor" aria-label="anchor" href="#gkwqreg-021"></a></h2>
 <ul><li>The model-based covariance is now named for what it is: <code>"observed"</code> is the default <code>type</code> of <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code>vcov_type</code> of <code><a href="../reference/gkwq_control.html">gkwq_control()</a></code>, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints that label. <code>"expected"</code> is still accepted as a synonym and returns the same matrix, so existing code runs unchanged.</li>
@@ -76,7 +88,7 @@
 <li>Quantile-specific diagnostics: <code>"tau-sign"</code> and <code>"check"</code> residuals, a calibration panel in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, and empirical coverage in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>.</li>
 <li>
 <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code>, <code><a href="../reference/pinball.html">pinball()</a></code>, <code><a href="../reference/check_crossing.html">check_crossing()</a></code>, <code><a href="../reference/rearrange.html">rearrange()</a></code>, <code><a href="../reference/quantile_process.html">quantile_process()</a></code>, <code><a href="../reference/vuong_test.html">vuong_test()</a></code>, <code><a href="../reference/compare_families.html">compare_families()</a></code>, <code><a href="../reference/gkwq_boot.html">gkwq_boot()</a></code>, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>, <code><a href="../reference/lrtest.html">lrtest()</a></code>.</li>
-<li>Wald, likelihood-ratio, profile, bootstrap and sandwich inference. <code>estfun()</code> and <code>bread()</code> are registered when <code>sandwich</code> is installed, so <code><a href="https://zeileis.codeberg.page/sandwich/reference/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work directly. <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported: it needs working residuals and a single design matrix aligned with the scores, which a multi-part model does not have. Use <code>vcov(type = "sandwich")</code> instead.</li>
+<li>Wald, likelihood-ratio, profile, bootstrap and sandwich inference. <code>estfun()</code> and <code>bread()</code> are registered when <code>sandwich</code> is installed, so <code><a href="https://rdrr.io/pkg/sandwich/man/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work directly. <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported: it needs working residuals and a single design matrix aligned with the scores, which a multi-part model does not have. Use <code>vcov(type = "sandwich")</code> instead.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="numerical-notes-0-1-0">Numerical notes<a class="anchor" aria-label="anchor" href="#numerical-notes-0-1-0"></a></h3>
