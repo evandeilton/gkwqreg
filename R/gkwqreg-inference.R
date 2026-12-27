@@ -607,7 +607,8 @@ vuong_test <- function(object, object2, correction = TRUE) {
   l1 <- object$loglik_i[keep] / w
   l2 <- object2$loglik_i[keep] / w
   n <- sum(w)
-  if (n <= 1) {
+  ## weights normalized to sum to one can exceed it by rounding
+  if (n <= 1 + sqrt(.Machine$double.eps)) {
     stop("the weights sum to ", format(n), ": they are read as replication ",
          "counts, and the test needs more than one observation.", call. = FALSE)
   }

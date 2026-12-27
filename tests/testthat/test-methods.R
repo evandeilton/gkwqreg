@@ -410,10 +410,14 @@ test_that("vuong_test reads weights as replication counts", {
 
 test_that("vuong_test refuses weights that sum to one or less", {
   d <- sim_kw(n = 150)
-  d$w <- 1 / 150
-  f1 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", weights = w)
-  f2 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", anchor = "alpha", weights = w)
-  expect_error(vuong_test(f1, f2), "replication")
+  ## the second set sums to one plus rounding error, as normalized weights may
+  for (total in c(1, 1 + 1e-14, 0.5)) {
+    d$w <- total / 150
+    f1 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", weights = w)
+    f2 <- gkwqreg(y ~ x, d, tau = 0.5, family = "kw", anchor = "alpha",
+                  weights = w)
+    expect_error(vuong_test(f1, f2), "replication")
+  }
 })
 
 test_that("vuong_test warns about a fit that did not converge", {
