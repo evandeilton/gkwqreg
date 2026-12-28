@@ -3,7 +3,7 @@ src/*.o
 src/*.so
 src/*.dll
 
-# R build/check artefacts
+# R build/check artifacts
 *.tar.gz
 *.Rcheck/
 .Rhistory

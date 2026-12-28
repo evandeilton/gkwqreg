@@ -1,8 +1,8 @@
 ---
-title: "Case study: upper-quantile body-fat modelling"
+title: "Case study: upper-quantile body-fat modeling"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Case study: upper-quantile body-fat modelling}
+  %\VignetteIndexEntry{Case study: upper-quantile body-fat modeling}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -147,7 +147,7 @@ R <- rearrange(fits)
 all(apply(R, 1, function(r) all(diff(r) >= 0)))
 ```
 
-## Modelling the shape as well
+## Modeling the shape as well
 
 Section 1.5 of the design notes recommends regressing the nuisance parameter on the same
 covariates as the quantile whenever theory does not dictate an anchor. Doing so makes the

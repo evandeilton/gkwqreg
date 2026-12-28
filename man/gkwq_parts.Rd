@@ -8,10 +8,10 @@ gkwq_parts(family = "kw", anchor = NULL)
 }
 \arguments{
 \item{family}{Character, one of \code{"kw"}, \code{"ekw"}, \code{"kkw"}, \code{"bkw"}, \code{"gkw"},
-\code{"mc"}, \code{"beta"}. Partial matching is applied. An unrecognised name is an
+\code{"mc"}, \code{"beta"}. Partial matching is applied. An unrecognized name is an
 error.}
 
-\item{anchor}{Character or \code{NULL}. The parameter eliminated in favour of the
+\item{anchor}{Character or \code{NULL}. The parameter eliminated in favor of the
 conditional quantile. \code{NULL}, the default, selects the family default,
 which is the first element of \code{\link[=gkwq_anchors]{gkwq_anchors()}}. An anchor the family does
 not admit raises an error naming those it does.}
@@ -28,7 +28,7 @@ exported as a function rather than merely described in prose, so that user
 code, error messages and this manual cannot disagree about it.
 }
 \details{
-A \code{gkwqreg} model formula carries one right-hand part per modelled
+A \code{gkwqreg} model formula carries one right-hand part per modeled
 parameter, the parts separated by \code{|}, as in \code{y ~ x1 + x2 | z | 1}. Two
 rules fix the meaning of every part.
 \enumerate{
@@ -39,7 +39,7 @@ reparametrization creates, and the reason the model is a quantile
 regression rather than a mean regression.
 \item \strong{The remaining parts follow the family's own parameter order, with the
 anchored parameter removed.} The anchor is the parameter eliminated in
-favour of \eqn{\mu}; having been solved for, it is no longer free, so it
+favor of \eqn{\mu}; having been solved for, it is no longer free, so it
 receives no formula part. See \code{\link[=gkwq_anchors]{gkwq_anchors()}}.
 }
 

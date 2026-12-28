@@ -109,7 +109,7 @@ test_that("check_crossing() at three-plus levels still matches the manual count"
   expect_equal(cr$which, rows_manual)
   expect_equal(nrow(cr$pairs), m - 1L)
   ## data.frame() repurposes colSums(violm)'s names as rownames(cr$pairs) (see
-  ## the tau-labelled row names in the check_crossing() examples), so the `n`
+  ## the tau-labeled row names in the check_crossing() examples), so the `n`
   ## column itself comes back unnamed -- compare values only.
   expect_equal(cr$pairs$n, unname(colSums(violm)))
 })

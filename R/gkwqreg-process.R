@@ -60,7 +60,7 @@
 #' interpretable.
 #'
 #' @section Why check loss and not AIC:
-#' The population minimiser of \eqn{E[\rho_\tau(Y - q)]}{E[rho_tau(Y - q)]} over
+#' The population minimizer of \eqn{E[\rho_\tau(Y - q)]}{E[rho_tau(Y - q)]} over
 #' \eqn{q} is the \eqn{\tau}{tau}-quantile of \eqn{Y}. This is the defining
 #' property of the check function (Koenker and Bassett, 1978) and the reason it is
 #' the natural scoring rule for a quantile forecast (Gneiting, 2011). Check loss
@@ -76,7 +76,7 @@
 #' out-of-sample check loss ranks it last, behind every Kumaraswamy member. When
 #' the inferential target is a quantile, act on the check loss; when it is the
 #' conditional distribution as a whole, AIC is the relevant criterion. Deciding
-#' which of the two applies is a modelling decision, not a computational one.
+#' which of the two applies is a modeling decision, not a computational one.
 #'
 #' @section Why out of sample:
 #' In-sample check loss is not a model-selection criterion. It carries no penalty
@@ -150,7 +150,7 @@
 #' round(pinball(fits, newdata = test), 4)
 #' #> tau=0.1 tau=0.5 tau=0.9
 #' #>  0.0550  0.1034  0.0389
-#' ## The loss shrinks towards the tails because rho_tau is bounded by the
+#' ## The loss shrinks toward the tails because rho_tau is bounded by the
 #' ## smaller of tau and 1 - tau; these three numbers are NOT comparable with
 #' ## one another, only with a rival fit at the same level.
 #'
@@ -223,14 +223,14 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #' records a crossing at \eqn{(i,j)}{(i,j)} whenever
 #' \eqn{D_{ij} < -\texttt{tol}}{D_ij < -tol}. A row is counted once, however many
 #' of its adjacent pairs are violated, so `n_crossing` and `frac` describe
-#' *observations affected*, while `pairs` localises the damage in \eqn{\tau}{tau}.
+#' *observations affected*, while `pairs` localizes the damage in \eqn{\tau}{tau}.
 #'
 #' @section Two genuinely different questions:
 #' The word "crossing" covers two situations that this function deliberately
 #' treats together and reports separately.
 #'
 #' **Across independently fitted levels** (`mode = "separate"`). Each level is a
-#' separate optimisation with its own likelihood and its own coefficient vector.
+#' separate optimization with its own likelihood and its own coefficient vector.
 #' Nothing in the estimation ties them together, so nothing forces
 #' \eqn{\hat{Q}_\tau(x)}{Qhat_tau(x)} to increase with \eqn{\tau}{tau} at any
 #' particular \eqn{x}{x}. This is the classic and well-documented failure of
@@ -282,7 +282,7 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #'   \item{`pairs`}{Data frame with one row per adjacent pair of levels, giving
 #'     `tau_lo`, `tau_hi` and the count `n` of rows violated by that pair.}
 #' }
-#' A `print` method summarises the check and states which of the two questions
+#' A `print` method summarizes the check and states which of the two questions
 #' was answered.
 #'
 #' @references
@@ -306,7 +306,7 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #' #>   rows with a crossing: 0 of 120 (0.00%)
 #' ## Zero, and it could not have been anything else.
 #'
-#' ## (b) NINETEEN independent fits, one per level, shape modelled too.
+#' ## (b) NINETEEN independent fits, one per level, shape modeled too.
 #' fits <- gkwqreg(y ~ x | x, data = d, tau = seq(0.05, 0.95, by = 0.05),
 #'                 family = "kw")
 #' check_crossing(fits)
@@ -452,7 +452,7 @@ print.gkwq_crossing <- function(x, ...) {
 #'
 #' The estimand \eqn{Q_0(\cdot \mid x)}{Q0(. | x)} is a genuinely non-decreasing
 #' function of \eqn{\tau}{tau}. Chernozhukov, Fernandez-Val and Galichon (2010)
-#' show that the rearrangement operator is a contraction towards the set of
+#' show that the rearrangement operator is a contraction toward the set of
 #' non-decreasing functions: for every \eqn{p \ge 1}{p >= 1},
 #'
 #' \deqn{\left\| \hat{Q}^{*} - Q_0 \right\|_p \;\le\; \left\| \hat{Q} - Q_0 \right\|_p,}{
@@ -513,7 +513,7 @@ print.gkwq_crossing <- function(x, ...) {
 #' #> rows_repaired            of         worst
 #' #>  4.400000e+01  2.010000e+02  6.146179e-03
 #'
-#' ## Monotone in tau afterwards, row by row, by construction.
+#' ## Monotone in tau afterward, row by row, by construction.
 #' all(apply(R, 1, function(r) all(diff(r) >= 0)))
 #' #> TRUE
 #'
@@ -555,7 +555,7 @@ rearrange <- function(object, newdata = NULL, ...) {
 #' bands. The companion [plot method][plot.gkwq_process] draws them in the visual
 #' idiom of `quantreg`'s `plot.summary.rqs`, because that picture is the
 #' literature's standard summary of a quantile process and readers should
-#' recognise it on sight.
+#' recognize it on sight.
 #'
 #' @param object Either a `"gkwqreg"` fit, whose stored call is re-evaluated with
 #'   `tau` replaced by `taus`, or a `"gkwqregs"` container of fits that have
@@ -833,7 +833,7 @@ print.gkwq_process <- function(x, ...) {
 #' ## One coefficient, with the true median slope drawn in. The path passes
 #' ## through the reference near tau = 0.5 and rises steadily away from it in
 #' ## both directions -- from 0.750 at tau = 0.1 to 1.789 at tau = 0.9. That is
-#' ## correct behaviour and NOT tail heterogeneity: the simulation has none.
+#' ## correct behavior and NOT tail heterogeneity: the simulation has none.
 #' ref <- rep(NA_real_, nrow(qp$coef))
 #' names(ref) <- rownames(qp$coef)
 #' ref["mu:x"] <- 1.1
@@ -890,7 +890,7 @@ plot.gkwq_process <- function(x, parm = NULL, parts = "mu", nrow = NULL,
     }
     graphics::lines(x$taus, x$coef[i, ], col = "steelblue4", lwd = 2)
     graphics::points(x$taus, x$coef[i, ], pch = 19, cex = 0.6, col = "steelblue4")
-    graphics::abline(h = 0, lty = 3, col = "grey50")
+    graphics::abline(h = 0, lty = 3, col = "gray50")
     if (!is.na(ref_i)) {
       graphics::abline(h = ref_i, lty = 2, col = "firebrick")
     }

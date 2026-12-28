@@ -91,7 +91,7 @@ test_that("the whole nesting lattice holds: a bigger family never fits worse", {
     suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam))$loglik
   }, numeric(1))
 
-  tol <- 1e-4                      # optimizer slack, not modelling slack
+  tol <- 1e-4                      # optimizer slack, not modeling slack
   expect_gte(ll[["ekw"]], ll[["kw"]] - tol)
   expect_gte(ll[["kkw"]], ll[["ekw"]] - tol)
   expect_gte(ll[["gkw"]], ll[["kkw"]] - tol)

@@ -5,7 +5,7 @@
 #' confined to the open unit interval \eqn{(0,1)}, at a level \eqn{\tau} that the
 #' analyst fixes in advance. The Generalized Kumaraswamy (GKw) distribution is
 #' reparametrized so that one of its five parameters *is* the conditional
-#' \eqn{\tau}-quantile \eqn{\mu_\tau}; that parameter is then modelled directly
+#' \eqn{\tau}-quantile \eqn{\mu_\tau}; that parameter is then modeled directly
 #' through a link function, while the parameters left free may carry regressions
 #' of their own. Estimation is by maximum likelihood with exact gradients from
 #' automatic differentiation.
@@ -225,7 +225,7 @@
 #' fit is made and reported as `"canonical"`.
 #'
 #' @section The anchor is a modeling choice:
-#' `anchor` names the parameter eliminated in favour of the conditional quantile.
+#' `anchor` names the parameter eliminated in favor of the conditional quantile.
 #' It looks like a reparametrization and, when every remaining parameter is
 #' regressed on at least the covariates used for `mu`, it is one: the likelihood
 #' is identical whichever anchor is chosen. It stops being one as soon as `mu`
@@ -266,7 +266,7 @@
 #' reported with delta-method standard errors by [marginal_effects()]. A
 #' covariate that also appears in a nuisance part does not change this
 #' expression: `mu` *is* the quantile, so a nuisance part alters the spread of
-#' the conditional distribution, not the quantile being modelled. That separation
+#' the conditional distribution, not the quantile being modeled. That separation
 #' is a genuine convenience of this parametrization.
 #'
 #' Nuisance coefficients are on the log scale by default, so `exp()` of one is a
@@ -299,7 +299,7 @@
 #' @param family One of `"kw"`, `"ekw"`, `"kkw"`, `"bkw"`, `"gkw"`, `"mc"`,
 #'   `"beta"`. See *The seven families*, below, for the constraints each
 #'   imposes.
-#' @param anchor The parameter eliminated in favour of the conditional quantile,
+#' @param anchor The parameter eliminated in favor of the conditional quantile,
 #'   or `NULL` for the family default. See *The anchor is a modeling choice*,
 #'   below; this is a modeling argument, not an internal detail.
 #'   [gkwq_anchors()] lists what a family allows.
@@ -388,7 +388,7 @@
 #'     never taken from the optimizer's own record), its per-observation
 #'     contributions, the number of estimated coefficients, the sample size,
 #'     the weighted effective sample size `sum(weights)` (what `bic` is
-#'     actually penalised by; equal to `nobs` under unit weights, and
+#'     actually penalized by; equal to `nobs` under unit weights, and
 #'     different from it otherwise), and the two information criteria.}
 #'   \item{`pinball`}{the in-sample check loss
 #'     \eqn{n^{-1}\sum_i (y_i-\mu_{\tau i})\bigl(\tau-\mathbf{1}(y_i<\mu_{\tau i})\bigr)}{mean_i (y_i - mu_i) (tau - 1(y_i < mu_i))}, the
@@ -462,7 +462,7 @@
 #' fit <- gkwqreg(y ~ x1 + x2, data = dat, tau = 0.5, family = "kw")
 #' summary(fit)
 #' ## The "mu" block should recover (0.4, 1.1, -0.6) up to sampling error, and
-#' ## the "alpha" block log(2) = 0.693 -- alpha is modelled on the log scale.
+#' ## the "alpha" block log(2) = 0.693 -- alpha is modeled on the log scale.
 #' ## The footer reports "Anchored parameter: beta", the reminder that beta was
 #' ## computed from the fitted median rather than estimated, plus the pinball
 #' ## loss and the empirical coverage, which should sit near tau.
@@ -1297,7 +1297,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     ## the same likelihood as replicating every row three times: the effective
     ## sample size is sum(w), not the number of rows. The BIC penalty has to sit
     ## on the same scale as the log-likelihood it corrects, or a weighted fit is
-    ## penalised as though it saw a third of its evidence. With unit weights the
+    ## penalized as though it saw a third of its evidence. With unit weights the
     ## two coincide and nothing changes.
     bic = -2 * ll + log(sum(md$weights)) * npar,
     fitted.values = as.numeric(rep$muVec),
@@ -1344,9 +1344,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
   links <- .gkwq_links(link, spec$parts, spec$anchor)
   scales <- .gkwq_link_scales(link_scale, links, spec$parts)
 
-  ## Warm-start outward from the level nearest the median. Neighbouring levels
+  ## Warm-start outward from the level nearest the median. Neighboring levels
   ## have nearly the same coefficients, so each sweep must carry its OWN
-  ## neighbour forward: running one chain through the whole grid would hand the
+  ## neighbor forward: running one chain through the whole grid would hand the
   ## highest level the lowest level's estimates, which is worse than no warm
   ## start at all.
   fits <- vector("list", length(taus))

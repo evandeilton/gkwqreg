@@ -25,7 +25,7 @@ from the fitted conditional distributions, via \code{\link[=simulate.gkwqreg]{si
 
 \item{seed}{Optional seed, passed to \code{\link[base:set.seed]{base::set.seed()}}. Unlike
 \code{\link[=simulate.gkwqreg]{simulate.gkwqreg()}}, the ambient random number stream is \strong{not} restored
-afterwards, so a seeded call does change \code{.Random.seed}.}
+afterward, so a seeded call does change \code{.Random.seed}.}
 
 \item{...}{Unused; present for future extension.}
 }
@@ -81,7 +81,7 @@ distribution. A parametric bootstrap re-imposes that very assumption at
 every replicate: the responses it draws are by construction exactly what the
 fitted family says they should be, since \code{\link[=simulate.gkwqreg]{simulate.gkwqreg()}} samples from
 the fitted distributions themselves. Its intervals therefore describe the
-sampling behaviour of the estimator \emph{in a world where the family is
+sampling behavior of the estimator \emph{in a world where the family is
 correct}, and can say nothing whatever about whether that is the world the
 data came from. If the distributional assumption is the thing in question,
 the parametric bootstrap is constitutionally unable to answer.
@@ -97,7 +97,7 @@ level is the usual culprit, and shows up as a low \code{n_ok}.
 
 Use \code{type = "parametric"} when the family is \emph{not} what is being questioned:
 to check the accuracy of the Wald approximation for a family one is willing
-to assume, to study the estimator's behaviour in a simulation, or to build
+to assume, to study the estimator's behavior in a simulation, or to build
 envelopes for a diagnostic plot.
 }
 
@@ -133,7 +133,7 @@ acceleration.
 
 Note that \code{estimate} is the coefficient vector of the \emph{original} fit, not
 the mean of the replicates. The difference between the two estimates the
-bootstrap bias, and a percentile interval that sits noticeably off-centre
+bootstrap bias, and a percentile interval that sits noticeably off-center
 from \code{estimate} is a sign that the sampling distribution is skewed and that
 the symmetric Wald interval is the wrong shape.
 }

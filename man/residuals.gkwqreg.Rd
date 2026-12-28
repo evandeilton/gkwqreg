@@ -30,7 +30,7 @@ in the order of the model frame after \code{subset} and \code{na.action} have be
 applied, so that its length is \code{nobs(object)} rather than the number of
 rows of the original data. Fitting at several levels at once produces a
 \code{"gkwqregs"} container instead, whose \code{residuals()} method returns a matrix
-with one column per level, the columns labelled by the level.
+with one column per level, the columns labeled by the level.
 }
 \description{
 Extracts one of seven residual types from a \code{"gkwqreg"} fit. Because the
@@ -77,7 +77,7 @@ specification at once. An observation in a tail so extreme that both
 tails of \eqn{F} underflow still yields a non-finite value (\code{Inf},
 \code{-Inf} or \code{NaN}); unlike \code{\link[=plot.gkwqreg]{plot.gkwqreg()}}, which replaces these with
 \code{NA} before drawing its panels, this function returns them uncleaned,
-so check \code{is.finite()} before summarising the output.}
+so check \code{is.finite()} before summarizing the output.}
 \item{\code{"cox-snell"}}{A monotone transformation of the same probability
 integral transform, so it carries exactly the same information. Prefer
 \code{"quantile"} for a normal quantile-quantile plot; prefer \code{"cox-snell"}
@@ -91,7 +91,7 @@ standard deviation has a closed form under this reparametrization. Both
 are obtained by Gauss-Legendre quadrature of the quantile function, using
 \eqn{E(Y^k) = \int_0^1 Q(u)^k \, du}. The type exists for comparability
 with mean-regression packages; it is not the natural residual for a
-quantile model, since it standardises about a moment the model never
+quantile model, since it standardizes about a moment the model never
 targeted.}
 \item{\code{"deviance"}}{For a continuous density the usual saturated
 log-likelihood is unbounded above -- letting \emph{every} parameter float
@@ -103,11 +103,11 @@ conditional \eqn{\tau}-quantile is set to \eqn{m} and every nuisance
 parameter is held at its fitted value, the residual is
 \eqn{d_i = \mathrm{sign}(y_i - Q_i)[2\{\sup_m \ell_i(m) -
     \ell_i(Q_i)\}]^{1/2}}. The supremum is taken numerically, one bounded
-one-dimensional maximisation per observation, and it is genuinely a
+one-dimensional maximization per observation, and it is genuinely a
 maximum, so the difference is non-negative by construction.
 Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
 the observation, is not equivalent: the density is generally
-maximised at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall \emph{below}
+maximized at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall \emph{below}
 the fitted value and the residual is then floored to zero. On a
 400-observation \code{kw} fit that silently zeroed 93 residuals; taking the
 supremum leaves none. There is still no exact null distribution: use
@@ -119,7 +119,7 @@ fitted mean.} In mean-regression packages \code{type = "response"} returns
 Under correct specification a proportion \eqn{\tau} of these values falls
 below zero, so their \eqn{\tau}-quantile is zero -- their mean is not
 zero, and there is no reason it should be.}
-\item{\code{"check"}}{The loss the model is fitted to minimise, evaluated
+\item{\code{"check"}}{The loss the model is fitted to minimize, evaluated
 observation by observation; unlike \code{\link[=pinball]{pinball()}}, it does not apply prior
 \code{weights}. When every observation carries the same weight -- in
 particular whenever \code{weights} was left at its default in \code{\link[=gkwqreg]{gkwqreg()}} --
@@ -151,7 +151,7 @@ observations has a mean that is approximately normal with standard error
 Start with \code{"quantile"}: it is exact, has a single unambiguous reference
 distribution, and a departure in its quantile-quantile plot implicates the
 specification as a whole. Follow it with \code{"tau-sign"} averaged within
-covariate bins, which localises any failure and does so without assuming the
+covariate bins, which localizes any failure and does so without assuming the
 rest of the distribution is right. Use \code{"check"} to see where the fitted loss
 is concentrated, \code{"deviance"} to identify individual poorly explained
 observations, and \code{"response"} when the residual must be read in the units of

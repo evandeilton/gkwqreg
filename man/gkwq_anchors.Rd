@@ -8,7 +8,7 @@ gkwq_anchors(family = "kw")
 }
 \arguments{
 \item{family}{Character, one of \code{"kw"}, \code{"ekw"}, \code{"kkw"}, \code{"bkw"}, \code{"gkw"},
-\code{"mc"}, \code{"beta"}. Partial matching is applied. An unrecognised name is an
+\code{"mc"}, \code{"beta"}. Partial matching is applied. An unrecognized name is an
 error.}
 }
 \value{
@@ -18,7 +18,7 @@ ordered with the family default first. Supplying any other value as the
 names these.
 }
 \description{
-The \emph{anchor} is the parameter eliminated in favour of the conditional
+The \emph{anchor} is the parameter eliminated in favor of the conditional
 quantile when a family is reparametrized at a level \eqn{\tau} fixed in
 advance. \code{gkwq_anchors()} reports which of a family's parameters may play
 that role, the first being the default that \code{\link[=gkwqreg]{gkwqreg()}} uses when
@@ -33,7 +33,7 @@ conditional quantile. Anchoring means solving
 for one parameter and substituting the solution back into the likelihood.
 What remains is a distribution indexed by \eqn{\mu} together with the
 parameters left free, in which \eqn{\mu} \emph{is} the conditional
-\eqn{\tau}-quantile and can therefore be modelled directly through a link
+\eqn{\tau}-quantile and can therefore be modeled directly through a link
 function. The anchored parameter is no longer free and takes no formula
 part; see \code{\link[=gkwq_parts]{gkwq_parts()}}.
 
@@ -108,7 +108,7 @@ it is bounded below by zero and enters only through \eqn{z_\tau}, so the same
 range restriction recurs.
 }
 
-\section{The anchor is a modelling choice}{
+\section{The anchor is a modeling choice}{
 
 When every free parameter is regressed on the same covariates as \eqn{\mu},
 the choice of anchor leaves the likelihood unchanged and is a genuine
@@ -134,7 +134,7 @@ for (f in c("kw", "ekw", "kkw", "bkw", "gkw", "mc", "beta")) {
 ## beta  gamma             <- alpha, beta and lambda are fixed at 1
 
 ## An inadmissible anchor is an error that names the admissible ones, so the
-## registry never has to be memorised.
+## registry never has to be memorized.
 err <- try(gkwq_parts("mc", anchor = "beta"), silent = TRUE)
 cat(conditionMessage(attr(err, "condition")), "\n")
 ## anchor 'beta' is not available for family 'mc'; choose one of 'lambda'.

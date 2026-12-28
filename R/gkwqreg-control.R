@@ -118,7 +118,7 @@
 #' [gkwqreg()] warns when there is one. When all of them are there the fit is
 #' reported as not converged, with code 98.
 #'
-#' `tiny` is a strict-positivity floor applied inside the tape to each *modelled*
+#' `tiny` is a strict-positivity floor applied inside the tape to each *modeled*
 #' shape parameter (\eqn{\alpha}, \eqn{\beta}, \eqn{\gamma}, \eqn{\lambda}) after
 #' its inverse link, so that a linear predictor wandering far negative during the
 #' search cannot hand the density a zero or negative shape. \eqn{\delta} is
@@ -184,7 +184,7 @@
 #'   `mu -> 0`, the alpha solve as `mu -> 1`), so this bound is what keeps either
 #'   usable near the boundary; raise it, do not lower it, when an extreme `tau`
 #'   misbehaves.
-#' @param tiny Strict-positivity floor applied inside the tape to each modelled
+#' @param tiny Strict-positivity floor applied inside the tape to each modeled
 #'   shape parameter after its inverse link. Not the floor used for log-scale
 #'   quantities, which is a fixed constant.
 #' @param vcov_type Default covariance reported by `summary()`: `"observed"`
@@ -194,7 +194,7 @@
 #'   a fit with point estimates but no standard errors.
 #' @param warm_start Only relevant when `tau` is a vector. `TRUE` fits the level
 #'   nearest the median first and warm-starts outward in both directions, each
-#'   sweep carrying its own neighbour forward. `FALSE` gives every level an
+#'   sweep carrying its own neighbor forward. `FALSE` gives every level an
 #'   independent cold start, which is the check that the warm start is a
 #'   convenience rather than an assumption.
 #' @param silent Suppress TMB's tracing output while the tape is built and

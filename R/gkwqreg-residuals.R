@@ -44,7 +44,7 @@
 #'     tails of \eqn{F} underflow still yields a non-finite value (`Inf`,
 #'     `-Inf` or `NaN`); unlike [plot.gkwqreg()], which replaces these with
 #'     `NA` before drawing its panels, this function returns them uncleaned,
-#'     so check `is.finite()` before summarising the output.}
+#'     so check `is.finite()` before summarizing the output.}
 #'   \item{`"cox-snell"`}{A monotone transformation of the same probability
 #'     integral transform, so it carries exactly the same information. Prefer
 #'     `"quantile"` for a normal quantile-quantile plot; prefer `"cox-snell"`
@@ -58,7 +58,7 @@
 #'     are obtained by Gauss-Legendre quadrature of the quantile function, using
 #'     \eqn{E(Y^k) = \int_0^1 Q(u)^k \, du}. The type exists for comparability
 #'     with mean-regression packages; it is not the natural residual for a
-#'     quantile model, since it standardises about a moment the model never
+#'     quantile model, since it standardizes about a moment the model never
 #'     targeted.}
 #'   \item{`"deviance"`}{For a continuous density the usual saturated
 #'     log-likelihood is unbounded above -- letting *every* parameter float
@@ -70,11 +70,11 @@
 #'     parameter is held at its fitted value, the residual is
 #'     \eqn{d_i = \mathrm{sign}(y_i - Q_i)[2\{\sup_m \ell_i(m) -
 #'     \ell_i(Q_i)\}]^{1/2}}. The supremum is taken numerically, one bounded
-#'     one-dimensional maximisation per observation, and it is genuinely a
+#'     one-dimensional maximization per observation, and it is genuinely a
 #'     maximum, so the difference is non-negative by construction.
 #'     Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
 #'     the observation, is not equivalent: the density is generally
-#'     maximised at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall *below*
+#'     maximized at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall *below*
 #'     the fitted value and the residual is then floored to zero. On a
 #'     400-observation `kw` fit that silently zeroed 93 residuals; taking the
 #'     supremum leaves none. There is still no exact null distribution: use
@@ -86,7 +86,7 @@
 #'     Under correct specification a proportion \eqn{\tau} of these values falls
 #'     below zero, so their \eqn{\tau}-quantile is zero -- their mean is not
 #'     zero, and there is no reason it should be.}
-#'   \item{`"check"`}{The loss the model is fitted to minimise, evaluated
+#'   \item{`"check"`}{The loss the model is fitted to minimize, evaluated
 #'     observation by observation; unlike [pinball()], it does not apply prior
 #'     `weights`. When every observation carries the same weight -- in
 #'     particular whenever `weights` was left at its default in [gkwqreg()] --
@@ -116,7 +116,7 @@
 #' Start with `"quantile"`: it is exact, has a single unambiguous reference
 #' distribution, and a departure in its quantile-quantile plot implicates the
 #' specification as a whole. Follow it with `"tau-sign"` averaged within
-#' covariate bins, which localises any failure and does so without assuming the
+#' covariate bins, which localizes any failure and does so without assuming the
 #' rest of the distribution is right. Use `"check"` to see where the fitted loss
 #' is concentrated, `"deviance"` to identify individual poorly explained
 #' observations, and `"response"` when the residual must be read in the units of
@@ -139,7 +139,7 @@
 #'   applied, so that its length is `nobs(object)` rather than the number of
 #'   rows of the original data. Fitting at several levels at once produces a
 #'   `"gkwqregs"` container instead, whose `residuals()` method returns a matrix
-#'   with one column per level, the columns labelled by the level.
+#'   with one column per level, the columns labeled by the level.
 #'
 #' @references
 #' Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
@@ -264,10 +264,10 @@ residuals.gkwqreg <- function(object,
       ## over the conditional quantile, holding the nuisance parameters at
       ## their fitted values. Relocating the quantile onto the observation --
       ## setting mu_i = y_i -- is the obvious shortcut and is NOT that
-      ## supremum: the density is generally maximised at some mu != y, so the
+      ## supremum: the density is generally maximized at some mu != y, so the
       ## "saturated" value can fall BELOW the fitted one and the deviance
       ## residual gets floored to zero. On a 400-observation kw fit that
-      ## happened for 93 observations. Maximising properly leaves none.
+      ## happened for 93 observations. Maximizing properly leaves none.
       l_sat <- .gkwq_saturated_loglik(object, y, dz)
       sign(y - q) * sqrt(pmax(2 * (l_sat - l_hat), 0))
     }
@@ -290,7 +290,7 @@ residuals.gkwqregs <- function(object, ...) {
 
 ## Per-observation supremum of the log-density over the conditional quantile,
 ## with the nuisance parameters held at their fitted values. One bounded 1-D
-## maximisation per observation; the objective is smooth and unimodal in mu on
+## maximization per observation; the objective is smooth and unimodal in mu on
 ## (0,1), so optimize() is adequate and no starting value is needed.
 .gkwq_saturated_loglik <- function(object, y, delta_is_zero) {
   theta <- .gkwq_theta_from_fit(object)

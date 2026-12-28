@@ -96,7 +96,7 @@ Kumaraswamy families.
 * `gkwqreg()` fits the conditional `tau`-quantile directly, for `kw`, `ekw`, `kkw`,
   `bkw`, `gkw`, `mc` and `beta`. A vector `tau` returns a `gkwqregs` container of
   independent fits.
-* `anchor` selects which parameter is eliminated in favour of the quantile. It is a
+* `anchor` selects which parameter is eliminated in favor of the quantile. It is a
   documented modeling argument, not an internal detail: two anchors give non-nested
   models of equal dimension unless the nuisance parameters are saturated.
 * Full S3 surface. `fitted()` returns conditional quantiles, not means; the class does

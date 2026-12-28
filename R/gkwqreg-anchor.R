@@ -67,7 +67,7 @@
 #' \eqn{\gamma = 1} with \eqn{\delta} free,
 #' \eqn{z_\tau = 1 - (1 - \tau)^{1/(\delta + 1)}}; this covers `"kkw"`.
 #'
-#' @section Numerical behaviour:
+#' @section Numerical behavior:
 #' The expression above is a cascade of two nested complements, each of the
 #' form \eqn{1 - w} with \eqn{w} close to one in the regions that matter. It is
 #' therefore evaluated entirely in the log domain, using a two-branch stable
@@ -181,7 +181,7 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   )
 }
 
-## Vectorised bracketed root solve for the `beta` family's implicit anchor.
+## Vectorized bracketed root solve for the `beta` family's implicit anchor.
 .gkwq_gamma_solve <- function(mu, q, tau) {
   n <- max(length(mu), length(q), length(tau))
   mu <- rep_len(mu, n); q <- rep_len(q, n); tau <- rep_len(tau, n)
@@ -201,7 +201,7 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 }
 
 ## Reconstruct the full (alpha, beta, gamma, delta, lambda) vector from the
-## conditional quantile and the non-anchored parameters. Vectorised in every
+## conditional quantile and the non-anchored parameters. Vectorized in every
 ## argument; returns an n x 5 matrix in gkwdist's parameter order.
 ## `eta` is the quantile linear predictor under the canonical link; when given,
 ## the anchored shape comes from it directly and `mu` is not used.

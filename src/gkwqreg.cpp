@@ -5,7 +5,7 @@
 //      Q(t) = { 1 - [1 - z^(1/L)]^(1/b) }^(1/a),   z = qbeta(t, g, d+1)
 //
 //  For a quantile level `tau` fixed in advance, ONE parameter is
-//  eliminated in favour of mu = Q(tau), and mu carries the regression.
+//  eliminated in favor of mu = Q(tau), and mu carries the regression.
 //  Which parameter is eliminated -- the ANCHOR -- is a modeling choice,
 //  not an internal detail; see docs/adr/0001.
 //
@@ -37,7 +37,7 @@
 // ---------------------------------------------------------------------
 
 // Force a log-scale quantity to stay strictly negative.  The floor is the
-// smallest normalised double, NOT the parameter-positivity floor: these two
+// smallest normalized double, NOT the parameter-positivity floor: these two
 // jobs need very different magnitudes.  A 1e-12 floor here would distort log v
 // exactly where the beta anchor operates (v -> 1, so log v -> 0-, whenever beta
 // is large), and it would put the template out of step with the R oracle in
@@ -104,7 +104,7 @@ inline Type inv_link(const Type &eta, int code, const Type &scale) {
 // ---------------------------------------------------------------------
 // log z_tau.
 //
-// The elementary cases are not an optimisation: they keep the incomplete
+// The elementary cases are not an optimization: they keep the incomplete
 // beta out of the AD tape entirely for kw, ekw and kkw, which is what
 // makes those three families carry zero differentiation risk.
 //   z_mode 1 : gamma = 1, delta = 0        -> z = tau
@@ -365,7 +365,7 @@ Type objective_function<Type>::operator()() {
       }
     }
 
-    // ---- eliminate one parameter in favour of mu ---------------------
+    // ---- eliminate one parameter in favor of mu ---------------------
     Type lz = hoisted ? lz_const
                       : (needs_lz ? log_z(Type(tau), p.g, p.d, z_mode)
                                   : Type(0.0));

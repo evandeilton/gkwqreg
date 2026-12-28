@@ -56,7 +56,7 @@ and \eqn{z_\tau = \tau}; this covers the \code{"kw"} and \code{"ekw"} families. 
 \eqn{\gamma = 1} with \eqn{\delta} free,
 \eqn{z_\tau = 1 - (1 - \tau)^{1/(\delta + 1)}}; this covers \code{"kkw"}.
 }
-\section{Numerical behaviour}{
+\section{Numerical behavior}{
 
 The expression above is a cascade of two nested complements, each of the
 form \eqn{1 - w} with \eqn{w} close to one in the regions that matter. It is
