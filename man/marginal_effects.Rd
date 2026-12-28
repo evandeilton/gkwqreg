@@ -168,7 +168,7 @@ parameters, the effect on the quantile is still exactly
 convenience of the parametrization rather than an approximation:
 \eqn{\mu_\tau} \emph{is} the \eqn{\tau}-quantile, so a nuisance part alters the
 spread and shape of the conditional distribution while leaving the quantile
-being modelled untouched. The print method says so when it detects the
+being modeled untouched. The print method says so when it detects the
 overlap. Note that this is a statement about the \eqn{\tau}-quantile only:
 the same covariate does move \emph{other} quantiles through the nuisance part.
 }

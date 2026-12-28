@@ -57,7 +57,7 @@ substantive defect or numerical dust.}
 \item{\code{pairs}}{Data frame with one row per adjacent pair of levels, giving
 \code{tau_lo}, \code{tau_hi} and the count \code{n} of rows violated by that pair.}
 }
-A \code{print} method summarises the check and states which of the two questions
+A \code{print} method summarizes the check and states which of the two questions
 was answered.
 }
 \description{
@@ -75,7 +75,7 @@ adjacent differences
 records a crossing at \eqn{(i,j)}{(i,j)} whenever
 \eqn{D_{ij} < -\texttt{tol}}{D_ij < -tol}. A row is counted once, however many
 of its adjacent pairs are violated, so \code{n_crossing} and \code{frac} describe
-\emph{observations affected}, while \code{pairs} localises the damage in \eqn{\tau}{tau}.
+\emph{observations affected}, while \code{pairs} localizes the damage in \eqn{\tau}{tau}.
 }
 \section{Two genuinely different questions}{
 
@@ -83,7 +83,7 @@ The word "crossing" covers two situations that this function deliberately
 treats together and reports separately.
 
 \strong{Across independently fitted levels} (\code{mode = "separate"}). Each level is a
-separate optimisation with its own likelihood and its own coefficient vector.
+separate optimization with its own likelihood and its own coefficient vector.
 Nothing in the estimation ties them together, so nothing forces
 \eqn{\hat{Q}_\tau(x)}{Qhat_tau(x)} to increase with \eqn{\tau}{tau} at any
 particular \eqn{x}{x}. This is the classic and well-documented failure of
@@ -130,7 +130,7 @@ check_crossing(fit, taus = seq(0.05, 0.95, by = 0.05))
 #>   rows with a crossing: 0 of 120 (0.00\%)
 ## Zero, and it could not have been anything else.
 
-## (b) NINETEEN independent fits, one per level, shape modelled too.
+## (b) NINETEEN independent fits, one per level, shape modeled too.
 fits <- gkwqreg(y ~ x | x, data = d, tau = seq(0.05, 0.95, by = 0.05),
                 family = "kw")
 check_crossing(fits)

@@ -41,7 +41,7 @@ test_that("an offset enters the likelihood exactly once", {
   cc <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", offset = w)
   expect_equal(cc$loglik, b$loglik, tolerance = 1e-6)
 
-  ## An offset on a non-quantile part is honoured as well.
+  ## An offset on a non-quantile part is honored as well.
   e <- gkwqreg(y ~ x | offset(w), data = d, tau = 0.5, family = "kw")
   expect_true(is.finite(e$loglik))
   expect_false(isTRUE(all.equal(e$loglik, a$loglik)))
@@ -57,7 +57,7 @@ test_that("an offset() term is resampled with the rows it belongs to", {
   ## The bootstrap therefore used to re-evaluate the expression against the
   ## caller's environment, reaching past the resampled rows to the ORIGINAL
   ## variable, so replicate row i carried observation i's offset whatever row it
-  ## had drawn. That produced replicates centred far from the estimate while
+  ## had drawn. That produced replicates centered far from the estimate while
   ## every one of them reported convergence; when the variable happened not to
   ## be in scope it failed instead, under a message blaming the fit's stability.
   ##
@@ -80,7 +80,7 @@ test_that("an offset() term is resampled with the rows it belongs to", {
   expect_equal(unname(colMeans(b_fml$replicates, na.rm = TRUE)),
                unname(colMeans(b_arg$replicates, na.rm = TRUE)),
                tolerance = 1e-6)
-  ## And it centres on the estimate. The broken version missed by 1.67 here.
+  ## And it centers on the estimate. The broken version missed by 1.67 here.
   expect_lt(max(abs(colMeans(b_fml$replicates, na.rm = TRUE) - coef(f_fml))), 0.2)
 
   ## An offset() holding an expression rather than a bare name: the model frame

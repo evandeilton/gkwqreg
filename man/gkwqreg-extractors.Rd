@@ -118,7 +118,7 @@ across several parts. \code{coef()}, \code{terms()} and \code{model.matrix()} th
 a \code{part} argument; the rest behave as their generics lead one to expect.
 }
 \details{
-A \code{"gkwqreg"} object carries one linear predictor per modelled parameter. The
+A \code{"gkwqreg"} object carries one linear predictor per modeled parameter. The
 first part is always \code{mu}, the conditional \eqn{\tau}-quantile; the remaining
 parts are the family's free parameters with the anchored one removed, as
 reported by \code{\link[=gkwq_parts]{gkwq_parts()}}. Coefficients are stored in a single stacked

@@ -2,7 +2,7 @@
 ## Prediction.
 ## ---------------------------------------------------------------------------
 
-## Rebuild design matrices and offsets for newdata, honouring the factor levels
+## Rebuild design matrices and offsets for newdata, honoring the factor levels
 ## and contrasts recorded at fit time.
 .gkwq_newdata_matrices <- function(object, newdata, na.action = stats::na.pass) {
   X <- vector("list", length(object$parts))
@@ -507,7 +507,7 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' convenience of the parametrization rather than an approximation:
 #' \eqn{\mu_\tau} *is* the \eqn{\tau}-quantile, so a nuisance part alters the
 #' spread and shape of the conditional distribution while leaving the quantile
-#' being modelled untouched. The print method says so when it detects the
+#' being modeled untouched. The print method says so when it detects the
 #' overlap. Note that this is a statement about the \eqn{\tau}-quantile only:
 #' the same covariate does move *other* quantiles through the nuisance part.
 #'
@@ -794,7 +794,7 @@ print.gkwq_meff <- function(x, digits = max(3L, getOption("digits") - 3L), ...) 
     cat(sprintf("\nNote: %s also appear(s) in a nuisance part. The effect on the\n",
                 paste(x$overlap, collapse = ", ")))
     cat("      quantile is still exactly the above: mu IS the quantile, so the\n")
-    cat("      nuisance part changes the spread, not the quantile modelled.\n")
+    cat("      nuisance part changes the spread, not the quantile modeled.\n")
   }
   if (length(x$through_inner)) {
     cat(sprintf("\nNote: %s enter(s) an inner shape of the canonical link; the effect\n",

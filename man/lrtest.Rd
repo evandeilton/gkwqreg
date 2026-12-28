@@ -22,7 +22,7 @@ layout.
 }
 \description{
 A thin wrapper on \code{\link[=anova.gkwqreg]{anova.gkwqreg()}}, offered under the name that users of
-\code{lmtest::lrtest()} will reach for first. Behaviour, guards and return value
+\code{lmtest::lrtest()} will reach for first. Behavior, guards and return value
 are identical: the fits are sorted by dimension, each is tested against the
 one above it by the statistic
 \eqn{LR = 2\{\ell_1(\hat\theta_1) - \ell_0(\hat\theta_0)\}} referred to a

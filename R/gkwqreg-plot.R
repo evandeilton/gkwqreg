@@ -92,7 +92,7 @@
 #' reference for the *proportion* on each side, not for the distances. Coverage
 #' is a single global number and a weak check: it can be exactly right while the
 #' fit is badly calibrated in every region of the covariate space, with the errors
-#' cancelling. Panel 5 is the panel that detects that.
+#' canceling. Panel 5 is the panel that detects that.
 #'
 #' @section Panel 5 -- calibration by fitted value:
 #' The panel specific to quantile regression, and the reason to look at this plot
@@ -142,7 +142,7 @@
 #' the usual one-step approximation to the squared change in
 #' \eqn{\hat{\beta}}{betahat} induced by deleting observation \eqn{i}, measured in
 #' the metric of \eqn{\hat{V}}{V}. Points above the conventional \eqn{4/n}{4/n}
-#' threshold are highlighted and labelled with their row number so that they can be
+#' threshold are highlighted and labeled with their row number so that they can be
 #' looked up in the data. The threshold is a convention with no distributional
 #' basis: use it to rank observations, not to test them. This is the one panel
 #' that needs the estimated covariance matrix, so it is unavailable for a fit
@@ -241,8 +241,8 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
   if (show[1L]) {
     plot(seq_along(rq), rq, xlab = "observation", ylab = "quantile residual",
          main = "Quantile residuals vs index", pch = 19, cex = 0.5,
-         col = "grey30", ...)
-    graphics::abline(h = c(-2, 0, 2), lty = c(3, 1, 3), col = c("grey60", "black", "grey60"))
+         col = "gray30", ...)
+    graphics::abline(h = c(-2, 0, 2), lty = c(3, 1, 3), col = c("gray60", "black", "gray60"))
   }
 
   if (show[2L]) {
@@ -250,7 +250,7 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
     plot(eta, rq, xlab = expression(paste("linear predictor of ", mu[tau])),
          ylab = "quantile residual",
          main = "Quantile residuals vs linear predictor", pch = 19, cex = 0.5,
-         col = "grey30", ...)
+         col = "gray30", ...)
     graphics::abline(h = 0, lty = 2)
     ok <- is.finite(eta) & is.finite(rq)
     if (sum(ok) > 10L) {
@@ -260,7 +260,7 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
 
   if (show[3L]) {
     stats::qqnorm(rq, main = "Normal Q-Q of quantile residuals", pch = 19,
-                  cex = 0.5, col = "grey30")
+                  cex = 0.5, col = "gray30")
     stats::qqline(rq, col = "firebrick", lwd = 2)
     if (nsim > 0L) {
       nn <- sum(is.finite(rq))
@@ -280,7 +280,7 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
     cov_emp <- sum(w * (y <= fitv)) / sum(w)
     plot(fitv, y, xlab = sprintf("fitted %s-quantile", format(tau)),
          ylab = "observed", main = "Observed vs fitted quantile",
-         pch = 19, cex = 0.5, col = "grey30", ...)
+         pch = 19, cex = 0.5, col = "gray30", ...)
     graphics::abline(0, 1, col = "firebrick", lwd = 2)
     graphics::legend("topleft", bty = "n", cex = 0.85,
                      legend = sprintf("coverage %.3f (target %.2f)", cov_emp, tau))
@@ -329,7 +329,7 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
     } else {
       plot(seq_along(D), D, type = "h", xlab = "observation",
            ylab = "generalized Cook distance", main = "Influence",
-           pch = 19, cex = 0.5, col = "grey40", ...)
+           pch = 19, cex = 0.5, col = "gray40", ...)
       if (all(is.finite(D))) {
         big <- which(D > 4 / x$nobs)
         if (length(big)) {

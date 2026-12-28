@@ -68,7 +68,7 @@ it is comparable down the whole table and requires no nesting.
 With more than two fits the table is \strong{sequential}: after sorting by
 dimension, each row is tested against the row immediately above it, never
 against the first row. Nothing verifies that consecutive rows really are
-nested; that remains the analyst's judgement, and the map in the next section
+nested; that remains the analyst's judgment, and the map in the next section
 is the guide.
 }
 \section{The families are genuinely nested}{
@@ -130,7 +130,7 @@ under the default log link \eqn{\delta} is strictly positive and reaches zero
 only in the limit. For such a restriction the null distribution of \eqn{LR}
 is not chi-squared on one degree of freedom but a mixture with an atom at
 zero (Chernoff 1954; Self and Liang 1987), so the p-value reported here is
-conservative and errs towards keeping the smaller model. Its signature in
+conservative and errs toward keeping the smaller model. Its signature in
 practice is an \eqn{LR} of essentially zero with a p-value close to one, as
 in the third row of the example below. Restrictions setting \eqn{\gamma} or
 \eqn{\lambda} to 1 are interior and need no such caveat.
@@ -158,7 +158,7 @@ significant result; see \code{\link[=lrtest]{lrtest()}}.
 other, so no null hypothesis relates them; and \eqn{p_1 - p_0 = 0} leaves no
 degrees of freedom against which to refer a statistic. The difference in
 log-likelihood between them can nonetheless be substantial, because the
-anchor is a modeling choice and not a relabelling whenever the nuisance
+anchor is a modeling choice and not a relabeling whenever the nuisance
 parameters are unsaturated (see \code{\link[=gkwqreg]{gkwqreg()}}). The correct instrument is
 \code{\link[=vuong_test]{vuong_test()}}, which is built for models of equal dimension that do not
 nest; AIC and BIC are also legitimate.

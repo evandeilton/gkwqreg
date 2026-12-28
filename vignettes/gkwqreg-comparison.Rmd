@@ -21,7 +21,7 @@ meanings.
 
 **1. Check-function quantile regression.** `quantreg`, `qgam`. Distribution-free and
 indexed by `tau`: the target is the pinball loss rather than the shape of the response.
-`quantreg` minimises that loss directly. `qgam` replaces it with the extended log-F
+`quantreg` minimizes that loss directly. `qgam` replaces it with the extended log-F
 density and calibrates the resulting posterior, so it does carry a likelihood — but one
 chosen to reproduce the check function, not to describe the distribution.
 
@@ -188,13 +188,13 @@ round(summary(gq)$coefficients["mu:temp", ], 5)
 
 In `betareg` the coefficient on `temp` describes the **mean**. Converting it into a
 statement about the 0.9-quantile means propagating uncertainty through both the mean and
-the precision submodels; here the quantity is modelled directly.
+the precision submodels; here the quantity is modeled directly.
 
 ## Choosing between them
 
 - Conditional distribution unknown or clearly outside the family → **`quantreg`**.
 - Smooth or additive quantile effects → **`qgam`**.
-- A single `tau` from a wide catalogue of two-parameter families, with no need for
+- A single `tau` from a wide catalog of two-parameter families, with no need for
   nested family selection or regressions on the shape → **`unitquantreg`**.
 - A location or median model that is not `tau`-indexed at all → **`cdfquantreg`**.
 - A mean model that happens to also report quantiles → **`betareg`**, **`gkwreg`**.

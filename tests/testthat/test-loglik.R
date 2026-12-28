@@ -29,7 +29,7 @@ test_that("V4: the R cascade equals the tape for every family", {
     ## two implementations. It bites in exactly one place: a gkw fit that does
     ## not converge runs off to gamma = 6.3e9, where lgamma is 1.4e11 and the
     ## floor is 4.6e-3 over 150 observations -- which is the gap seen there, to
-    ## within one per cent.
+    ## within one percent.
     ##
     ## The factor of four covers the four lgamma evaluations across the two
     ## sides. A genuine cascade/tape divergence is orders of magnitude larger

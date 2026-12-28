@@ -52,7 +52,7 @@ the tape. The anchor solves overflow in opposite tails (the beta solve as
 usable near the boundary; raise it, do not lower it, when an extreme \code{tau}
 misbehaves.}
 
-\item{tiny}{Strict-positivity floor applied inside the tape to each modelled
+\item{tiny}{Strict-positivity floor applied inside the tape to each modeled
 shape parameter after its inverse link. Not the floor used for log-scale
 quantities, which is a fixed constant.}
 
@@ -65,7 +65,7 @@ a fit with point estimates but no standard errors.}
 
 \item{warm_start}{Only relevant when \code{tau} is a vector. \code{TRUE} fits the level
 nearest the median first and warm-starts outward in both directions, each
-sweep carrying its own neighbour forward. \code{FALSE} gives every level an
+sweep carrying its own neighbor forward. \code{FALSE} gives every level an
 independent cold start, which is the check that the warm start is a
 convenience rather than an assumption.}
 
@@ -220,7 +220,7 @@ A fitted quantile at the limit no longer responds to the covariates, and
 \code{\link[=gkwqreg]{gkwqreg()}} warns when there is one. When all of them are there the fit is
 reported as not converged, with code 98.
 
-\code{tiny} is a strict-positivity floor applied inside the tape to each \emph{modelled}
+\code{tiny} is a strict-positivity floor applied inside the tape to each \emph{modeled}
 shape parameter (\eqn{\alpha}, \eqn{\beta}, \eqn{\gamma}, \eqn{\lambda}) after
 its inverse link, so that a linear predictor wandering far negative during the
 search cannot hand the density a zero or negative shape. \eqn{\delta} is

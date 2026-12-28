@@ -170,7 +170,7 @@ test_that("simulate() draws samples whose tau-quantile is the fitted one", {
   ## Across replicates, the fraction below the fitted quantile must sit at tau.
   cov_emp <- mean(vapply(s, function(z) mean(z <= fitted(f)), numeric(1)))
   expect_lt(abs(cov_emp - 0.75), 4 * sqrt(0.75 * 0.25 / (300 * 20)))
-  expect_equal(s, simulate(f, nsim = 20, seed = 7))   # seed is honoured
+  expect_equal(s, simulate(f, nsim = 20, seed = 7))   # seed is honored
 })
 
 test_that("the bootstrap runs and agrees with the model covariance", {
@@ -267,7 +267,7 @@ test_that("the documented sandwich integration is exactly what works", {
 
 test_that("deviance residuals use a genuine supremum, not a relocation", {
   ## The reference must be sup_m l_i(m), not l_i(y_i). The density is generally
-  ## maximised at some m != y, so relocating the quantile onto the observation
+  ## maximized at some m != y, so relocating the quantile onto the observation
   ## can give a "saturated" value BELOW the fitted one, which the square root
   ## then floors to zero. That silently zeroed 93 of 400 residuals.
   d <- sim_kw(n = 400)
@@ -350,7 +350,7 @@ test_that("a frequency weight counts as the replication it is", {
   ## the same likelihood as replicating every row three times -- the suite
   ## already asserts the log-likelihood scales exactly. The BIC penalty was not
   ## following: it used the row count while the log-likelihood was on the
-  ## sum(w) scale, so a weighted fit was penalised as though it had seen a
+  ## sum(w) scale, so a weighted fit was penalized as though it had seen a
   ## third of its evidence. Replication is the definition, so it is the oracle.
   set.seed(4); n <- 300; x <- stats::runif(n)
   d <- data.frame(y = stats::qbeta(stats::runif(n), 2 + x, 3), x = x)
@@ -566,7 +566,7 @@ test_that("all supported optim methods run cleanly without spurious warnings", {
   }
 })
 
-test_that("multi-tau fit honours weights/offset/subset even when data has column `ev`", {
+test_that("multi-tau fit honors weights/offset/subset even when data has column `ev`", {
   ## .gkwq_fit_many() used to re-evaluate .gkwq_eval_mf_args() on the already
   ## evaluated `ev$weights`/`ev$offset`, silently dropping them whenever `data`
   ## had a column named `ev`.

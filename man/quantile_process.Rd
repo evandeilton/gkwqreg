@@ -53,7 +53,7 @@ collects the resulting coefficient paths
 bands. The companion \link[=plot.gkwq_process]{plot method} draws them in the visual
 idiom of \code{quantreg}'s \code{plot.summary.rqs}, because that picture is the
 literature's standard summary of a quantile process and readers should
-recognise it on sight.
+recognize it on sight.
 }
 \details{
 Each level is a separate maximum-likelihood problem with its own likelihood and

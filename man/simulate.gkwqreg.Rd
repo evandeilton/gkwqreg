@@ -38,7 +38,7 @@ bootstrap of \code{\link[=gkwq_boot]{gkwq_boot()}} and the simulated envelopes o
 For observation \eqn{i} the fit stores the reconstructed parameter vector
 \eqn{(\hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
 \hat\lambda_i)} in \code{object$parameter_vectors}. It is obtained by evaluating
-each modelled parameter at its own linear predictor, then solving the anchor
+each modeled parameter at its own linear predictor, then solving the anchor
 equation for the eliminated one so that
 
 \deqn{Q(\tau; \hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
@@ -96,7 +96,7 @@ dim(s1)
 ## [1] 400   1
 
 ## The defining property: the fitted values are the 0.9-quantiles of the
-## distributions being sampled, so about 90 per cent of every simulated
+## distributions being sampled, so about 90 percent of every simulated
 ## sample falls below them.
 s <- as.matrix(simulate(fit, nsim = 200, seed = 1))
 mean(s < fitted(fit))

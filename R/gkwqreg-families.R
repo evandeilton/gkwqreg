@@ -99,7 +99,7 @@
   spec$par_id <- par_id
 
   ## fixed_val holds the family's structural constants in (a,b,g,d,L) order.
-  ## Slots for modelled or anchored parameters are overwritten in the tape.
+  ## Slots for modeled or anchored parameters are overwritten in the tape.
   fixed_val <- c(alpha = 1, beta = 1, gamma = 1, delta = 0, lambda = 1)
   for (nm in names(spec$fixed)) fixed_val[[nm]] <- spec$fixed[[nm]]
   spec$fixed_val <- unname(fixed_val)
@@ -108,7 +108,7 @@
   delta_fixed_zero <- isTRUE(spec$fixed$delta == 0)
 
   ## z_mode picks how log z_tau is obtained.  The elementary cases are not an
-  ## optimisation: they keep the incomplete beta out of the tape entirely,
+  ## optimization: they keep the incomplete beta out of the tape entirely,
   ## which is what makes kw, ekw and kkw carry zero differentiation risk.
   spec$z_mode <- if (gamma_fixed_one && delta_fixed_zero) {
     1L
@@ -130,7 +130,7 @@
 #' code, error messages and this manual cannot disagree about it.
 #'
 #' @details
-#' A `gkwqreg` model formula carries one right-hand part per modelled
+#' A `gkwqreg` model formula carries one right-hand part per modeled
 #' parameter, the parts separated by `|`, as in `y ~ x1 + x2 | z | 1`. Two
 #' rules fix the meaning of every part.
 #'
@@ -141,7 +141,7 @@
 #'    regression rather than a mean regression.
 #' 2. **The remaining parts follow the family's own parameter order, with the
 #'    anchored parameter removed.** The anchor is the parameter eliminated in
-#'    favour of \eqn{\mu}; having been solved for, it is no longer free, so it
+#'    favor of \eqn{\mu}; having been solved for, it is no longer free, so it
 #'    receives no formula part. See [gkwq_anchors()].
 #'
 #' The Kumaraswamy family, for instance, has parameters
@@ -179,9 +179,9 @@
 #' parameters, since one parameter is removed and `mu` is added.
 #'
 #' @param family Character, one of `"kw"`, `"ekw"`, `"kkw"`, `"bkw"`, `"gkw"`,
-#'   `"mc"`, `"beta"`. Partial matching is applied. An unrecognised name is an
+#'   `"mc"`, `"beta"`. Partial matching is applied. An unrecognized name is an
 #'   error.
-#' @param anchor Character or `NULL`. The parameter eliminated in favour of the
+#' @param anchor Character or `NULL`. The parameter eliminated in favor of the
 #'   conditional quantile. `NULL`, the default, selects the family default,
 #'   which is the first element of [gkwq_anchors()]. An anchor the family does
 #'   not admit raises an error naming those it does.
@@ -245,7 +245,7 @@ gkwq_parts <- function(family = "kw", anchor = NULL) {
 
 #' Admissible anchors for a family
 #'
-#' The *anchor* is the parameter eliminated in favour of the conditional
+#' The *anchor* is the parameter eliminated in favor of the conditional
 #' quantile when a family is reparametrized at a level \eqn{\tau} fixed in
 #' advance. `gkwq_anchors()` reports which of a family's parameters may play
 #' that role, the first being the default that [gkwqreg()] uses when
@@ -260,7 +260,7 @@ gkwq_parts <- function(family = "kw", anchor = NULL) {
 #' for one parameter and substituting the solution back into the likelihood.
 #' What remains is a distribution indexed by \eqn{\mu} together with the
 #' parameters left free, in which \eqn{\mu} *is* the conditional
-#' \eqn{\tau}-quantile and can therefore be modelled directly through a link
+#' \eqn{\tau}-quantile and can therefore be modeled directly through a link
 #' function. The anchored parameter is no longer free and takes no formula
 #' part; see [gkwq_parts()].
 #'
@@ -331,7 +331,7 @@ gkwq_parts <- function(family = "kw", anchor = NULL) {
 #' it is bounded below by zero and enters only through \eqn{z_\tau}, so the same
 #' range restriction recurs.
 #'
-#' @section The anchor is a modelling choice:
+#' @section The anchor is a modeling choice:
 #' When every free parameter is regressed on the same covariates as \eqn{\mu},
 #' the choice of anchor leaves the likelihood unchanged and is a genuine
 #' reparametrization. It ceases to be innocuous as soon as \eqn{\mu} varies with
@@ -366,7 +366,7 @@ gkwq_parts <- function(family = "kw", anchor = NULL) {
 #' ## beta  gamma             <- alpha, beta and lambda are fixed at 1
 #'
 #' ## An inadmissible anchor is an error that names the admissible ones, so the
-#' ## registry never has to be memorised.
+#' ## registry never has to be memorized.
 #' err <- try(gkwq_parts("mc", anchor = "beta"), silent = TRUE)
 #' cat(conditionMessage(attr(err, "condition")), "\n")
 #' ## anchor 'beta' is not available for family 'mc'; choose one of 'lambda'.

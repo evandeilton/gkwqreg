@@ -101,7 +101,7 @@ error. Line by line:
 | Line | What it tells you |
 |---|---|
 | `mu:` block | The quantile model. **These are effects on the log quantile odds**, not on a mean and not on the odds of an event |
-| `alpha:` block | A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modelling |
+| `alpha:` block | A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modeling |
 | `Anchored parameter` | Which parameter was eliminated to make room for the quantile. A **modeling choice** — see below |
 | `Empirical coverage` | Share of observations below the fitted quantile. Should sit at `tau`. **0.895 vs 0.900 — the model is doing its job** |
 | `Information condition number` | Conditioning. Small (here 19) is healthy; above `1e8` means the standard errors are unreliable |
@@ -238,7 +238,7 @@ actually targets.
 
 ## The anchor is a modeling choice
 
-`anchor` names the parameter eliminated in favour of the conditional quantile. It looks
+`anchor` names the parameter eliminated in favor of the conditional quantile. It looks
 like a reparametrization, and when the nuisance parameters are regressed on at least the
 covariates used for the quantile, it is one — the likelihood is identical either way.
 
@@ -302,7 +302,7 @@ tests.
 - Under **misspecification** of the family, `quantreg::rq` stays consistent for the
   conditional quantile and this does not. That is the central trade-off of parametric
   quantile regression.
-- For a **single quantile** from a wide catalogue of two-parameter families, with no need
+- For a **single quantile** from a wide catalog of two-parameter families, with no need
   for nested family selection or regressions on the shape, `unitquantreg` is simpler and
   established — it is `tau`-indexed exactly as this package is. `cdfquantreg` covers
   location and median models, which are not `tau`-indexed at all.
@@ -316,7 +316,7 @@ tests.
 vignette("gkwqreg")               # getting started
 vignette("gkwqreg-anchor")        # the reparametrization and identifiability
 vignette("gkwqreg-comparison")    # versus quantreg, unitquantreg, betareg
-vignette("gkwqreg-case-study")    # upper-quantile body-fat modelling
+vignette("gkwqreg-case-study")    # upper-quantile body-fat modeling
 vignette("gkwqreg-design")        # the vocabulary and the four design decisions
 ```
 

@@ -92,7 +92,7 @@ plot(qp)
 ## One coefficient, with the true median slope drawn in. The path passes
 ## through the reference near tau = 0.5 and rises steadily away from it in
 ## both directions -- from 0.750 at tau = 0.1 to 1.789 at tau = 0.9. That is
-## correct behaviour and NOT tail heterogeneity: the simulation has none.
+## correct behavior and NOT tail heterogeneity: the simulation has none.
 ref <- rep(NA_real_, nrow(qp$coef))
 names(ref) <- rownames(qp$coef)
 ref["mu:x"] <- 1.1

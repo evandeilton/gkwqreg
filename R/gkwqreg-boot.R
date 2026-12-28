@@ -25,7 +25,7 @@
 #' For observation \eqn{i} the fit stores the reconstructed parameter vector
 #' \eqn{(\hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
 #' \hat\lambda_i)} in `object$parameter_vectors`. It is obtained by evaluating
-#' each modelled parameter at its own linear predictor, then solving the anchor
+#' each modeled parameter at its own linear predictor, then solving the anchor
 #' equation for the eliminated one so that
 #'
 #' \deqn{Q(\tau; \hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
@@ -87,7 +87,7 @@
 #' ## [1] 400   1
 #'
 #' ## The defining property: the fitted values are the 0.9-quantiles of the
-#' ## distributions being sampled, so about 90 per cent of every simulated
+#' ## distributions being sampled, so about 90 percent of every simulated
 #' ## sample falls below them.
 #' s <- as.matrix(simulate(fit, nsim = 200, seed = 1))
 #' mean(s < fitted(fit))
@@ -151,7 +151,7 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #'   from the fitted conditional distributions, via [simulate.gkwqreg()].
 #' @param seed Optional seed, passed to [base::set.seed()]. Unlike
 #'   [simulate.gkwqreg()], the ambient random number stream is **not** restored
-#'   afterwards, so a seeded call does change `.Random.seed`.
+#'   afterward, so a seeded call does change `.Random.seed`.
 #' @param ... Unused; present for future extension.
 #'
 #' @details
@@ -174,7 +174,7 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #' every replicate: the responses it draws are by construction exactly what the
 #' fitted family says they should be, since [simulate.gkwqreg()] samples from
 #' the fitted distributions themselves. Its intervals therefore describe the
-#' sampling behaviour of the estimator *in a world where the family is
+#' sampling behavior of the estimator *in a world where the family is
 #' correct*, and can say nothing whatever about whether that is the world the
 #' data came from. If the distributional assumption is the thing in question,
 #' the parametric bootstrap is constitutionally unable to answer.
@@ -190,7 +190,7 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #'
 #' Use `type = "parametric"` when the family is *not* what is being questioned:
 #' to check the accuracy of the Wald approximation for a family one is willing
-#' to assume, to study the estimator's behaviour in a simulation, or to build
+#' to assume, to study the estimator's behavior in a simulation, or to build
 #' envelopes for a diagnostic plot.
 #'
 #' @section Failed replicates:
@@ -222,7 +222,7 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #'
 #' Note that `estimate` is the coefficient vector of the *original* fit, not
 #' the mean of the replicates. The difference between the two estimates the
-#' bootstrap bias, and a percentile interval that sits noticeably off-centre
+#' bootstrap bias, and a percentile interval that sits noticeably off-center
 #' from `estimate` is a sign that the sampling distribution is skewed and that
 #' the symmetric Wald interval is the wrong shape.
 #'
@@ -420,7 +420,7 @@ print.gkwq_boot <- function(x, digits = max(3L, getOption("digits") - 3L), ...) 
 #' Likelihood-ratio test for nested quantile regression fits
 #'
 #' A thin wrapper on [anova.gkwqreg()], offered under the name that users of
-#' `lmtest::lrtest()` will reach for first. Behaviour, guards and return value
+#' `lmtest::lrtest()` will reach for first. Behavior, guards and return value
 #' are identical: the fits are sorted by dimension, each is tested against the
 #' one above it by the statistic
 #' \eqn{LR = 2\{\ell_1(\hat\theta_1) - \ell_0(\hat\theta_0)\}} referred to a

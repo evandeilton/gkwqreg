@@ -161,7 +161,7 @@
 ## log-linear in the anchored shape and one fit holds at every level.
 ## ---------------------------------------------------------------------------
 
-## alpha and beta as the canonical link reads them: modelled value if the part
+## alpha and beta as the canonical link reads them: modeled value if the part
 ## exists, the family constant otherwise.
 .gkwq_canon_ab <- function(spec, theta) {
   list(a = theta[["alpha"]] %||% spec$fixed_val[[1L]],
@@ -425,7 +425,7 @@
   Reduce(`+`, lapply(mf[cols], as.numeric))
 }
 
-## Exact weighted quantile minimising sum(w_i * rho_tau(x_i - q)).
+## Exact weighted quantile minimizing sum(w_i * rho_tau(x_i - q)).
 ## Drops non-positive or non-finite weights; scales weights by max(w) to avoid
 ## overflow, short-circuits boundary probabilities 0 and 1, and breaks flat
 ## interior ties symmetrically at the midpoint (matching type = 2).

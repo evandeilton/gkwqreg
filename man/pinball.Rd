@@ -68,7 +68,7 @@ interpretable.
 }
 \section{Why check loss and not AIC}{
 
-The population minimiser of \eqn{E[\rho_\tau(Y - q)]}{E[rho_tau(Y - q)]} over
+The population minimizer of \eqn{E[\rho_\tau(Y - q)]}{E[rho_tau(Y - q)]} over
 \eqn{q} is the \eqn{\tau}{tau}-quantile of \eqn{Y}. This is the defining
 property of the check function (Koenker and Bassett, 1978) and the reason it is
 the natural scoring rule for a quantile forecast (Gneiting, 2011). Check loss
@@ -84,7 +84,7 @@ wrong.} In the case study shipped with this package
 out-of-sample check loss ranks it last, behind every Kumaraswamy member. When
 the inferential target is a quantile, act on the check loss; when it is the
 conditional distribution as a whole, AIC is the relevant criterion. Deciding
-which of the two applies is a modelling decision, not a computational one.
+which of the two applies is a modeling decision, not a computational one.
 }
 
 \section{Why out of sample}{
@@ -150,7 +150,7 @@ fits <- gkwqreg(y ~ x, data = train, tau = c(0.1, 0.5, 0.9), family = "kw")
 round(pinball(fits, newdata = test), 4)
 #> tau=0.1 tau=0.5 tau=0.9
 #>  0.0550  0.1034  0.0389
-## The loss shrinks towards the tails because rho_tau is bounded by the
+## The loss shrinks toward the tails because rho_tau is bounded by the
 ## smaller of tau and 1 - tau; these three numbers are NOT comparable with
 ## one another, only with a rival fit at the same level.
 
