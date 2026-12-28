@@ -822,28 +822,45 @@ gkwqreg <- function(formula, data, tau = 0.5,
     }
   }
 
-  ## STEP 5 -- intercept-only pre-fit. Worth ~20 ms for the families with three
-  ## or more nuisance parameters, where weak identifiability turns a large share
-  ## of bad starts into failures; wasted time for kw and ekw.
-  ##
-  ## But it is a CANDIDATE, never a replacement. These same families have flat
-  ## ridges -- kkw nests ekw nests kw -- and an intercept-only pre-fit can run
-  ## off along one, landing at alpha ~ 1e-12 and lambda ~ 1e13. Starting the full
-  ## fit there is worse than not pre-fitting at all, so the caller evaluates the
-  ## real objective at every candidate and keeps the best.
+  ## STEP 5 -- intercept-only pre-fit, on request. It is a CANDIDATE, never a
+  ## replacement: on a flat ridge it can run off to absurd shapes, so the caller
+  ## evaluates the objective at both starts and searches from the better one.
   candidates <- list(base = start)
-  refine <- switch(control$start_method,
-    auto = spec$family %in% c("kkw", "bkw", "gkw", "mc", "beta"),
-    intercept = TRUE,
-    FALSE
-  )
-  if (refine) {
+  if (control$start_method == "intercept") {
     pre <- tryCatch(.gkwq_prefit(start, yv, md, spec, tau, links, scales,
                                  control),
                     error = function(e) NULL)
     if (!is.null(pre)) candidates$prefit <- pre
   }
+
+  ## STEP 6 -- further starts, each with a search of its own, for the families
+  ## whose likelihood often has several maxima.
+  if (control$start_method == "auto") {
+    attr(candidates, "extra") <- .gkwq_extra_starts(start, md, spec, links,
+                                                    scales)
+  }
   candidates
+}
+
+## Shape values of the further starts. The two points lie on opposite sides of
+## the typical fit: one with a small gamma and a large delta, the other with a
+## large lambda. alpha also serves for beta when beta is modeled.
+.GKWQ_EXTRA_SHAPES <- list(
+  c(alpha = 1.2, gamma = 0.12, delta = 3.3, lambda = 0.55),
+  c(alpha = 0.7, gamma = 0.40, delta = 0.4, lambda = 3.60)
+)
+
+## The quantile part of `start` with the shapes of .GKWQ_EXTRA_SHAPES.
+.gkwq_extra_starts <- function(start, md, spec, links, scales) {
+  if (!spec$family %in% c("kkw", "gkw", "mc")) return(NULL)
+  lapply(.GKWQ_EXTRA_SHAPES, function(v) {
+    for (p in spec$parts[-1L]) {
+      start[[p]] <- .gkwq_start_part(md$X[[p]], md$offsets[[p]],
+                                     v[[if (p == "beta") "alpha" else p]],
+                                     links[[p]], scales[[p]])
+    }
+    start
+  })
 }
 
 ## Evaluate the anchor at a proposed start using the R implementation.
@@ -954,11 +971,12 @@ gkwqreg <- function(formula, data, tau = 0.5,
   } else {
     list(warm = start)
   }
+  extra <- attr(candidates, "extra")
 
   ## Box constraints: every candidate starts inside the box.
   box <- .gkwq_bounds(control, md, spec)
   if (box$active) {
-    candidates <- lapply(candidates, function(st) {
+    into_box <- function(st) {
       i <- 0L
       for (p in spec$parts) {
         k <- length(st[[p]])
@@ -967,7 +985,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
         i <- i + k
       }
       st
-    })
+    }
+    candidates <- lapply(candidates, into_box)
+    extra <- lapply(extra, into_box)
   }
 
   tmb_data <- .gkwq_tmb_data(yv, md, spec, tau, links, scales, control)
@@ -977,19 +997,29 @@ gkwqreg <- function(formula, data, tau = 0.5,
 
   ## Pick the candidate by the objective it actually produces. The tape is built
   ## once and evaluated at each, so this costs a handful of function calls.
-  pars <- lapply(candidates, function(st) {
+  as_par <- function(st) {
     unlist(.gkwq_tmb_params(st, md, spec), use.names = FALSE)
-  })
+  }
+  pars <- lapply(candidates, as_par)
   ## A candidate is usable only if both the objective AND its gradient are
   ## finite there: a gradient-based optimizer started at a point with an
   ## infinite gradient cannot move, and may even report convergence on the
   ## spot.
-  vals <- vapply(pars, function(p) {
+  value_at <- function(p) {
     v <- tryCatch(as.numeric(obj$fn(p)), error = function(e) Inf)
     if (!is.finite(v)) return(Inf)
     g <- tryCatch(as.numeric(obj$gr(p)), error = function(e) NA_real_)
     if (!length(g) || any(!is.finite(g))) Inf else v
-  }, numeric(1))
+  }
+  vals <- vapply(pars, value_at, numeric(1))
+  ## Further starts replace the first one only when it is unusable.
+  extra <- Filter(function(st) is.finite(value_at(as_par(st))), extra)
+  if (all(!is.finite(vals)) && length(extra)) {
+    candidates <- extra[1L]
+    extra <- extra[-1L]
+    pars <- lapply(candidates, as_par)
+    vals <- vapply(pars, value_at, numeric(1))
+  }
   if (all(!is.finite(vals))) {
     stop("no starting value gives a finite log-likelihood",
          if (box$active) " inside the bounds of `control`" else "",
@@ -1002,32 +1032,57 @@ gkwqreg <- function(formula, data, tau = 0.5,
   start <- candidates[[best]]
 
   sc <- .gkwq_col_scale(md, spec$parts)
-  opt <- .gkwq_optimize(obj, pars[[best]], control, box$lower, box$upper, sc)
-  ## An optimizer can report success at a point where the objective or its
-  ## gradient is not finite (a degenerate corner of the parameter space). That
-  ## is never a maximum, so it is recorded as non-convergence and therefore
-  ## warned about by .gkwq_build() rather than passing silently.
-  if (isTRUE(opt$convergence == 0)) {
-    f_end <- tryCatch(as.numeric(obj$fn(opt$par)), error = function(e) NA_real_)
-    g_end <- tryCatch(as.numeric(obj$gr(opt$par)), error = function(e) NA_real_)
-    if (!is.finite(f_end) || !length(g_end) || any(!is.finite(g_end))) {
+  used <- md$weights > 0
+  search <- function(par) {
+    opt <- .gkwq_optimize(obj, par, control, box$lower, box$upper, sc)
+    ## An optimizer can report success at a point where the objective or its
+    ## gradient is not finite (a degenerate corner of the parameter space).
+    ## That is never a maximum, so it is recorded as non-convergence and
+    ## therefore warned about by .gkwq_build() rather than passing silently.
+    if (isTRUE(opt$convergence == 0) && !is.finite(value_at(opt$par))) {
       opt$convergence <- 99L
       opt$message <- "non-finite objective or gradient at the reported optimum"
     }
-  }
-  rep <- obj$report(opt$par)
+    rep <- obj$report(opt$par)
+    ## The value at the returned point, which can differ from the one of the
+    ## optimizer after the change of units when the gradient is huge.
+    opt$objective <- as.numeric(rep$nll)
 
-  ## Fitted quantiles held at the limit `eps_mu`. There the likelihood is flat
-  ## in the quantile coefficients; when it is so for every observation, nothing
-  ## was estimated, whatever the optimizer reports.
-  used <- md$weights > 0
-  n_limit <- if (links[["mu"]] == "canonical") 0L else {
-    m <- as.numeric(rep$muVec)[used]
-    sum(m <= control$eps_mu | m >= 1 - control$eps_mu, na.rm = TRUE)
+    ## Fitted quantiles held at the limit `eps_mu`. There the likelihood is
+    ## flat in the quantile coefficients; when it is so for every observation,
+    ## nothing was estimated, whatever the optimizer reports.
+    n_limit <- if (links[["mu"]] == "canonical") 0L else {
+      m <- as.numeric(rep$muVec)[used]
+      sum(m <= control$eps_mu | m >= 1 - control$eps_mu, na.rm = TRUE)
+    }
+    if (n_limit > 0L && n_limit == sum(used) && isTRUE(opt$convergence == 0)) {
+      opt$convergence <- 98L
+      opt$message <- "every fitted quantile is at the limit set by `eps_mu`"
+    }
+    list(opt = opt, rep = rep, n_limit = n_limit)
   }
-  if (n_limit > 0L && n_limit == sum(used) && isTRUE(opt$convergence == 0)) {
-    opt$convergence <- 98L
-    opt$message <- "every fitted quantile is at the limit set by `eps_mu`"
+  sol <- tryCatch(search(pars[[best]]), error = function(e) {
+    if (!length(extra)) stop(e)
+    e
+  })
+  for (st in extra) {
+    new <- tryCatch(search(as_par(st)), error = function(e) NULL)
+    if (is.null(new)) next
+    if (inherits(sol, "error") || .gkwq_better(new$opt, sol$opt)) {
+      sol <- new
+      start <- st
+    }
+  }
+  if (inherits(sol, "error")) stop(sol)
+  opt <- sol$opt
+  rep <- sol$rep
+  n_limit <- sol$n_limit
+
+  ## tmbprofile() starts from the best point the tape has seen, which has to be
+  ## the returned one and not the end of another search.
+  if (length(extra)) {
+    obj$env$value.best <- Inf
+    obj$fn(opt$par)
   }
 
   ## coefficients that ended on a bound, up to rounding of the link scale
@@ -1039,8 +1094,22 @@ gkwqreg <- function(formula, data, tau = 0.5,
   }
 
   list(obj = obj, opt = opt, report = rep, start = start, tmb_data = tmb_data,
-       start_used = names(candidates)[best], at_bound = at, scale = sc,
-       n_limit = n_limit)
+       at_bound = at, scale = sc, n_limit = n_limit)
+}
+
+## Is search `new` better than search `old`? Codes 98 and 99 mark points that are
+## no maximum, so they lose to any other. Otherwise the likelihood decides, but a
+## search without convergence has to be ahead of a converged one by more than
+## 0.1, a difference with no statistical weight. A tie keeps `old`.
+.gkwq_better <- function(new, old) {
+  bad <- function(o) !is.finite(o$objective) || isTRUE(o$convergence >= 98)
+  if (bad(new)) return(FALSE)
+  if (bad(old)) return(TRUE)
+  gain <- old$objective - new$objective
+  ok_new <- isTRUE(new$convergence == 0)
+  ok_old <- isTRUE(old$convergence == 0)
+  if (ok_new == ok_old) return(gain > 1e-6 + 1e-9 * abs(new$objective))
+  if (ok_new) gain > -0.1 else gain > 0.1
 }
 
 ## Bounds of `control`, expanded to one value per coefficient: a bound named

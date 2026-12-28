@@ -233,9 +233,13 @@ test_that("no-intercept, factor-only, 0-column and rank-deficient formulas work 
   expect_error(gkwqreg(y ~ 0 | 0, data = d, tau = 0.5, family = "kw"),
                "no parameters to estimate")
 
-  ## Intercept-only pre-fit also survives no-intercept parts (kkw triggers auto prefit)
-  f_kkw <- suppressWarnings(gkwqreg(y ~ 0 + g, data = d, tau = 0.5, family = "kkw"))
-  expect_true(is.finite(f_kkw$loglik))
+  ## The further starts and the pre-fit both survive no-intercept parts
+  for (m in c("auto", "intercept")) {
+    f_kkw <- suppressWarnings(gkwqreg(y ~ 0 + g, data = d, tau = 0.5,
+                                      family = "kkw",
+                                      control = gkwq_control(start_method = m)))
+    expect_true(is.finite(f_kkw$loglik), label = m)
+  }
 
   ## n == 1 with offset() does not crash rowSums() in .gkwq_part_offset()
   f_n1 <- suppressWarnings(

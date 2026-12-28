@@ -66,7 +66,9 @@ from each element of \code{starts}, on the observed response and on every
 simulated one, and the best maximum is kept. The observed statistic also
 counts the maximum of \code{alternative} itself: when that fit did not come from
 the default starting values, include its \code{coef_list} in \code{starts}, so that
-the observed statistic and its replicates come from the same search. Bounds
+the observed statistic and its replicates come from the same search. Do the
+same when \code{alternative} is a \code{kkw}, \code{gkw} or \code{mc} fit: its default has three
+searches, and without \code{starts} a replicate has one. Bounds
 set through \code{\link[=gkwq_control]{gkwq_control()}} in the two fits apply to every refit, and
 starting values outside them are moved inside.
 
