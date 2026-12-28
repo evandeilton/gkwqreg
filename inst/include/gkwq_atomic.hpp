@@ -48,33 +48,72 @@ double Rf_qbeta(double, double, double, int, int);
 namespace gkwq {
 
 // ---------------------------------------------------------------------
-// Branch-free digamma.
+// Branch-free psi(q) - psi(p + q).
 //
-// psi(x) = psi(x + N) - sum_{k=0}^{N-1} 1/(x+k), with N fixed at 8 so no
-// loop bound depends on a value, followed by the standard asymptotic
-// series at x+8 >= 8.  Accurate to 2.7e-13 over (0.05, 60), verified
-// against R's digamma().
+// Both digammas are shifted by 8 through psi(x) = psi(x + 8) - sum 1/(x+k),
+// k = 0..7, so no loop bound depends on a value, and then expanded in the
+// asymptotic series. They agree to about p / q, so each pair of terms is
+// subtracted algebraically: subtracting the two values would lose every digit
+// of a derivative in q once q is large.
 // ---------------------------------------------------------------------
 template <class T>
-inline T digamma_bf(const T &x) {
+inline T digamma_diff(const T &q, const T &p) {
+  T s = p + q;
   T r = T(0.0);
-  for (int k = 0; k < 8; k++) r -= T(1.0) / (x + T(k));
-  T z   = x + T(8.0);
-  T zi  = T(1.0) / z;
-  T zi2 = zi * zi;
-  // log z - 1/(2z) - sum B_{2n} / (2n z^{2n})
-  T s = log(z) - T(0.5) * zi
-      - zi2 * (T(1.0) / T(12.0)
-               - zi2 * (T(1.0) / T(120.0)
-                        - zi2 * (T(1.0) / T(252.0)
-                                 - zi2 * (T(1.0) / T(240.0)
-                                          - zi2 * (T(1.0) / T(132.0))))));
-  return r + s;
+  for (int k = 0; k < 8; k++) r += T(1.0) / ((q + T(k)) * (s + T(k)));
+  T zq  = q + T(8.0), zs = s + T(8.0);
+  T iq2 = T(1.0) / (zq * zq), is2 = T(1.0) / (zs * zs);
+  // sum B_{2n} / (2n z^{2n})
+  T bq = iq2 * (T(1.0 / 12.0) - iq2 * (T(1.0 / 120.0) - iq2 * (T(1.0 / 252.0)
+               - iq2 * (T(1.0 / 240.0) - iq2 * T(1.0 / 132.0)))));
+  T bs = is2 * (T(1.0 / 12.0) - is2 * (T(1.0 / 120.0) - is2 * (T(1.0 / 252.0)
+               - is2 * (T(1.0 / 240.0) - is2 * T(1.0 / 132.0)))));
+  return -logspace_add(T(0.0), T(log(p) - log(zq)))
+         - p * (r + T(0.5) / (zq * zs)) - (bq - bs);
 }
 
+// Stirling remainder lgamma(z) - [(z - 1/2) log z - z + log(2 pi)/2], for
+// z >= 8. The first omitted term is below 1e-15 there.
+template <class T>
+inline T stirling_rem(const T &z) {
+  T zi  = T(1.0) / z;
+  T zi2 = zi * zi;
+  return zi * (T(1.0 / 12.0)
+         - zi2 * (T(1.0 / 360.0)
+         - zi2 * (T(1.0 / 1260.0)
+         - zi2 * (T(1.0 / 1680.0)
+         - zi2 * (T(1.0 / 1188.0)
+         - zi2 * (T(691.0 / 360360.0)
+         - zi2 * T(1.0 / 156.0)))))));
+}
+
+// ---------------------------------------------------------------------
+// Branch-free log B(p, q).
+//
+// The direct form lgamma(p) + lgamma(q) - lgamma(p + q) subtracts numbers
+// of size q log q: at q = 1e15 it loses about 3 units, and its derivative
+// in q loses every digit. Both shapes are shifted by N = 8, and with
+// P = p + 8, Q = q + 8, S = P + Q the terms of size q log q cancel
+// algebraically:
+//   log B(P,Q) = -(P - 1/2) log(1 + Q/P) - (Q - 1/2) log(1 + P/Q)
+//                - log(S)/2 + log(2 pi)/2 + r(P) + r(Q) - r(S),
+// where r is the Stirling remainder. The shift is undone by
+//   B(p,q) = B(P,Q) prod_{k<16} (p+q+k) / prod_{k<8} (p+k)(q+k).
+// ---------------------------------------------------------------------
 template <class T>
 inline T lbeta_(const T &p, const T &q) {
-  return lgamma(p) + lgamma(q) - lgamma(p + q);
+  T s = p + q;
+  T shift = T(0.0);
+  for (int k = 0; k < 8; k++)
+    shift += log(s + T(k)) - log(p + T(k)) + log(s + T(k + 8)) - log(q + T(k));
+  T P = p + T(8.0), Q = q + T(8.0), S = s + T(16.0);
+  T lr = log(P) - log(Q);
+  // logspace_add(0, x) = log(1 + e^x), accurate for very negative x
+  return shift
+       - (P - T(0.5)) * logspace_add(T(0.0), T(-lr))
+       - (Q - T(0.5)) * logspace_add(T(0.0), lr)
+       - T(0.5) * log(S) + T(0.91893853320467274178)
+       + stirling_rem(P) + stirling_rem(Q) - stirling_rem(S);
 }
 
 // ---------------------------------------------------------------------
@@ -93,6 +132,9 @@ inline T lbeta_(const T &p, const T &q) {
 // algebraically (exp(L)/f = x*(1-x)/p), avoiding both 0*Inf NaNs in far tails
 // and catastrophic cancellation in lbeta(p,q) at large shapes.
 //
+// lx = log(x) and l1mx = log(1 - x) come from the caller, which can form both
+// without rounding 1 - x.
+//
 // ibeta_deriv_scaled() normally calls it with x <= (p+1)/(p+q+2), reflecting
 // otherwise, which keeps every r_k < 1 so the terms decay monotonically.
 // Because gkwqreg constrains delta >= 0, the second shape q = delta+1 is
@@ -102,12 +144,11 @@ inline T lbeta_(const T &p, const T &q) {
 // stopping rule tolerates because it only fires once T_k is negligible.
 // ---------------------------------------------------------------------
 template <class T>
-inline void ibeta_series_scaled(const T &x, const T &p, const T &q,
-                                T &S, T &Ap, T &Aq,
+inline void ibeta_series_scaled(const T &x, const T &lx, const T &l1mx,
+                                const T &p, const T &q, T &S, T &Ap, T &Aq,
                                 int maxit = 100000, double tol = 1e-16) {
-  T dgpq = digamma_bf(p + q);
-  T dLp  = log(x)          - T(1.0) / p - (digamma_bf(p) - dgpq);
-  T dLq  = log(T(1.0) - x)              - (digamma_bf(q) - dgpq);
+  T dLp = lx   - T(1.0) / p - digamma_diff(p, q);
+  T dLq = l1mx              - digamma_diff(q, p);
 
   T Tk = T(1.0);
   S    = T(1.0);
@@ -160,14 +201,16 @@ inline void ibeta_deriv_scaled(const T &x, const T &p, const T &q,
   else if (!direct && 37.0 / -std::log1p(-xd) > 1000.0 &&
            xd * (pd + qd) < 500.0)
     direct = true;
+  T lx   = log(x);
+  T l1mx = logspace_sub(T(0.0), lx);              // log(1 - x)
   if (direct) {
     T S;
-    ibeta_series_scaled(x, p, q, S, Up, Uq);
+    ibeta_series_scaled(x, lx, l1mx, p, q, S, Up, Uq);
     peff = p;
     c    = (x / p) * (T(1.0) - x);
   } else {
     T S, Ap_r, Aq_r;
-    ibeta_series_scaled(T(1.0) - x, q, p, S, Ap_r, Aq_r);  // note swapped roles
+    ibeta_series_scaled(T(T(1.0) - x), l1mx, lx, q, p, S, Ap_r, Aq_r);  // roles swap
     Up   = -Aq_r;
     Uq   = -Ap_r;
     peff = q;
