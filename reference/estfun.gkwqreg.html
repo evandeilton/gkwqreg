@@ -46,7 +46,7 @@ further glue."><meta property="og:image" content="https://evandeilton.github.io/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Per-observation score contributions</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-methods.R" class="external-link"><code>R/gkwqreg-methods.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/R/gkwqreg-methods.R" class="external-link"><code>R/gkwqreg-methods.R</code></a></small>
       <div class="d-none name"><code>estfun.gkwqreg.Rd</code></div>
     </div>
 
@@ -54,8 +54,8 @@ further glue."><meta property="og:image" content="https://evandeilton.github.io/
     <p>Returns the empirical estimating functions of the fit: the gradient of each
 observation's log-likelihood contribution with respect to the full stacked
 coefficient vector. This is the "meat" of the sandwich covariance, and
-supplying it in the conventional shape is what makes <code><a href="https://zeileis.codeberg.page/sandwich/reference/sandwich.html" class="external-link">sandwich::sandwich()</a></code>,
-<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work on <code>"gkwqreg"</code> fits with no
+supplying it in the conventional shape is what makes <code><a href="https://rdrr.io/pkg/sandwich/man/sandwich.html" class="external-link">sandwich::sandwich()</a></code>,
+<code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work on <code>"gkwqreg"</code> fits with no
 further glue.</p>
     </div>
 
@@ -105,7 +105,7 @@ current session, rather than returning numbers it cannot stand behind.</p>
     <h2 id="what-does-not-work">What does not work<a class="anchor" aria-label="anchor" href="#what-does-not-work"></a></h2>
 
 
-<p><code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is <strong>not</strong> supported and will error with "cannot match
+<p><code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is <strong>not</strong> supported and will error with "cannot match
 dimension of model.matrix and estfun to obtain working residuals". It needs
 working residuals and a single design matrix whose columns line up
 one-for-one with the scores. This is a multi-part model with one design
@@ -114,7 +114,7 @@ matrix <em>per part</em>, so
 coefficient of every part, and the two cannot be made to line up. There is no
 sensible thing for a heteroskedasticity-consistent correction to do here.
 Use <code>vcov(object, type = "sandwich")</code>, which is the same estimator computed
-correctly, or <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> for clustered data.</p>
+correctly, or <code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> for clustered data.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

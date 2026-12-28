@@ -40,7 +40,7 @@ standard errors and confidence intervals."><meta property="og:image" content="ht
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Marginal effects on the quantile scale</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-predict.R" class="external-link"><code>R/gkwqreg-predict.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/R/gkwqreg-predict.R" class="external-link"><code>R/gkwqreg-predict.R</code></a></small>
       <div class="d-none name"><code>marginal_effects.Rd</code></div>
     </div>
 
@@ -102,7 +102,7 @@ ignored when <code>at = "observed"</code>.</p></dd>
 <dd><p>Optional covariance matrix for the full stacked coefficient
 vector, dimensioned and named as <code>vcov(object)</code>. Typical choices are
 <code>vcov(object, type = "sandwich")</code> or a clustered matrix such as
-<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
+<code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
 and if that is unavailable the standard errors come back as <code>NA</code> rather
 than the function failing. An effect whose variance under this matrix is not
 positive also gets <code>NA</code>, with a warning.</p></dd>

@@ -152,12 +152,12 @@ Generalized Kumaraswamy families.
 - Wald, likelihood-ratio, profile, bootstrap and sandwich inference.
   `estfun()` and `bread()` are registered when `sandwich` is installed,
   so
-  [`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+  [`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
   and
   [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
   work directly.
-  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
+  [`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)
   is not supported: it needs working residuals and a single design
   matrix aligned with the scores, which a multi-part model does not
   have. Use `vcov(type = "sandwich")` instead.

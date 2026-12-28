@@ -58,7 +58,7 @@ marginal_effects(
   Optional covariance matrix for the full stacked coefficient vector,
   dimensioned and named as `vcov(object)`. Typical choices are
   `vcov(object, type = "sandwich")` or a clustered matrix such as
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html).
   When `NULL` the model-based `vcov(object)` is used, and if that is
   unavailable the standard errors come back as `NA` rather than the
   function failing. An effect whose variance under this matrix is not

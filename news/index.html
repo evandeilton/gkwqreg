@@ -36,7 +36,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
@@ -99,7 +99,7 @@
 <li>Quantile-specific diagnostics: <code>"tau-sign"</code> and <code>"check"</code> residuals, a calibration panel in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, and empirical coverage in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>.</li>
 <li>
 <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code>, <code><a href="../reference/pinball.html">pinball()</a></code>, <code><a href="../reference/check_crossing.html">check_crossing()</a></code>, <code><a href="../reference/rearrange.html">rearrange()</a></code>, <code><a href="../reference/quantile_process.html">quantile_process()</a></code>, <code><a href="../reference/vuong_test.html">vuong_test()</a></code>, <code><a href="../reference/compare_families.html">compare_families()</a></code>, <code><a href="../reference/gkwq_boot.html">gkwq_boot()</a></code>, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>, <code><a href="../reference/lrtest.html">lrtest()</a></code>.</li>
-<li>Wald, likelihood-ratio, profile, bootstrap and sandwich inference. <code>estfun()</code> and <code>bread()</code> are registered when <code>sandwich</code> is installed, so <code><a href="https://zeileis.codeberg.page/sandwich/reference/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work directly. <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported: it needs working residuals and a single design matrix aligned with the scores, which a multi-part model does not have. Use <code>vcov(type = "sandwich")</code> instead.</li>
+<li>Wald, likelihood-ratio, profile, bootstrap and sandwich inference. <code>estfun()</code> and <code>bread()</code> are registered when <code>sandwich</code> is installed, so <code><a href="https://rdrr.io/pkg/sandwich/man/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work directly. <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported: it needs working residuals and a single design matrix aligned with the scores, which a multi-part model does not have. Use <code>vcov(type = "sandwich")</code> instead.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="numerical-notes-0-1-0">Numerical notes<a class="anchor" aria-label="anchor" href="#numerical-notes-0-1-0"></a></h3>

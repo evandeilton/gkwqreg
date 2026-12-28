@@ -42,14 +42,14 @@ lmtest::coeftest() work on &quot;gkwqreg&quot; fits without any further glue."><
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Bread matrix for the sandwich covariance</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-methods.R" class="external-link"><code>R/gkwqreg-methods.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/R/gkwqreg-methods.R" class="external-link"><code>R/gkwqreg-methods.R</code></a></small>
       <div class="d-none name"><code>bread.gkwqreg.Rd</code></div>
     </div>
 
     <div class="ref-description section level2">
     <p>Returns the inverse observed information scaled by the sample size, in the
 normalization the <span class="pkg">sandwich</span> package expects. Together with
-<code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> this makes <code><a href="https://zeileis.codeberg.page/sandwich/reference/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and
+<code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> this makes <code><a href="https://rdrr.io/pkg/sandwich/man/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and
 <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work on <code>"gkwqreg"</code> fits without any further glue.</p>
     </div>
 
@@ -91,7 +91,7 @@ information, which is the quantity that converges to a fixed matrix as
 \(\widehat{\mathrm{bread}} \, \widehat{\mathrm{meat}} \,
 \widehat{\mathrm{bread}} / n\) and recover the same estimator as
 <code>vcov(object, type = "sandwich")</code>.</p>
-<p><code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported for this class; see
+<p><code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported for this class; see
 <code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> for why.</p>
     </div>
     <div class="section level2">
