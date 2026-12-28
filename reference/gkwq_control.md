@@ -58,10 +58,11 @@ gkwq_control(
 
 - start_method:
 
-  How starting values are built: `"auto"` (the default) adds an
-  intercept-only pre-fit as a second candidate for the harder families,
-  `"ols"` and `"gkwdist"` suppress that pre-fit, `"intercept"` always
-  runs it, and `"user"` takes `start` verbatim. See the section above.
+  How starting values are built: `"auto"` (the default) runs two further
+  searches for `kkw`, `gkw` and `mc`, `"ols"` and `"gkwdist"` run a
+  single one, `"intercept"` adds an intercept-only pre-fit as a second
+  candidate start, and `"user"` takes `start` verbatim. See the section
+  above.
 
 - start:
 
@@ -204,32 +205,35 @@ default construction therefore
     positive everywhere – much cheaper than discovering the problem as a
     tape full of `NaN`s.
 
-The options then differ only in whether an intercept-only pre-fit is
-offered as a *second candidate*. It is a candidate, never a replacement:
-the families that benefit from it also have flat ridges (`kkw` nests
-`ekw` nests `kw`), so a pre-fit can run off along one and land at an
-absurd corner. The objective is evaluated at every candidate and the
-best is kept.
+The likelihoods of the larger families often have more than one maximum,
+and a single search can end at a lower one without any sign of it. For
+`kkw`, `gkw` and `mc` the default therefore runs three searches: from
+the start above and from two fixed points with other shapes and the same
+quantile part. The highest likelihood wins, except that a search without
+convergence has to be ahead of a converged one by more than 0.1. The
+points are constants, so a fit is reproducible and does not touch the
+random number generator. This makes a lower maximum much less likely but
+does not exclude it, above all for `gkw`: compare the log-likelihood
+with those of the nested families, or refit from other points with
+`"user"`, when the result matters. With several quantile levels and
+`warm_start = TRUE`, only the level nearest the median has the three
+searches; the others start from their neighbor.
 
 - `"auto"`:
 
-  the default. The construction above, plus the intercept-only pre-fit
-  for the harder families `kkw`, `bkw`, `gkw`, `mc` and `beta`, where
-  weak identifiability turns a large share of imperfect starts into
-  failures. The pre-fit costs a few milliseconds and is skipped for `kw`
-  and `ekw`, which do not need it.
+  the default. One search from the construction above, plus the two
+  further searches for `kkw`, `gkw` and `mc`.
 
 - `"ols"`, `"gkwdist"`:
 
-  the same construction with the pre-fit suppressed for every family.
-  Use these when fitting a great many models in a simulation, or when
-  the pre-fit is itself the source of trouble.
+  one search from the construction above, for every family. Use these
+  when fitting a great many models in a simulation.
 
 - `"intercept"`:
 
-  always add the pre-fit, `kw` and `ekw` included. This is the first
-  thing to try when a fit fails to converge or settles at an implausible
-  optimum.
+  one search, from the better of two starts: the construction above and
+  the estimates of an intercept-only pre-fit. The objective at the start
+  decides, which does not guarantee the better maximum.
 
 - `"user"`:
 

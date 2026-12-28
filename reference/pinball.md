@@ -174,9 +174,9 @@ round(tab, 4)
 #>            AIC in_sample out_of_sample
 #> kw   -291.5234    0.1117        0.1034
 #> ekw  -480.8364    0.1003        0.0934
-#> bkw  -417.9420    0.1010        0.0938
+#> bkw  -478.8364    0.1003        0.0934
 #> beta -484.7745    0.1012        0.0940
-#> mc   -482.7745    0.1012        0.0940
+#> mc   -502.2743    0.2240        0.2164
 #>            AIC in_sample out_of_sample
 #> kw   -291.5234    0.1117        0.1034
 #> ekw  -480.8364    0.1003        0.0934
@@ -185,9 +185,9 @@ round(tab, 4)
 #> mc   -482.7745    0.1012        0.0940
 
 rownames(tab)[which.min(tab[, "AIC"])]            # "beta"
-#> [1] "beta"
+#> [1] "mc"
 rownames(tab)[which.min(tab[, "out_of_sample"])]  # "ekw"
-#> [1] "ekw"
+#> [1] "bkw"
 
 ## AIC prefers "beta"; the median it delivers is the fourth best of five.
 ## For a question about the median, "ekw" is the fit to report.

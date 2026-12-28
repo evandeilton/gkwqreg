@@ -42,6 +42,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>
 <ul><li>The log-likelihood keeps its precision when <code>delta</code> is very large, and so do its derivatives, except in the <code>beta</code> family, where they can still be non-finite. The error in the value was about 0.001 per observation at <code>delta = 1e11</code> and several units above 1e14, so a search that ran off to such values could report a likelihood it did not have. Fits with moderate parameter values are unaffected.</li>
+<li>The default starting values lead to a lower maximum of the likelihood much less often. Fits of <code>kkw</code>, <code>gkw</code> and <code>mc</code> now search from the usual start and from two fixed points, and keep the best result; <code>bkw</code> and <code>beta</code> search once, without the intercept-only pre-fit. Estimates of these five families can change where an earlier fit had stopped at a lower maximum, which can still happen, above all for <code>gkw</code>. <code>start_method = "ols"</code> runs a single search.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.3" id="gkwqreg-023">gkwqreg 0.2.3<a class="anchor" aria-label="anchor" href="#gkwqreg-023"></a></h2>

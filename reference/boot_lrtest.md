@@ -79,7 +79,9 @@ response and on every simulated one, and the best maximum is kept. The
 observed statistic also counts the maximum of `alternative` itself: when
 that fit did not come from the default starting values, include its
 `coef_list` in `starts`, so that the observed statistic and its
-replicates come from the same search. Bounds set through
+replicates come from the same search. Do the same when `alternative` is
+a `kkw`, `gkw` or `mc` fit: its default has three searches, and without
+`starts` a replicate has one. Bounds set through
 [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
 in the two fits apply to every refit, and starting values outside them
 are moved inside.

@@ -8,6 +8,13 @@
   observation at `delta = 1e11` and several units above 1e14, so a
   search that ran off to such values could report a likelihood it did
   not have. Fits with moderate parameter values are unaffected.
+- The default starting values lead to a lower maximum of the likelihood
+  much less often. Fits of `kkw`, `gkw` and `mc` now search from the
+  usual start and from two fixed points, and keep the best result; `bkw`
+  and `beta` search once, without the intercept-only pre-fit. Estimates
+  of these five families can change where an earlier fit had stopped at
+  a lower maximum, which can still happen, above all for `gkw`.
+  `start_method = "ols"` runs a single search.
 
 ## gkwqreg 0.2.3
 

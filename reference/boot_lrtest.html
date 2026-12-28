@@ -130,7 +130,9 @@ from each element of <code>starts</code>, on the observed response and on every
 simulated one, and the best maximum is kept. The observed statistic also
 counts the maximum of <code>alternative</code> itself: when that fit did not come from
 the default starting values, include its <code>coef_list</code> in <code>starts</code>, so that
-the observed statistic and its replicates come from the same search. Bounds
+the observed statistic and its replicates come from the same search. Do the
+same when <code>alternative</code> is a <code>kkw</code>, <code>gkw</code> or <code>mc</code> fit: its default has three
+searches, and without <code>starts</code> a replicate has one. Bounds
 set through <code><a href="gkwq_control.html">gkwq_control()</a></code> in the two fits apply to every refit, and
 starting values outside them are moved inside.</p>
 <p>The likelihood of the null model can have several local maxima too. By
