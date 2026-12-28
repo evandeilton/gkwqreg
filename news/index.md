@@ -1,5 +1,14 @@
 # Changelog
 
+## gkwqreg 0.2.4
+
+- The log-likelihood keeps its precision when `delta` is very large, and
+  so do its derivatives, except in the `beta` family, where they can
+  still be non-finite. The error in the value was about 0.001 per
+  observation at `delta = 1e11` and several units above 1e14, so a
+  search that ran off to such values could report a likelihood it did
+  not have. Fits with moderate parameter values are unaffected.
+
 ## gkwqreg 0.2.3
 
 - The fit no longer depends on the units of the covariates. A covariate

@@ -31,7 +31,7 @@ the density, the mean and the variance are all available from it."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@ the density, the mean and the variance are all available from it."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Parametric quantile regression for the Generalized Kumaraswamy family</h1>
-      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/R/gkwqreg-core.R" class="external-link"><code>R/gkwqreg-core.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/R/gkwqreg-core.R" class="external-link"><code>R/gkwqreg-core.R</code></a></small>
       <div class="d-none name"><code>gkwqreg.Rd</code></div>
     </div>
 
@@ -774,12 +774,11 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-in"><span><span class="co">## AIC -- and read the `converged` column before either of them, since a</span></span></span>
 <span class="r-in"><span><span class="co">## richer family that failed to converge can still post the best logLik:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="compare_families.html">compare_families</a></span><span class="op">(</span><span class="va">fit</span>, families <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"kkw"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>no converged fit for ‘kkw’; listed last and not comparable with the other rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   family anchor df   logLik       AIC       BIC    pinball converged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709513     FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709512      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

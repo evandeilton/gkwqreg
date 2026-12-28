@@ -132,10 +132,10 @@ ll <- vapply(c("kw", "ekw", "kkw", "bkw", "gkw"), function(f) {
 }, numeric(1))
 round(ll[c("kw", "ekw", "kkw", "gkw")], 4)   # one chain
 #>       kw      ekw      kkw      gkw 
-#> 187.6676 187.6865 187.8980 188.0378
+#> 187.6676 187.6865 187.8980 188.0379
 round(ll[c("kw", "bkw", "gkw")], 4)          # the other
 #>       kw      bkw      gkw 
-#> 187.6676 187.6865 188.0378
+#> 187.6676 187.6865 188.0379
 ```
 
 What is printed are optimizer outputs, not maxima, and the distinction
@@ -333,12 +333,12 @@ out <- t(vapply(c(1, 2, 3, 4), function(delta) {
 knitr::kable(out, digits = c(0, 6, 6, 10))
 ```
 
-| delta+1 |        AD |  numDeriv |  rel_err |
-|--------:|----------:|----------:|---------:|
-|       2 | -0.048891 | -0.048891 | 1.10e-09 |
-|       3 | -0.034781 | -0.034781 | 1.90e-09 |
-|       4 | -0.023812 | -0.023812 | 2.09e-08 |
-|       5 | -0.016961 | -0.016961 | 3.60e-08 |
+| delta+1 |        AD |  numDeriv | rel_err |
+|--------:|----------:|----------:|--------:|
+|       2 | -0.048891 | -0.048890 | 4.5e-09 |
+|       3 | -0.034781 | -0.034781 | 1.6e-09 |
+|       4 | -0.023812 | -0.023812 | 3.6e-09 |
+|       5 | -0.016961 | -0.016961 | 8.3e-09 |
 
 The `AD` column is non-zero and agrees with `numDeriv` to nine or ten
 digits. With TMB’s built-in `qbeta` supplying the shape partials it
@@ -435,7 +435,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 5.794936e+00 9.048799e+01 6.179589e+07
+#> 5.794936e+00 9.048799e+01 7.768496e+10
 ```
 
 ------------------------------------------------------------------------

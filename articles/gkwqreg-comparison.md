@@ -66,7 +66,7 @@ knitr::kable(out, digits = c(2, 5, 5, 5, 5, 10))
 |-----:|-----------:|-----------:|---------:|---------:|-----------:|
 | 0.25 |   -0.48739 |    0.84984 | -0.48739 |  0.84984 | 7.5400e-08 |
 | 0.50 |    0.35985 |    1.06737 |  0.35985 |  1.06737 | 4.4540e-07 |
-| 0.75 |    1.25923 |    1.36878 |  1.25924 |  1.36879 | 1.4323e-06 |
+| 0.75 |    1.25923 |    1.36878 |  1.25924 |  1.36879 | 1.4322e-06 |
 
 On the author’s machine the two agree to between `1.2e-08` and
 `4.4e-06`. They are the same estimator, implemented independently — one
@@ -88,8 +88,6 @@ d <- local({
 anova(gkwqreg(y ~ x, data = d, tau = .5, family = "kw"),
       gkwqreg(y ~ x, data = d, tau = .5, family = "ekw"),
       gkwqreg(y ~ x, data = d, tau = .5, family = "kkw"))
-#> Warning: the optimizer did not report convergence (code 1). Treat the estimates
-#> as provisional.
 #> Likelihood-ratio test for Generalized Kumaraswamy quantile regression
 #> tau = 0.5, anchor = beta
 #>      Df logLik     AIC  Chisq Chi Df Pr(>Chisq)

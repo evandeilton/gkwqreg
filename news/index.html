@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,9 +36,13 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.3/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>
+<ul><li>The log-likelihood keeps its precision when <code>delta</code> is very large, and so do its derivatives, except in the <code>beta</code> family, where they can still be non-finite. The error in the value was about 0.001 per observation at <code>delta = 1e11</code> and several units above 1e14, so a search that ran off to such values could report a likelihood it did not have. Fits with moderate parameter values are unaffected.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.3" id="gkwqreg-023">gkwqreg 0.2.3<a class="anchor" aria-label="anchor" href="#gkwqreg-023"></a></h2>
 <ul><li>The fit no longer depends on the units of the covariates. A covariate with very large or very small values could stop the search short of the maximum, or leave the fit without standard errors, often without a warning. The condition number of the information matrix is now free of units too, so its value differs from the one of earlier versions.</li>
