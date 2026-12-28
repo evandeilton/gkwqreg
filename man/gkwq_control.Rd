@@ -32,10 +32,10 @@ non-zero convergence code.}
 
 \item{reltol}{Relative convergence tolerance on the objective.}
 
-\item{start_method}{How starting values are built: \code{"auto"} (the default) adds
-an intercept-only pre-fit as a second candidate for the harder families,
-\code{"ols"} and \code{"gkwdist"} suppress that pre-fit, \code{"intercept"} always runs it,
-and \code{"user"} takes \code{start} verbatim. See the section above.}
+\item{start_method}{How starting values are built: \code{"auto"} (the default) runs
+two further searches for \code{kkw}, \code{gkw} and \code{mc}, \code{"ols"} and \code{"gkwdist"} run
+a single one, \code{"intercept"} adds an intercept-only pre-fit as a second
+candidate start, and \code{"user"} takes \code{start} verbatim. See the section above.}
 
 \item{start}{Named list of starting coefficients, one numeric vector per part
 in \code{\link[=gkwq_parts]{gkwq_parts()}} order and on the link scale. Required when
@@ -156,24 +156,28 @@ everywhere -- much cheaper than discovering the problem as a tape full of
 \code{NaN}s.
 }
 
-The options then differ only in whether an intercept-only pre-fit is offered
-as a \emph{second candidate}. It is a candidate, never a replacement: the families
-that benefit from it also have flat ridges (\code{kkw} nests \code{ekw} nests \code{kw}), so
-a pre-fit can run off along one and land at an absurd corner. The objective is
-evaluated at every candidate and the best is kept.
+The likelihoods of the larger families often have more than one maximum, and a
+single search can end at a lower one without any sign of it. For \code{kkw}, \code{gkw}
+and \code{mc} the default therefore runs three searches: from the start above and
+from two fixed points with other shapes and the same quantile part. The
+highest likelihood wins, except that a search without convergence has to be
+ahead of a converged one by more than 0.1. The points are constants, so a fit
+is reproducible and does not touch the random number generator. This makes a
+lower maximum much less likely but does not exclude it, above all for \code{gkw}:
+compare the log-likelihood with those of the nested families, or refit from
+other points with \code{"user"}, when the result matters. With several quantile
+levels and \code{warm_start = TRUE}, only the level nearest the median has the
+three searches; the others start from their neighbor.
 
 \describe{
-\item{\code{"auto"}}{the default. The construction above, plus the
-intercept-only pre-fit for the harder families \code{kkw}, \code{bkw}, \code{gkw}, \code{mc}
-and \code{beta}, where weak identifiability turns a large share of imperfect
-starts into failures. The pre-fit costs a few milliseconds and is skipped
-for \code{kw} and \code{ekw}, which do not need it.}
-\item{\code{"ols"}, \code{"gkwdist"}}{the same construction with the pre-fit
-suppressed for every family. Use these when fitting a great many models in
-a simulation, or when the pre-fit is itself the source of trouble.}
-\item{\code{"intercept"}}{always add the pre-fit, \code{kw} and \code{ekw} included. This
-is the first thing to try when a fit fails to converge or settles at an
-implausible optimum.}
+\item{\code{"auto"}}{the default. One search from the construction above, plus the
+two further searches for \code{kkw}, \code{gkw} and \code{mc}.}
+\item{\code{"ols"}, \code{"gkwdist"}}{one search from the construction above, for every
+family. Use these when fitting a great many models in a simulation.}
+\item{\code{"intercept"}}{one search, from the better of two starts: the
+construction above and the estimates of an intercept-only pre-fit. The
+objective at the start decides, which does not guarantee the better
+maximum.}
 \item{\code{"user"}}{take \code{start} verbatim and compute nothing. \code{start} is a
 named list with one numeric vector per part, in \code{\link[=gkwq_parts]{gkwq_parts()}} order, each
 as long as that part's design matrix has columns, and \strong{on the link

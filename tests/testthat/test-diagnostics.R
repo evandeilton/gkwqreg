@@ -158,7 +158,9 @@ test_that("delta = 0 under a log link is judged by distance and bound alone", {
   M$y <- rbeta(400, exp(0.4 + 0.6 * M$x), 1)     # Mc law with delta = 0
   mb <- suppressWarnings(gkwqreg(
     y ~ x | 1 | 1, data = M, family = "mc",
-    control = gkwq_control(lower = c(delta = -3), upper = c(delta = 4, gamma = 4))
+    ## a single search, which ends at the lower bound of delta
+    control = gkwq_control(lower = c(delta = -3), upper = c(delta = 4, gamma = 4),
+                           start_method = "ols")
   ))
   expect_true("delta:(Intercept)" %in% mb$at_bound)
   expect_equal(log(mb$parameter_vectors$delta[1]), -3, tolerance = 1e-6)

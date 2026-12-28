@@ -83,9 +83,8 @@ test_that("the whole nesting lattice holds: a bigger family never fits worse", {
   ## containment forces logLik to be non-decreasing, so a violation means the
   ## optimizer failed rather than that the model is worse.
   ##
-  ## This is a real regression test: an intercept-only pre-fit used to run off
-  ## along kkw's flat ridge to alpha ~ 1e-12 and lambda ~ 1e13, and the full fit
-  ## inherited that start and landed 30 log-likelihood units below ekw.
+  ## The likelihood of kkw has a flat ridge (alpha ~ 1e-12, lambda ~ 1e13), and
+  ## a search that starts on it ends about 30 units below ekw.
   d <- sim_kw(n = 300, seed = 7)
   ll <- vapply(c("kw", "ekw", "kkw", "bkw", "gkw"), function(fam) {
     suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam))$loglik
@@ -99,15 +98,113 @@ test_that("the whole nesting lattice holds: a bigger family never fits worse", {
   expect_gte(ll[["gkw"]], ll[["bkw"]] - tol)
 })
 
-test_that("a bad pre-fit is discarded rather than inherited", {
-  ## The starting value is chosen by the objective it actually produces, so a
-  ## pre-fit that lands on a ridge cannot make the final fit worse than the
-  ## plain start would have.
-  d <- sim_kw(n = 250, seed = 7)
-  auto <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw"))
-  ols  <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw",
-                                   control = gkwq_control(start_method = "ols")))
-  expect_gte(auto$loglik, ols$loglik - 1e-4)
+test_that("the default keeps the best of its searches", {
+  better <- gq(".gkwq_better")
+  ## with seed 1 the single search for kkw ends 0.3 below the first point
+  for (case in list(c("kkw", 1), c("gkw", 7), c("mc", 7))) {
+    fam <- case[1L]
+    d <- sim_kw(n = 150, seed = as.integer(case[2L]))
+    fit <- function(...) {
+      suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam,
+                               control = gkwq_control(hessian = FALSE, ...)))
+    }
+    auto <- fit()
+    ols <- fit(start_method = "ols")
+    pts <- gq(".gkwq_extra_starts")(ols$start, gq(".gkwq_md")(ols), ols$spec,
+                                    ols$link, ols$link_scale)
+    expect_length(pts, 2L)
+    ## the quantile part is shared, the shapes are not
+    expect_equal(pts[[1L]]$mu, ols$start$mu)
+    expect_false(isTRUE(all.equal(pts[[1L]][-1L], pts[[2L]][-1L])))
+    best <- list(objective = -ols$loglik, convergence = ols$convergence)
+    for (st in pts) {
+      f <- fit(start_method = "user", start = st)
+      f <- list(objective = -f$loglik, convergence = f$convergence)
+      if (better(f, best)) best <- f
+    }
+    expect_equal(auto$loglik, -best$objective, tolerance = 1e-5, label = fam)
+    expect_equal(auto$convergence == 0, best$convergence == 0, label = fam)
+    ## the tape is left at the returned estimates, where profiles start
+    expect_equal(unname(auto$obj$env$last.par.best), unname(coef(auto)))
+  }
+})
+
+test_that("the choice between two searches follows likelihood and convergence", {
+  better <- gq(".gkwq_better")
+  o <- function(f, code) list(objective = f, convergence = code)
+  expect_true(better(o(9, 0), o(10, 0)))
+  expect_false(better(o(10, 0), o(10, 0)))
+  expect_false(better(o(10 - 1e-9, 0), o(10, 0)))
+  ## without convergence, a lead above 0.1 is needed
+  expect_true(better(o(9, 1), o(10, 0)))
+  expect_false(better(o(9.95, 1), o(10, 0)))
+  expect_true(better(o(10.05, 0), o(10, 1)))
+  expect_false(better(o(11, 0), o(10, 1)))
+  ## points that are no maximum lose to any other
+  expect_false(better(o(1, 99), o(10, 1)))
+  expect_true(better(o(10, 1), o(1, 98)))
+  expect_false(better(o(NaN, 0), o(10, 0)))
+  expect_true(better(o(10, 0), o(Inf, 0)))
+})
+
+test_that("a rejected or failed search leaves no trace in the fit", {
+  d <- sim_kw(n = 100)
+  run <- function(alter) {
+    real <- gq(".gkwq_optimize")
+    k <- 0L
+    local_mocked_bindings(.gkwq_optimize = function(...) {
+      k <<- k + 1L
+      alter(k, real(...))
+    }, .package = "gkwqreg")
+    f <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw",
+                                  control = gkwq_control(hessian = FALSE)))
+    expect_identical(k, 3L)
+    f
+  }
+  ## the first search fails: another one is returned
+  f <- run(function(k, opt) if (k == 1L) stop("failed") else opt)
+  expect_true(is.finite(f$loglik))
+  ## the tape has seen better points in rejected searches, and still ends at the
+  ## returned one
+  f <- run(function(k, opt) {
+    if (k == 1L) opt$par[1L] <- opt$par[1L] + 0.2 else opt$convergence <- 99L
+    opt
+  })
+  expect_equal(unname(f$obj$env$last.par.best), unname(coef(f)))
+  ## all fail: the error is reported
+  expect_error(run(function(k, opt) stop("failed")), "failed")
+})
+
+test_that("only kkw, gkw and mc have further starts", {
+  d <- sim_kw(n = 80)
+  for (fam in setdiff(ALL_FAMILIES, c("kkw", "gkw", "mc"))) {
+    fit <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam,
+                                    control = gkwq_control(hessian = FALSE)))
+    expect_null(gq(".gkwq_extra_starts")(fit$start, gq(".gkwq_md")(fit),
+                                         fit$spec, fit$link, fit$link_scale))
+  }
+})
+
+test_that("the further starts are reproducible and leave the RNG alone", {
+  d <- sim_kw(n = 100)
+  fit <- function() {
+    suppressWarnings(gkwqreg(y ~ x | x | 1 | 1, data = d, tau = 0.5,
+                             family = "kkw"))
+  }
+  set.seed(1); s0 <- .Random.seed
+  a <- fit()
+  expect_identical(.Random.seed, s0)
+  expect_identical(coef(fit()), coef(a))
+})
+
+test_that("the further starts stay inside the bounds", {
+  d <- sim_kw(n = 100)
+  up <- c(delta = log(2), lambda = log(1.5))
+  fit <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = "gkw",
+                                  control = gkwq_control(upper = up)))
+  expect_lte(fit$coef_list$delta, up[["delta"]] + 1e-8)
+  expect_lte(fit$coef_list$lambda, up[["lambda"]] + 1e-8)
+  expect_true(is.finite(fit$loglik))
 })
 
 test_that("anova() refuses to report a test the lattice does not support", {
