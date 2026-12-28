@@ -69,7 +69,7 @@ identity and \\z\_\tau = \tau\\; this covers the `"kw"` and `"ekw"`
 families. When \\\gamma = 1\\ with \\\delta\\ free, \\z\_\tau = 1 - (1 -
 \tau)^{1/(\delta + 1)}\\; this covers `"kkw"`.
 
-## Numerical behaviour
+## Numerical behavior
 
 The expression above is a cascade of two nested complements, each of the
 form \\1 - w\\ with \\w\\ close to one in the regions that matter. It is

@@ -6,7 +6,7 @@ together with pointwise confidence bands. The companion [plot
 method](https://evandeilton.github.io/gkwqreg/reference/plot.gkwq_process.md)
 draws them in the visual idiom of `quantreg`'s `plot.summary.rqs`,
 because that picture is the literature's standard summary of a quantile
-process and readers should recognise it on sight.
+process and readers should recognize it on sight.
 
 ## Usage
 

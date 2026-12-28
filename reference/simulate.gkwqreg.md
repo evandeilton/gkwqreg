@@ -53,7 +53,7 @@ the default integer sequence, not those of the original data.
 For observation \\i\\ the fit stores the reconstructed parameter vector
 \\(\hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
 \hat\lambda_i)\\ in `object$parameter_vectors`. It is obtained by
-evaluating each modelled parameter at its own linear predictor, then
+evaluating each modeled parameter at its own linear predictor, then
 solving the anchor equation for the eliminated one so that
 
 \$\$Q(\tau; \hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
@@ -129,7 +129,7 @@ dim(s1)
 ## [1] 400   1
 
 ## The defining property: the fitted values are the 0.9-quantiles of the
-## distributions being sampled, so about 90 per cent of every simulated
+## distributions being sampled, so about 90 percent of every simulated
 ## sample falls below them.
 s <- as.matrix(simulate(fit, nsim = 200, seed = 1))
 mean(s < fitted(fit))

@@ -43,7 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul>
@@ -253,7 +253,7 @@ the opposite was intended.</p>
 <div class="section level3">
 <h3 id="decision-1-the-anchor-is-a-public-modeling-argument">Decision 1 — The anchor is a public modeling argument<a class="anchor" aria-label="anchor" href="#decision-1-the-anchor-is-a-public-modeling-argument"></a>
 </h3>
-<p>Eliminating a parameter in favour of the conditional quantile looks
+<p>Eliminating a parameter in favor of the conditional quantile looks
 like a reparametrization, and under saturated nuisance parameters it is
 one: the likelihood is identical whichever parameter is anchored. It
 stops being one the moment the conditional quantile varies with
@@ -498,10 +498,10 @@ costs 40 to 90 seconds per family inside <code>R CMD check</code>.</p>
 <code>DATA_INTEGER</code> codes for the family and the anchor, compiled
 into <code>src/</code> at install time. A family branch is free at run
 time because TMB tapes only the executed path, and one translation unit
-keeps install time within CRAN’s budget. Dropping Rcpp removes
-<code>RcppArmadillo</code> from <code>LinkingTo</code> and the
-<code>R_init_gkwqreg</code> / <code>TMB_LIB_INIT</code>
-double-registration clash.</p>
+keeps install time within CRAN’s budget. The template needs only
+<code>TMB</code> and <code>RcppEigen</code> in <code>LinkingTo</code>,
+and without Rcpp there is a single registration routine, the one
+<code>TMB_LIB_INIT</code> provides.</p>
 <p>Nothing in the template switches on a family <em>name</em>: the
 family arrives entirely as data, so <code>R/gkwqreg-families.R</code> is
 the single source of truth and adding a family costs a registry entry
@@ -531,7 +531,7 @@ so a weakly identified fit is visible rather than silent:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">cond_number</span></span>
 <span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           kw          ekw          gkw </span></span>
-<span><span class="co">#&gt; 5.794936e+00 9.048799e+01 6.179589e+07</span></span></code></pre></div>
+<span><span class="co">#&gt; 5.794936e+00 9.048799e+01 6.077581e+07</span></span></code></pre></div>
 <hr>
 </div>
 </div>

@@ -14,7 +14,7 @@ the conditional distribution looks like.
 
 **Distributional regression** (`gkwreg`, `betareg`, `gamlss`) fits a
 full parametric model for the conditional distribution, and can report
-quantiles afterwards by applying the quantile function to the fitted
+quantiles afterward by applying the quantile function to the fitted
 parameters. That answers *“given the fitted distribution, what is its
 90th percentile?”*
 
@@ -83,7 +83,7 @@ Three things in that output are worth pausing on.
 parameter. All three change what the model *is*, so none of them is
 hidden.
 
-**The coefficient block for `mu`** is labelled as effects on the log
+**The coefficient block for `mu`** is labeled as effects on the log
 quantile odds, not on a mean and not on the odds of an event. This is
 the most likely thing for a reader to get wrong.
 
@@ -91,7 +91,7 @@ the most likely thing for a reader to get wrong.
 fitted quantile. It should sit at `tau`, and it is the cheapest
 available check that the fit is doing what it claims.
 
-## The formula has one part per modelled parameter
+## The formula has one part per modeled parameter
 
 Part one is always the conditional quantile. The remaining parts follow
 the family’s parameter order with the anchored parameter removed.
@@ -143,7 +143,7 @@ There is a small bonus in this parametrization. If a covariate appears
 in *both* the quantile part and a nuisance part, the effect on the
 quantile is still exactly the expression above, because `mu` **is** the
 quantile — the nuisance part changes the spread of the conditional
-distribution, not the quantile being modelled.
+distribution, not the quantile being modeled.
 [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
 says so when it detects the overlap.
 

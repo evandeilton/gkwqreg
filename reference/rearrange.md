@@ -69,7 +69,7 @@ the reason is a theorem rather than a convention.
 
 The estimand \\Q_0(\cdot \mid x)\\ is a genuinely non-decreasing
 function of \\\tau\\. Chernozhukov, Fernandez-Val and Galichon (2010)
-show that the rearrangement operator is a contraction towards the set of
+show that the rearrangement operator is a contraction toward the set of
 non-decreasing functions: for every \\p \ge 1\\,
 
 \$\$\left\\ \hat{Q}^{\*} - Q_0 \right\\\_p \\\le\\ \left\\ \hat{Q} - Q_0
@@ -133,7 +133,7 @@ c(rows_repaired = cr$n_crossing, of = nrow(R), worst = cr$worst)
 #> rows_repaired            of         worst
 #>  4.400000e+01  2.010000e+02  6.146179e-03
 
-## Monotone in tau afterwards, row by row, by construction.
+## Monotone in tau afterward, row by row, by construction.
 all(apply(R, 1, function(r) all(diff(r) >= 0)))
 #> [1] TRUE
 #> TRUE

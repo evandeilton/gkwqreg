@@ -43,7 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul>
@@ -89,7 +89,7 @@ consistent even when you have no idea what the conditional distribution
 looks like.</p>
 <p><strong>Distributional regression</strong> (<code>gkwreg</code>,
 <code>betareg</code>, <code>gamlss</code>) fits a full parametric model
-for the conditional distribution, and can report quantiles afterwards by
+for the conditional distribution, and can report quantiles afterward by
 applying the quantile function to the fitted parameters. That answers
 <em>“given the fitted distribution, what is its 90th
 percentile?”</em></p>
@@ -151,9 +151,9 @@ Fitting at <code>tau = 0.5</code> should recover those numbers.</p>
 <p><strong>The header</strong> names the family, the quantile level and
 the anchored parameter. All three change what the model <em>is</em>, so
 none of them is hidden.</p>
-<p><strong>The coefficient block for <code>mu</code></strong> is
-labelled as effects on the log quantile odds, not on a mean and not on
-the odds of an event. This is the most likely thing for a reader to get
+<p><strong>The coefficient block for <code>mu</code></strong> is labeled
+as effects on the log quantile odds, not on a mean and not on the odds
+of an event. This is the most likely thing for a reader to get
 wrong.</p>
 <p><strong>Empirical coverage</strong> reports the fraction of
 observations below the fitted quantile. It should sit at
@@ -161,7 +161,7 @@ observations below the fitted quantile. It should sit at
 doing what it claims.</p>
 </div>
 <div class="section level2">
-<h2 id="the-formula-has-one-part-per-modelled-parameter">The formula has one part per modelled parameter<a class="anchor" aria-label="anchor" href="#the-formula-has-one-part-per-modelled-parameter"></a>
+<h2 id="the-formula-has-one-part-per-modeled-parameter">The formula has one part per modeled parameter<a class="anchor" aria-label="anchor" href="#the-formula-has-one-part-per-modeled-parameter"></a>
 </h2>
 <p>Part one is always the conditional quantile. The remaining parts
 follow the family’s parameter order with the anchored parameter removed.
@@ -201,7 +201,7 @@ appears in <em>both</em> the quantile part and a nuisance part, the
 effect on the quantile is still exactly the expression above, because
 <code>mu</code> <strong>is</strong> the quantile — the nuisance part
 changes the spread of the conditional distribution, not the quantile
-being modelled. <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> says so when it detects
+being modeled. <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> says so when it detects
 the overlap.</p>
 </div>
 <div class="section level2">

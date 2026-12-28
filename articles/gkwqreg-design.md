@@ -195,7 +195,7 @@ opposite was intended.
 
 ### Decision 1 — The anchor is a public modeling argument
 
-Eliminating a parameter in favour of the conditional quantile looks like
+Eliminating a parameter in favor of the conditional quantile looks like
 a reparametrization, and under saturated nuisance parameters it is one:
 the likelihood is identical whichever parameter is anchored. It stops
 being one the moment the conditional quantile varies with covariates
@@ -401,8 +401,9 @@ This package ships a single generic template taking `DATA_INTEGER` codes
 for the family and the anchor, compiled into `src/` at install time. A
 family branch is free at run time because TMB tapes only the executed
 path, and one translation unit keeps install time within CRAN’s budget.
-Dropping Rcpp removes `RcppArmadillo` from `LinkingTo` and the
-`R_init_gkwqreg` / `TMB_LIB_INIT` double-registration clash.
+The template needs only `TMB` and `RcppEigen` in `LinkingTo`, and
+without Rcpp there is a single registration routine, the one
+`TMB_LIB_INIT` provides.
 
 Nothing in the template switches on a family *name*: the family arrives
 entirely as data, so `R/gkwqreg-families.R` is the single source of
@@ -434,7 +435,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 5.794936e+00 9.048799e+01 6.179589e+07
+#> 5.794936e+00 9.048799e+01 6.077581e+07
 ```
 
 ------------------------------------------------------------------------

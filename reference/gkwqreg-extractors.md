@@ -181,10 +181,10 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
 
 ## Details
 
-A `"gkwqreg"` object carries one linear predictor per modelled
-parameter. The first part is always `mu`, the conditional
-\\\tau\\-quantile; the remaining parts are the family's free parameters
-with the anchored one removed, as reported by
+A `"gkwqreg"` object carries one linear predictor per modeled parameter.
+The first part is always `mu`, the conditional \\\tau\\-quantile; the
+remaining parts are the family's free parameters with the anchored one
+removed, as reported by
 [`gkwq_parts()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_parts.md).
 Coefficients are stored in a single stacked vector whose names have the
 form `"part:term"`, so `coef(object)` returns everything at once and
@@ -274,7 +274,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x55b87ac39fc0>
+#> <environment: 0x55c2b8948ae8>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),

@@ -32,7 +32,7 @@ distributional assumption one would rather not lean on."><meta property="og:imag
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -96,7 +96,7 @@ from the fitted conditional distributions, via <code><a href="simulate.gkwqreg.h
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional seed, passed to <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">base::set.seed()</a></code>. Unlike
 <code><a href="simulate.gkwqreg.html">simulate.gkwqreg()</a></code>, the ambient random number stream is <strong>not</strong> restored
-afterwards, so a seeded call does change <code>.Random.seed</code>.</p></dd>
+afterward, so a seeded call does change <code>.Random.seed</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -166,7 +166,7 @@ distribution. A parametric bootstrap re-imposes that very assumption at
 every replicate: the responses it draws are by construction exactly what the
 fitted family says they should be, since <code><a href="simulate.gkwqreg.html">simulate.gkwqreg()</a></code> samples from
 the fitted distributions themselves. Its intervals therefore describe the
-sampling behaviour of the estimator <em>in a world where the family is
+sampling behavior of the estimator <em>in a world where the family is
 correct</em>, and can say nothing whatever about whether that is the world the
 data came from. If the distributional assumption is the thing in question,
 the parametric bootstrap is constitutionally unable to answer.</p>
@@ -180,7 +180,7 @@ covariate patterns to identify the model – a factor variable with a rare
 level is the usual culprit, and shows up as a low <code>n_ok</code>.</p>
 <p>Use <code>type = "parametric"</code> when the family is <em>not</em> what is being questioned:
 to check the accuracy of the Wald approximation for a family one is willing
-to assume, to study the estimator's behaviour in a simulation, or to build
+to assume, to study the estimator's behavior in a simulation, or to build
 envelopes for a diagnostic plot.</p>
     </div>
     <div class="section level2">
@@ -215,7 +215,7 @@ is the pair of empirical quantiles of \(\hat\theta_j^{(r)}\) at 0.025 and
 acceleration.</p>
 <p>Note that <code>estimate</code> is the coefficient vector of the <em>original</em> fit, not
 the mean of the replicates. The difference between the two estimates the
-bootstrap bias, and a percentile interval that sits noticeably off-centre
+bootstrap bias, and a percentile interval that sits noticeably off-center
 from <code>estimate</code> is a sign that the sampling distribution is skewed and that
 the symmetric Wald interval is the wrong shape.</p>
     </div>

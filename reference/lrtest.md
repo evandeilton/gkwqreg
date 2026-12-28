@@ -4,7 +4,7 @@ A thin wrapper on
 [`anova.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/anova.gkwqreg.md),
 offered under the name that users of
 [`lmtest::lrtest()`](https://rdrr.io/pkg/lmtest/man/lrtest.html) will
-reach for first. Behaviour, guards and return value are identical: the
+reach for first. Behavior, guards and return value are identical: the
 fits are sorted by dimension, each is tested against the one above it by
 the statistic \\LR = 2\\\ell_1(\hat\theta_1) - \ell_0(\hat\theta_0)\\\\
 referred to a chi-squared distribution on the difference in dimension,

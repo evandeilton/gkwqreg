@@ -99,7 +99,7 @@ An object of class `"gkwq_crossing"`, a list with components
   Data frame with one row per adjacent pair of levels, giving `tau_lo`,
   `tau_hi` and the count `n` of rows violated by that pair.
 
-A `print` method summarises the check and states which of the two
+A `print` method summarizes the check and states which of the two
 questions was answered.
 
 ## Details
@@ -110,7 +110,7 @@ function forms the adjacent differences \\D\_{ij} = \hat{Q}\_{i,j+1} -
 \hat{Q}\_{ij}\\ and records a crossing at \\(i,j)\\ whenever \\D\_{ij}
 \< -\texttt{tol}\\. A row is counted once, however many of its adjacent
 pairs are violated, so `n_crossing` and `frac` describe *observations
-affected*, while `pairs` localises the damage in \\\tau\\.
+affected*, while `pairs` localizes the damage in \\\tau\\.
 
 ## Two genuinely different questions
 
@@ -118,7 +118,7 @@ The word "crossing" covers two situations that this function
 deliberately treats together and reports separately.
 
 **Across independently fitted levels** (`mode = "separate"`). Each level
-is a separate optimisation with its own likelihood and its own
+is a separate optimization with its own likelihood and its own
 coefficient vector. Nothing in the estimation ties them together, so
 nothing forces \\\hat{Q}\_\tau(x)\\ to increase with \\\tau\\ at any
 particular \\x\\. This is the classic and well-documented failure of
@@ -196,7 +196,7 @@ check_crossing(fit, taus = seq(0.05, 0.95, by = 0.05))
 #>   rows with a crossing: 0 of 120 (0.00%)
 ## Zero, and it could not have been anything else.
 
-## (b) NINETEEN independent fits, one per level, shape modelled too.
+## (b) NINETEEN independent fits, one per level, shape modeled too.
 fits <- gkwqreg(y ~ x | x, data = d, tau = seq(0.05, 0.95, by = 0.05),
                 family = "kw")
 check_crossing(fits)

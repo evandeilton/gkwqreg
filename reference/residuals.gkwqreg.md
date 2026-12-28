@@ -48,7 +48,7 @@ applied, so that its length is `nobs(object)` rather than the number of
 rows of the original data. Fitting at several levels at once produces a
 `"gkwqregs"` container instead, whose
 [`residuals()`](https://rdrr.io/r/stats/residuals.html) method returns a
-matrix with one column per level, the columns labelled by the level.
+matrix with one column per level, the columns labeled by the level.
 
 ## Details
 
@@ -94,7 +94,7 @@ data-generating one.
   which replaces these with `NA` before drawing its panels, this
   function returns them uncleaned, so check
   [`is.finite()`](https://rdrr.io/r/base/is.finite.html) before
-  summarising the output.
+  summarizing the output.
 
 - `"cox-snell"`:
 
@@ -114,7 +114,7 @@ data-generating one.
   Gauss-Legendre quadrature of the quantile function, using \\E(Y^k) =
   \int_0^1 Q(u)^k \\ du\\. The type exists for comparability with
   mean-regression packages; it is not the natural residual for a
-  quantile model, since it standardises about a moment the model never
+  quantile model, since it standardizes about a moment the model never
   targeted.
 
 - `"deviance"`:
@@ -128,11 +128,11 @@ data-generating one.
   \\\tau\\-quantile is set to \\m\\ and every nuisance parameter is held
   at its fitted value, the residual is \\d_i = \mathrm{sign}(y_i -
   Q_i)\[2\\\sup_m \ell_i(m) - \ell_i(Q_i)\\\]^{1/2}\\. The supremum is
-  taken numerically, one bounded one-dimensional maximisation per
+  taken numerically, one bounded one-dimensional maximization per
   observation, and it is genuinely a maximum, so the difference is
   non-negative by construction. Using \\\ell_i(y_i)\\ instead, which
   relocates the fitted quantile onto the observation, is not equivalent:
-  the density is generally maximised at some \\m \neq y_i\\, so
+  the density is generally maximized at some \\m \neq y_i\\, so
   \\\ell_i(y_i)\\ can fall *below* the fitted value and the residual is
   then floored to zero. On a 400-observation `kw` fit that silently
   zeroed 93 residuals; taking the supremum leaves none. There is still
@@ -151,7 +151,7 @@ data-generating one.
 
 - `"check"`:
 
-  The loss the model is fitted to minimise, evaluated observation by
+  The loss the model is fitted to minimize, evaluated observation by
   observation; unlike
   [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md),
   it does not apply prior `weights`. When every observation carries the
@@ -190,7 +190,7 @@ data-generating one.
 Start with `"quantile"`: it is exact, has a single unambiguous reference
 distribution, and a departure in its quantile-quantile plot implicates
 the specification as a whole. Follow it with `"tau-sign"` averaged
-within covariate bins, which localises any failure and does so without
+within covariate bins, which localizes any failure and does so without
 assuming the rest of the distribution is right. Use `"check"` to see
 where the fitted loss is concentrated, `"deviance"` to identify
 individual poorly explained observations, and `"response"` when the

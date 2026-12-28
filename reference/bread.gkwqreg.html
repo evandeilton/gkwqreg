@@ -26,7 +26,7 @@ lmtest::coeftest() work on &quot;gkwqreg&quot; fits without any further glue."><
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -49,7 +49,7 @@ lmtest::coeftest() work on &quot;gkwqreg&quot; fits without any further glue."><
     <div class="ref-description section level2">
     <p>Returns the inverse observed information scaled by the sample size, in the
 normalization the <span class="pkg">sandwich</span> package expects. Together with
-<code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> this makes <code><a href="https://rdrr.io/pkg/sandwich/man/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and
+<code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> this makes <code><a href="https://zeileis.codeberg.page/sandwich/reference/sandwich.html" class="external-link">sandwich::sandwich()</a></code>, <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code> and
 <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html" class="external-link">lmtest::coeftest()</a></code> work on <code>"gkwqreg"</code> fits without any further glue.</p>
     </div>
 
@@ -91,7 +91,7 @@ information, which is the quantity that converges to a fixed matrix as
 \(\widehat{\mathrm{bread}} \, \widehat{\mathrm{meat}} \,
 \widehat{\mathrm{bread}} / n\) and recover the same estimator as
 <code>vcov(object, type = "sandwich")</code>.</p>
-<p><code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported for this class; see
+<p><code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC()</a></code> is not supported for this class; see
 <code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> for why.</p>
     </div>
     <div class="section level2">

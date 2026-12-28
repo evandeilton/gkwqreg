@@ -43,7 +43,7 @@ gkwq_boot(object, R = 200L, type = c("pairs", "parametric"), seed = NULL, ...)
   Optional seed, passed to
   [`base::set.seed()`](https://rdrr.io/r/base/Random.html). Unlike
   [`simulate.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/simulate.gkwqreg.md),
-  the ambient random number stream is **not** restored afterwards, so a
+  the ambient random number stream is **not** restored afterward, so a
   seeded call does change `.Random.seed`.
 
 - ...:
@@ -123,7 +123,7 @@ every replicate: the responses it draws are by construction exactly what
 the fitted family says they should be, since
 [`simulate.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/simulate.gkwqreg.md)
 samples from the fitted distributions themselves. Its intervals
-therefore describe the sampling behaviour of the estimator *in a world
+therefore describe the sampling behavior of the estimator *in a world
 where the family is correct*, and can say nothing whatever about whether
 that is the world the data came from. If the distributional assumption
 is the thing in question, the parametric bootstrap is constitutionally
@@ -141,7 +141,7 @@ a low `n_ok`.
 
 Use `type = "parametric"` when the family is *not* what is being
 questioned: to check the accuracy of the Wald approximation for a family
-one is willing to assume, to study the estimator's behaviour in a
+one is willing to assume, to study the estimator's behavior in a
 simulation, or to build envelopes for a diagnostic plot.
 
 ## Failed replicates
@@ -176,7 +176,7 @@ corrected for bias or acceleration.
 Note that `estimate` is the coefficient vector of the *original* fit,
 not the mean of the replicates. The difference between the two estimates
 the bootstrap bias, and a percentile interval that sits noticeably
-off-centre from `estimate` is a sign that the sampling distribution is
+off-center from `estimate` is a sign that the sampling distribution is
 skewed and that the symmetric Wald interval is the wrong shape.
 
 ## See also

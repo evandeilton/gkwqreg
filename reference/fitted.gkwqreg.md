@@ -105,7 +105,7 @@ mean(dat$y <= fitted(fit90))                  # 0.8900, target tau = 0.9
 #> [1] 0.89
 mean(dat$y <= fitted(fit90, type = "mean"))   # 0.5067
 #> [1] 0.5066667
-## Ninety per cent of the sample lies below its own fitted value, as a 0.9
+## Ninety percent of the sample lies below its own fitted value, as a 0.9
 ## quantile must. The conditional mean covers only about half. Reading
 ## fitted() as a mean would misstate the estimand by four deciles here.
 

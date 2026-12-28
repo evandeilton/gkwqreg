@@ -34,7 +34,7 @@ object passed alongside it, so use one route or the other."><meta property="og:i
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -134,7 +134,7 @@ misbehaves.</p></dd>
 
 
 <dt id="arg-tiny">tiny<a class="anchor" aria-label="anchor" href="#arg-tiny"></a></dt>
-<dd><p>Strict-positivity floor applied inside the tape to each modelled
+<dd><p>Strict-positivity floor applied inside the tape to each modeled
 shape parameter after its inverse link. Not the floor used for log-scale
 quantities, which is a fixed constant.</p></dd>
 
@@ -153,7 +153,7 @@ a fit with point estimates but no standard errors.</p></dd>
 <dt id="arg-warm-start">warm_start<a class="anchor" aria-label="anchor" href="#arg-warm-start"></a></dt>
 <dd><p>Only relevant when <code>tau</code> is a vector. <code>TRUE</code> fits the level
 nearest the median first and warm-starts outward in both directions, each
-sweep carrying its own neighbour forward. <code>FALSE</code> gives every level an
+sweep carrying its own neighbor forward. <code>FALSE</code> gives every level an
 independent cold start, which is the check that the warm start is a
 convenience rather than an assumption.</p></dd>
 
@@ -304,7 +304,7 @@ the other – see the anchor section of <code><a href="gkwqreg.html">gkwqreg()</
 <p>A fitted quantile at the limit no longer responds to the covariates, and
 <code><a href="gkwqreg.html">gkwqreg()</a></code> warns when there is one. When all of them are there the fit is
 reported as not converged, with code 98.</p>
-<p><code>tiny</code> is a strict-positivity floor applied inside the tape to each <em>modelled</em>
+<p><code>tiny</code> is a strict-positivity floor applied inside the tape to each <em>modeled</em>
 shape parameter (\(\alpha\), \(\beta\), \(\gamma\), \(\lambda\)) after
 its inverse link, so that a linear predictor wandering far negative during the
 search cannot hand the density a zero or negative shape. \(\delta\) is

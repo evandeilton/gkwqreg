@@ -26,7 +26,7 @@ about a quantile."><meta property="og:image" content="https://evandeilton.github
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -120,7 +120,7 @@ interpretable.</p>
     <h2 id="why-check-loss-and-not-aic">Why check loss and not AIC<a class="anchor" aria-label="anchor" href="#why-check-loss-and-not-aic"></a></h2>
 
 
-<p>The population minimiser of \(E[\rho_\tau(Y - q)]\) over
+<p>The population minimizer of \(E[\rho_\tau(Y - q)]\) over
 \(q\) is the \(\tau\)-quantile of \(Y\). This is the defining
 property of the check function (Koenker and Bassett, 1978) and the reason it is
 the natural scoring rule for a quantile forecast (Gneiting, 2011). Check loss
@@ -135,7 +135,7 @@ wrong.</strong> In the case study shipped with this package
 out-of-sample check loss ranks it last, behind every Kumaraswamy member. When
 the inferential target is a quantile, act on the check loss; when it is the
 conditional distribution as a whole, AIC is the relevant criterion. Deciding
-which of the two applies is a modelling decision, not a computational one.</p>
+which of the two applies is a modeling decision, not a computational one.</p>
     </div>
     <div class="section level2">
     <h2 id="why-out-of-sample">Why out of sample<a class="anchor" aria-label="anchor" href="#why-out-of-sample"></a></h2>
@@ -203,7 +203,7 @@ check loss for every family at once; <code><a href="residuals.gkwqreg.html">resi
 <span class="r-out co"><span class="r-pr">#&gt;</span>            AIC in_sample out_of_sample</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> kw   -291.5234    0.1117        0.1034</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ekw  -480.8364    0.1003        0.0934</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bkw  -417.9421    0.1010        0.0938</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bkw  -417.9420    0.1010        0.0938</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta -484.7745    0.1012        0.0940</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mc   -482.7745    0.1012        0.0940</span>
 <span class="r-in"><span><span class="co">#&gt;            AIC in_sample out_of_sample</span></span></span>
@@ -228,7 +228,7 @@ check loss for every family at once; <code><a href="residuals.gkwqreg.html">resi
 <span class="r-out co"><span class="r-pr">#&gt;</span>  0.0550  0.1034  0.0389 </span>
 <span class="r-in"><span><span class="co">#&gt; tau=0.1 tau=0.5 tau=0.9</span></span></span>
 <span class="r-in"><span><span class="co">#&gt;  0.0550  0.1034  0.0389</span></span></span>
-<span class="r-in"><span><span class="co">## The loss shrinks towards the tails because rho_tau is bounded by the</span></span></span>
+<span class="r-in"><span><span class="co">## The loss shrinks toward the tails because rho_tau is bounded by the</span></span></span>
 <span class="r-in"><span><span class="co">## smaller of tau and 1 - tau; these three numbers are NOT comparable with</span></span></span>
 <span class="r-in"><span><span class="co">## one another, only with a rival fit at the same level.</span></span></span>
 <span class="r-in"><span></span></span>

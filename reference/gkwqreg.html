@@ -3,7 +3,7 @@
 confined to the open unit interval \((0,1)\), at a level \(\tau\) that the
 analyst fixes in advance. The Generalized Kumaraswamy (GKw) distribution is
 reparametrized so that one of its five parameters is the conditional
-\(\tau\)-quantile \(\mu_\tau\); that parameter is then modelled directly
+\(\tau\)-quantile \(\mu_\tau\); that parameter is then modeled directly
 through a link function, while the parameters left free may carry regressions
 of their own. Estimation is by maximum likelihood with exact gradients from
 automatic differentiation.
@@ -15,7 +15,7 @@ the density, the mean and the variance are all available from it."><meta propert
 confined to the open unit interval \((0,1)\), at a level \(\tau\) that the
 analyst fixes in advance. The Generalized Kumaraswamy (GKw) distribution is
 reparametrized so that one of its five parameters is the conditional
-\(\tau\)-quantile \(\mu_\tau\); that parameter is then modelled directly
+\(\tau\)-quantile \(\mu_\tau\); that parameter is then modeled directly
 through a link function, while the parameters left free may carry regressions
 of their own. Estimation is by maximum likelihood with exact gradients from
 automatic differentiation.
@@ -44,7 +44,7 @@ the density, the mean and the variance are all available from it."><meta propert
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -69,7 +69,7 @@ the density, the mean and the variance are all available from it."><meta propert
 confined to the open unit interval \((0,1)\), at a level \(\tau\) that the
 analyst fixes in advance. The Generalized Kumaraswamy (GKw) distribution is
 reparametrized so that one of its five parameters <em>is</em> the conditional
-\(\tau\)-quantile \(\mu_\tau\); that parameter is then modelled directly
+\(\tau\)-quantile \(\mu_\tau\); that parameter is then modeled directly
 through a link function, while the parameters left free may carry regressions
 of their own. Estimation is by maximum likelihood with exact gradients from
 automatic differentiation.</p>
@@ -138,7 +138,7 @@ imposes.</p></dd>
 
 
 <dt id="arg-anchor">anchor<a class="anchor" aria-label="anchor" href="#arg-anchor"></a></dt>
-<dd><p>The parameter eliminated in favour of the conditional quantile,
+<dd><p>The parameter eliminated in favor of the conditional quantile,
 or <code>NULL</code> for the family default. See <em>The anchor is a modeling choice</em>,
 below; this is a modeling argument, not an internal detail.
 <code><a href="gkwq_anchors.html">gkwq_anchors()</a></code> lists what a family allows.</p></dd>
@@ -274,7 +274,7 @@ maximized log-likelihood (re-evaluated at the reported coefficients,
 never taken from the optimizer's own record), its per-observation
 contributions, the number of estimated coefficients, the sample size,
 the weighted effective sample size <code>sum(weights)</code> (what <code>bic</code> is
-actually penalised by; equal to <code>nobs</code> under unit weights, and
+actually penalized by; equal to <code>nobs</code> under unit weights, and
 different from it otherwise), and the two information criteria.</p></dd>
 
 <dt><code>pinball</code></dt>
@@ -502,7 +502,7 @@ fit is made and reported as <code>"canonical"</code>.</p>
     <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a></h2>
 
 
-<p><code>anchor</code> names the parameter eliminated in favour of the conditional quantile.
+<p><code>anchor</code> names the parameter eliminated in favor of the conditional quantile.
 It looks like a reparametrization and, when every remaining parameter is
 regressed on at least the covariates used for <code>mu</code>, it is one: the likelihood
 is identical whichever anchor is chosen. It stops being one as soon as <code>mu</code>
@@ -539,7 +539,7 @@ in \(x_j\) on the <strong>odds of the conditional \(\tau\)-quantile</strong>,
 <p>reported with delta-method standard errors by <code><a href="marginal_effects.html">marginal_effects()</a></code>. A
 covariate that also appears in a nuisance part does not change this
 expression: <code>mu</code> <em>is</em> the quantile, so a nuisance part alters the spread of
-the conditional distribution, not the quantile being modelled. That separation
+the conditional distribution, not the quantile being modeled. That separation
 is a genuine convenience of this parametrization.</p>
 <p>Nuisance coefficients are on the log scale by default, so <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code> of one is a
 multiplicative effect on the corresponding shape parameter.</p>
@@ -635,7 +635,7 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-out co"><span class="r-pr">#&gt;</span> Empirical coverage: 0.5267 (target 0.5)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Covariance: observed   Information condition number: 16.72</span>
 <span class="r-in"><span><span class="co">## The "mu" block should recover (0.4, 1.1, -0.6) up to sampling error, and</span></span></span>
-<span class="r-in"><span><span class="co">## the "alpha" block log(2) = 0.693 -- alpha is modelled on the log scale.</span></span></span>
+<span class="r-in"><span><span class="co">## the "alpha" block log(2) = 0.693 -- alpha is modeled on the log scale.</span></span></span>
 <span class="r-in"><span><span class="co">## The footer reports "Anchored parameter: beta", the reminder that beta was</span></span></span>
 <span class="r-in"><span><span class="co">## computed from the fitted median rather than estimated, plus the pinball</span></span></span>
 <span class="r-in"><span><span class="co">## loss and the empirical coverage, which should sit near tau.</span></span></span>
@@ -779,7 +779,7 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709513     FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709512     FALSE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

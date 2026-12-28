@@ -24,7 +24,7 @@ standard errors and confidence intervals."><meta property="og:image" content="ht
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -102,7 +102,7 @@ ignored when <code>at = "observed"</code>.</p></dd>
 <dd><p>Optional covariance matrix for the full stacked coefficient
 vector, dimensioned and named as <code>vcov(object)</code>. Typical choices are
 <code>vcov(object, type = "sandwich")</code> or a clustered matrix such as
-<code><a href="https://rdrr.io/pkg/sandwich/man/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
+<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
 and if that is unavailable the standard errors come back as <code>NA</code> rather
 than the function failing. An effect whose variance under this matrix is not
 positive also gets <code>NA</code>, with a warning.</p></dd>
@@ -223,7 +223,7 @@ parameters, the effect on the quantile is still exactly
 convenience of the parametrization rather than an approximation:
 \(\mu_\tau\) <em>is</em> the \(\tau\)-quantile, so a nuisance part alters the
 spread and shape of the conditional distribution while leaving the quantile
-being modelled untouched. The print method says so when it detects the
+being modeled untouched. The print method says so when it detects the
 overlap. Note that this is a statement about the \(\tau\)-quantile only:
 the same covariate does move <em>other</em> quantiles through the nuisance part.</p>
     </div>
@@ -277,7 +277,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: x1 also appear(s) in a nuisance part. The effect on the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       quantile is still exactly the above: mu IS the quantile, so the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modelled.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modeled.</span>
 <span class="r-in"><span><span class="co">## x1  effect  0.16834  (s.e. 0.005758)</span></span></span>
 <span class="r-in"><span><span class="co">## x21 effect -0.10233  (s.e. 0.017803)</span></span></span>
 <span class="r-in"><span><span class="co">## A one-unit rise in x1 lifts the conditional MEDIAN by 0.168 on average,</span></span></span>
@@ -315,7 +315,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: x1 also appear(s) in a nuisance part. The effect on the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       quantile is still exactly the above: mu IS the quantile, so the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modelled.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modeled.</span>
 <span class="r-in"><span><span class="co">## Larger in absolute value here (0.2143 for x1): the average linear</span></span></span>
 <span class="r-in"><span><span class="co">## predictor sits nearer the middle of the logistic curve, where mu(1-mu)</span></span></span>
 <span class="r-in"><span><span class="co">## attains its maximum, than the typical observation does.</span></span></span>
@@ -342,7 +342,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: x1 also appear(s) in a nuisance part. The effect on the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       quantile is still exactly the above: mu IS the quantile, so the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modelled.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modeled.</span>
 <span class="r-in"><span><span class="fu">marginal_effects</span><span class="op">(</span><span class="va">fit</span>, variables <span class="op">=</span> <span class="st">"x1"</span>, newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">x2</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Marginal effects on the conditional 0.5-quantile (averaged over the sample)</span>
@@ -353,7 +353,7 @@ covariance matrices that can be passed to <code>vcov.</code>.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Note: x1 also appear(s) in a nuisance part. The effect on the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       quantile is still exactly the above: mu IS the quantile, so the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modelled.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       nuisance part changes the spread, not the quantile modeled.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

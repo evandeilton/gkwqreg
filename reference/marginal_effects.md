@@ -58,7 +58,7 @@ marginal_effects(
   Optional covariance matrix for the full stacked coefficient vector,
   dimensioned and named as `vcov(object)`. Typical choices are
   `vcov(object, type = "sandwich")` or a clustered matrix such as
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html).
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
   When `NULL` the model-based `vcov(object)` is used, and if that is
   unavailable the standard errors come back as `NA` rather than the
   function failing. An effect whose variance under this matrix is not
@@ -188,7 +188,7 @@ parameters, the effect on the quantile is still exactly \\\beta_j \\
 d\mu/d\eta\\, with no extra term. This is a genuine convenience of the
 parametrization rather than an approximation: \\\mu\_\tau\\ *is* the
 \\\tau\\-quantile, so a nuisance part alters the spread and shape of the
-conditional distribution while leaving the quantile being modelled
+conditional distribution while leaving the quantile being modeled
 untouched. The print method says so when it detects the overlap. Note
 that this is a statement about the \\\tau\\-quantile only: the same
 covariate does move *other* quantiles through the nuisance part.
@@ -246,7 +246,7 @@ me
 #> 
 #> Note: x1 also appear(s) in a nuisance part. The effect on the
 #>       quantile is still exactly the above: mu IS the quantile, so the
-#>       nuisance part changes the spread, not the quantile modelled.
+#>       nuisance part changes the spread, not the quantile modeled.
 ## x1  effect  0.16834  (s.e. 0.005758)
 ## x21 effect -0.10233  (s.e. 0.017803)
 ## A one-unit rise in x1 lifts the conditional MEDIAN by 0.168 on average,
@@ -284,7 +284,7 @@ marginal_effects(fit, at = "mem")
 #> 
 #> Note: x1 also appear(s) in a nuisance part. The effect on the
 #>       quantile is still exactly the above: mu IS the quantile, so the
-#>       nuisance part changes the spread, not the quantile modelled.
+#>       nuisance part changes the spread, not the quantile modeled.
 ## Larger in absolute value here (0.2143 for x1): the average linear
 ## predictor sits nearer the middle of the logistic curve, where mu(1-mu)
 ## attains its maximum, than the typical observation does.
@@ -311,7 +311,7 @@ marginal_effects(fit, vcov. = vcov(fit, type = "sandwich"))
 #> 
 #> Note: x1 also appear(s) in a nuisance part. The effect on the
 #>       quantile is still exactly the above: mu IS the quantile, so the
-#>       nuisance part changes the spread, not the quantile modelled.
+#>       nuisance part changes the spread, not the quantile modeled.
 marginal_effects(fit, variables = "x1", newdata = subset(dat, x2 == "1"))
 #> 
 #> Marginal effects on the conditional 0.5-quantile (averaged over the sample)
@@ -322,5 +322,5 @@ marginal_effects(fit, variables = "x1", newdata = subset(dat, x2 == "1"))
 #> 
 #> Note: x1 also appear(s) in a nuisance part. The effect on the
 #>       quantile is still exactly the above: mu IS the quantile, so the
-#>       nuisance part changes the spread, not the quantile modelled.
+#>       nuisance part changes the spread, not the quantile modeled.
 ```

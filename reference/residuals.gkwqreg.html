@@ -30,7 +30,7 @@ diagnostic use of each."><meta property="og:image" content="https://evandeilton.
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -99,7 +99,7 @@ in the order of the model frame after <code>subset</code> and <code>na.action</c
 applied, so that its length is <code>nobs(object)</code> rather than the number of
 rows of the original data. Fitting at several levels at once produces a
 <code>"gkwqregs"</code> container instead, whose <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> method returns a matrix
-with one column per level, the columns labelled by the level.</p>
+with one column per level, the columns labeled by the level.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -131,7 +131,7 @@ specification at once. An observation in a tail so extreme that both
 tails of \(F\) underflow still yields a non-finite value (<code>Inf</code>,
 <code>-Inf</code> or <code>NaN</code>); unlike <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a></code>, which replaces these with
 <code>NA</code> before drawing its panels, this function returns them uncleaned,
-so check <code><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite()</a></code> before summarising the output.</p></dd>
+so check <code><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite()</a></code> before summarizing the output.</p></dd>
 
 <dt><code>"cox-snell"</code></dt>
 <dd><p>A monotone transformation of the same probability
@@ -149,7 +149,7 @@ standard deviation has a closed form under this reparametrization. Both
 are obtained by Gauss-Legendre quadrature of the quantile function, using
 \(E(Y^k) = \int_0^1 Q(u)^k \, du\). The type exists for comparability
 with mean-regression packages; it is not the natural residual for a
-quantile model, since it standardises about a moment the model never
+quantile model, since it standardizes about a moment the model never
 targeted.</p></dd>
 
 <dt><code>"deviance"</code></dt>
@@ -163,11 +163,11 @@ conditional \(\tau\)-quantile is set to \(m\) and every nuisance
 parameter is held at its fitted value, the residual is
 \(d_i = \mathrm{sign}(y_i - Q_i)[2\{\sup_m \ell_i(m) -
     \ell_i(Q_i)\}]^{1/2}\). The supremum is taken numerically, one bounded
-one-dimensional maximisation per observation, and it is genuinely a
+one-dimensional maximization per observation, and it is genuinely a
 maximum, so the difference is non-negative by construction.
 Using \(\ell_i(y_i)\) instead, which relocates the fitted quantile onto
 the observation, is not equivalent: the density is generally
-maximised at some \(m \neq y_i\), so \(\ell_i(y_i)\) can fall <em>below</em>
+maximized at some \(m \neq y_i\), so \(\ell_i(y_i)\) can fall <em>below</em>
 the fitted value and the residual is then floored to zero. On a
 400-observation <code>kw</code> fit that silently zeroed 93 residuals; taking the
 supremum leaves none. There is still no exact null distribution: use
@@ -183,7 +183,7 @@ below zero, so their \(\tau\)-quantile is zero – their mean is not
 zero, and there is no reason it should be.</p></dd>
 
 <dt><code>"check"</code></dt>
-<dd><p>The loss the model is fitted to minimise, evaluated
+<dd><p>The loss the model is fitted to minimize, evaluated
 observation by observation; unlike <code><a href="pinball.html">pinball()</a></code>, it does not apply prior
 <code>weights</code>. When every observation carries the same weight – in
 particular whenever <code>weights</code> was left at its default in <code><a href="gkwqreg.html">gkwqreg()</a></code> –
@@ -219,7 +219,7 @@ observations has a mean that is approximately normal with standard error
 <p>Start with <code>"quantile"</code>: it is exact, has a single unambiguous reference
 distribution, and a departure in its quantile-quantile plot implicates the
 specification as a whole. Follow it with <code>"tau-sign"</code> averaged within
-covariate bins, which localises any failure and does so without assuming the
+covariate bins, which localizes any failure and does so without assuming the
 rest of the distribution is right. Use <code>"check"</code> to see where the fitted loss
 is concentrated, <code>"deviance"</code> to identify individual poorly explained
 observations, and <code>"response"</code> when the residual must be read in the units of

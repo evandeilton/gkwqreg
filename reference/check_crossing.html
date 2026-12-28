@@ -26,7 +26,7 @@ is not a conditional distribution at all. qcrossing() is an alias."><meta proper
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -136,7 +136,7 @@ substantive defect or numerical dust.</p></dd>
 <code>tau_lo</code>, <code>tau_hi</code> and the count <code>n</code> of rows violated by that pair.</p></dd>
 
 
-</dl><p>A <code>print</code> method summarises the check and states which of the two questions
+</dl><p>A <code>print</code> method summarizes the check and states which of the two questions
 was answered.</p>
     </div>
     <div class="section level2">
@@ -149,7 +149,7 @@ adjacent differences
 records a crossing at \((i,j)\) whenever
 \(D_{ij} &lt; -\texttt{tol}\). A row is counted once, however many
 of its adjacent pairs are violated, so <code>n_crossing</code> and <code>frac</code> describe
-<em>observations affected</em>, while <code>pairs</code> localises the damage in \(\tau\).</p>
+<em>observations affected</em>, while <code>pairs</code> localizes the damage in \(\tau\).</p>
     </div>
     <div class="section level2">
     <h2 id="two-genuinely-different-questions">Two genuinely different questions<a class="anchor" aria-label="anchor" href="#two-genuinely-different-questions"></a></h2>
@@ -158,7 +158,7 @@ of its adjacent pairs are violated, so <code>n_crossing</code> and <code>frac</c
 <p>The word "crossing" covers two situations that this function deliberately
 treats together and reports separately.</p>
 <p><strong>Across independently fitted levels</strong> (<code>mode = "separate"</code>). Each level is a
-separate optimisation with its own likelihood and its own coefficient vector.
+separate optimization with its own likelihood and its own coefficient vector.
 Nothing in the estimation ties them together, so nothing forces
 \(\hat{Q}_\tau(x)\) to increase with \(\tau\) at any
 particular \(x\). This is the classic and well-documented failure of
@@ -224,7 +224,7 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-in"><span><span class="co">#&gt;   rows with a crossing: 0 of 120 (0.00%)</span></span></span>
 <span class="r-in"><span><span class="co">## Zero, and it could not have been anything else.</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## (b) NINETEEN independent fits, one per level, shape modelled too.</span></span></span>
+<span class="r-in"><span><span class="co">## (b) NINETEEN independent fits, one per level, shape modeled too.</span></span></span>
 <span class="r-in"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span>, by <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">check_crossing</span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>

@@ -87,7 +87,7 @@ gkwq_control(
 
 - tiny:
 
-  Strict-positivity floor applied inside the tape to each modelled shape
+  Strict-positivity floor applied inside the tape to each modeled shape
   parameter after its inverse link. Not the floor used for log-scale
   quantities, which is a fixed constant.
 
@@ -108,7 +108,7 @@ gkwq_control(
 
   Only relevant when `tau` is a vector. `TRUE` fits the level nearest
   the median first and warm-starts outward in both directions, each
-  sweep carrying its own neighbour forward. `FALSE` gives every level an
+  sweep carrying its own neighbor forward. `FALSE` gives every level an
   independent cold start, which is the check that the warm start is a
   convenience rather than an assumption.
 
@@ -280,7 +280,7 @@ warns when there is one. When all of them are there the fit is reported
 as not converged, with code 98.
 
 `tiny` is a strict-positivity floor applied inside the tape to each
-*modelled* shape parameter (\\\alpha\\, \\\beta\\, \\\gamma\\,
+*modeled* shape parameter (\\\alpha\\, \\\beta\\, \\\gamma\\,
 \\\lambda\\) after its inverse link, so that a linear predictor
 wandering far negative during the search cannot hand the density a zero
 or negative shape. \\\delta\\ is exempt, needing only \\\delta\ge0\\. It

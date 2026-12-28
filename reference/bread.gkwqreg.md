@@ -4,9 +4,9 @@ Returns the inverse observed information scaled by the sample size, in
 the normalization the sandwich package expects. Together with
 [`estfun.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/estfun.gkwqreg.md)
 this makes
-[`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
-[`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html) and
-[`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
+[`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
+[`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+and [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
 work on `"gkwqreg"` fits without any further glue.
 
 ## Usage
@@ -45,8 +45,8 @@ what lets sandwich assemble \\\widehat{\mathrm{bread}} \\
 \widehat{\mathrm{meat}} \\ \widehat{\mathrm{bread}} / n\\ and recover
 the same estimator as `vcov(object, type = "sandwich")`.
 
-[`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html) is
-not supported for this class; see
+[`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
+is not supported for this class; see
 [`estfun.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/estfun.gkwqreg.md)
 for why.
 

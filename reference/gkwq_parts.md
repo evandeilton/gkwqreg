@@ -17,12 +17,12 @@ gkwq_parts(family = "kw", anchor = NULL)
 - family:
 
   Character, one of `"kw"`, `"ekw"`, `"kkw"`, `"bkw"`, `"gkw"`, `"mc"`,
-  `"beta"`. Partial matching is applied. An unrecognised name is an
+  `"beta"`. Partial matching is applied. An unrecognized name is an
   error.
 
 - anchor:
 
-  Character or `NULL`. The parameter eliminated in favour of the
+  Character or `NULL`. The parameter eliminated in favor of the
   conditional quantile. `NULL`, the default, selects the family default,
   which is the first element of
   [`gkwq_anchors()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_anchors.md).
@@ -37,7 +37,7 @@ removed, and its first element is always `"mu"`.
 
 ## Details
 
-A `gkwqreg` model formula carries one right-hand part per modelled
+A `gkwqreg` model formula carries one right-hand part per modeled
 parameter, the parts separated by `|`, as in `y ~ x1 + x2 | z | 1`. Two
 rules fix the meaning of every part.
 
@@ -49,7 +49,7 @@ rules fix the meaning of every part.
 
 2.  **The remaining parts follow the family's own parameter order, with
     the anchored parameter removed.** The anchor is the parameter
-    eliminated in favour of \\\mu\\; having been solved for, it is no
+    eliminated in favor of \\\mu\\; having been solved for, it is no
     longer free, so it receives no formula part. See
     [`gkwq_anchors()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_anchors.md).
 

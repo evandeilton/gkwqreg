@@ -135,7 +135,7 @@ at \\\tau = 0.5\\ half of them should fall on each side, and at \\\tau =
 *proportion* on each side, not for the distances. Coverage is a single
 global number and a weak check: it can be exactly right while the fit is
 badly calibrated in every region of the covariate space, with the errors
-cancelling. Panel 5 is the panel that detects that.
+canceling. Panel 5 is the panel that detects that.
 
 ## Panel 5 – calibration by fitted value
 
@@ -189,9 +189,9 @@ and \\p\\ the number of estimated coefficients. This is the usual
 one-step approximation to the squared change in \\\hat{\beta}\\ induced
 by deleting observation \\i\\, measured in the metric of \\\hat{V}\\.
 Points above the conventional \\4/n\\ threshold are highlighted and
-labelled with their row number so that they can be looked up in the
-data. The threshold is a convention with no distributional basis: use it
-to rank observations, not to test them. This is the one panel that needs
+labeled with their row number so that they can be looked up in the data.
+The threshold is a convention with no distributional basis: use it to
+rank observations, not to test them. This is the one panel that needs
 the estimated covariance matrix, so it is unavailable for a fit obtained
 with `gkwq_control(hessian = FALSE)`: an empty panel with an explanatory
 message is drawn in its place.

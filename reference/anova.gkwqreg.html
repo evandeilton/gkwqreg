@@ -32,7 +32,7 @@ it, and which packages built on such a collection have no way to avoid."><meta p
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -138,7 +138,7 @@ it is comparable down the whole table and requires no nesting.</p>
 <p>With more than two fits the table is <strong>sequential</strong>: after sorting by
 dimension, each row is tested against the row immediately above it, never
 against the first row. Nothing verifies that consecutive rows really are
-nested; that remains the analyst's judgement, and the map in the next section
+nested; that remains the analyst's judgment, and the map in the next section
 is the guide.</p>
     </div>
     <div class="section level2">
@@ -185,7 +185,7 @@ under the default log link \(\delta\) is strictly positive and reaches zero
 only in the limit. For such a restriction the null distribution of \(LR\)
 is not chi-squared on one degree of freedom but a mixture with an atom at
 zero (Chernoff 1954; Self and Liang 1987), so the p-value reported here is
-conservative and errs towards keeping the smaller model. Its signature in
+conservative and errs toward keeping the smaller model. Its signature in
 practice is an \(LR\) of essentially zero with a p-value close to one, as
 in the third row of the example below. Restrictions setting \(\gamma\) or
 \(\lambda\) to 1 are interior and need no such caveat.</p>
@@ -212,7 +212,7 @@ significant result; see <code><a href="lrtest.html">lrtest()</a></code>.</p>
 other, so no null hypothesis relates them; and \(p_1 - p_0 = 0\) leaves no
 degrees of freedom against which to refer a statistic. The difference in
 log-likelihood between them can nonetheless be substantial, because the
-anchor is a modeling choice and not a relabelling whenever the nuisance
+anchor is a modeling choice and not a relabeling whenever the nuisance
 parameters are unsaturated (see <code><a href="gkwqreg.html">gkwqreg()</a></code>). The correct instrument is
 <code><a href="vuong_test.html">vuong_test()</a></code>, which is built for models of equal dimension that do not
 nest; AIC and BIC are also legitimate.</p>

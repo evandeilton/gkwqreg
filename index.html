@@ -46,7 +46,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul>
@@ -159,7 +159,7 @@ Covariance: observed   Information condition number: 19.45</code></pre>
 <tr>
 <td>
 <code>alpha:</code> block</td>
-<td>A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modelling</td>
+<td>A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modeling</td>
 </tr>
 <tr>
 <td><code>Anchored parameter</code></td>
@@ -320,7 +320,7 @@ dQ(tau|x)/dx_j, logit link
 <div class="section level2">
 <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a>
 </h2>
-<p><code>anchor</code> names the parameter eliminated in favour of the conditional quantile. It looks like a reparametrization, and when the nuisance parameters are regressed on at least the covariates used for the quantile, it is one — the likelihood is identical either way.</p>
+<p><code>anchor</code> names the parameter eliminated in favor of the conditional quantile. It looks like a reparametrization, and when the nuisance parameters are regressed on at least the covariates used for the quantile, it is one — the likelihood is identical either way.</p>
 <p>It stops being one as soon as the quantile varies with covariates while a nuisance parameter is held constant. Anchoring on β then asserts <em>“α constant, βᵢ = f(μᵢ, α)”</em>; anchoring on α asserts the reverse. The two anchors then fit genuinely different models: on simulated data they can differ substantially in both log-likelihood and in the coefficient of interest, as <code><a href="articles/gkwqreg-anchor.html">vignette("gkwqreg-anchor")</a></code> demonstrates live, under “The finding that matters”.</p>
 <p>Two anchors give non-nested models of equal dimension. Compare them with <code><a href="reference/vuong_test.html">vuong_test()</a></code>, never with <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> — which refuses:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -357,7 +357,7 @@ dQ(tau|x)/dx_j, logit link
 </h2>
 <ul>
 <li>Under <strong>misspecification</strong> of the family, <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code> stays consistent for the conditional quantile and this does not. That is the central trade-off of parametric quantile regression.</li>
-<li>For a <strong>single quantile</strong> from a wide catalogue of two-parameter families, with no need for nested family selection or regressions on the shape, <code>unitquantreg</code> is simpler and established — it is <code>tau</code>-indexed exactly as this package is. <code>cdfquantreg</code> covers location and median models, which are not <code>tau</code>-indexed at all.</li>
+<li>For a <strong>single quantile</strong> from a wide catalog of two-parameter families, with no need for nested family selection or regressions on the shape, <code>unitquantreg</code> is simpler and established — it is <code>tau</code>-indexed exactly as this package is. <code>cdfquantreg</code> covers location and median models, which are not <code>tau</code>-indexed at all.</li>
 <li>For <strong>smooth or additive</strong> quantile effects, <code>qgam</code> is the right tool.</li>
 <li>The five-parameter <code>gkw</code> is weakly identified in any parametrization; the package warns and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> reports the information matrix’s condition number.</li>
 </ul>
@@ -369,7 +369,7 @@ dQ(tau|x)/dx_j, logit link
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg"</span><span class="op">)</span>               <span class="co"># getting started</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-anchor"</span><span class="op">)</span>        <span class="co"># the reparametrization and identifiability</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-comparison"</span><span class="op">)</span>    <span class="co"># versus quantreg, unitquantreg, betareg</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-case-study"</span><span class="op">)</span>    <span class="co"># upper-quantile body-fat modelling</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-case-study"</span><span class="op">)</span>    <span class="co"># upper-quantile body-fat modeling</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-design"</span><span class="op">)</span>        <span class="co"># the vocabulary and the four design decisions</span></span></code></pre></div>
 <p>The last one is worth knowing about. It defines the terms this package commits to (<em>anchor</em>, <em>saturated</em>, <em>part</em>, <em>quantile level</em>) and records the four decisions a reader is most likely to question — including why the package ships its own incomplete-beta derivatives instead of using TMB’s <code>qbeta</code>, whose shape derivatives are silently <strong>zero</strong> at whole-number shapes. It demonstrates that failure, and this package’s fix, live.</p>
 </div>

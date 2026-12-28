@@ -125,7 +125,7 @@ Generalized Kumaraswamy families.
   fits the conditional `tau`-quantile directly, for `kw`, `ekw`, `kkw`,
   `bkw`, `gkw`, `mc` and `beta`. A vector `tau` returns a `gkwqregs`
   container of independent fits.
-- `anchor` selects which parameter is eliminated in favour of the
+- `anchor` selects which parameter is eliminated in favor of the
   quantile. It is a documented modeling argument, not an internal
   detail: two anchors give non-nested models of equal dimension unless
   the nuisance parameters are saturated.
@@ -152,12 +152,12 @@ Generalized Kumaraswamy families.
 - Wald, likelihood-ratio, profile, bootstrap and sandwich inference.
   `estfun()` and `bread()` are registered when `sandwich` is installed,
   so
-  [`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
+  [`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
   and
   [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
   work directly.
-  [`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)
+  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
   is not supported: it needs working residuals and a single design
   matrix aligned with the scores, which a multi-part model does not
   have. Use `vcov(type = "sandwich")` instead.

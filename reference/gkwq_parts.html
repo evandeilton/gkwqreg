@@ -26,7 +26,7 @@ code, error messages and this manual cannot disagree about it."><meta property="
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -64,12 +64,12 @@ code, error messages and this manual cannot disagree about it.</p>
 
 <dl><dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
 <dd><p>Character, one of <code>"kw"</code>, <code>"ekw"</code>, <code>"kkw"</code>, <code>"bkw"</code>, <code>"gkw"</code>,
-<code>"mc"</code>, <code>"beta"</code>. Partial matching is applied. An unrecognised name is an
+<code>"mc"</code>, <code>"beta"</code>. Partial matching is applied. An unrecognized name is an
 error.</p></dd>
 
 
 <dt id="arg-anchor">anchor<a class="anchor" aria-label="anchor" href="#arg-anchor"></a></dt>
-<dd><p>Character or <code>NULL</code>. The parameter eliminated in favour of the
+<dd><p>Character or <code>NULL</code>. The parameter eliminated in favor of the
 conditional quantile. <code>NULL</code>, the default, selects the family default,
 which is the first element of <code><a href="gkwq_anchors.html">gkwq_anchors()</a></code>. An anchor the family does
 not admit raises an error naming those it does.</p></dd>
@@ -83,7 +83,7 @@ removed, and its first element is always <code>"mu"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A <code>gkwqreg</code> model formula carries one right-hand part per modelled
+    <p>A <code>gkwqreg</code> model formula carries one right-hand part per modeled
 parameter, the parts separated by <code>|</code>, as in <code>y ~ x1 + x2 | z | 1</code>. Two
 rules fix the meaning of every part.</p><ol><li><p><strong>Part one is always <code>mu</code></strong>, the conditional \(\tau\)-quantile of the
 response, \(\mu_\tau(x) = Q(\tau \mid x)\). This holds for every family
@@ -92,7 +92,7 @@ reparametrization creates, and the reason the model is a quantile
 regression rather than a mean regression.</p></li>
 <li><p><strong>The remaining parts follow the family's own parameter order, with the
 anchored parameter removed.</strong> The anchor is the parameter eliminated in
-favour of \(\mu\); having been solved for, it is no longer free, so it
+favor of \(\mu\); having been solved for, it is no longer free, so it
 receives no formula part. See <code><a href="gkwq_anchors.html">gkwq_anchors()</a></code>.</p></li>
 </ol><p>The Kumaraswamy family, for instance, has parameters
 \((\alpha, \beta)\). Anchoring on \(\beta\), its default, leaves

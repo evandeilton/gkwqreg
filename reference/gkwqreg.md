@@ -5,8 +5,8 @@ response confined to the open unit interval \\(0,1)\\, at a level
 \\\tau\\ that the analyst fixes in advance. The Generalized Kumaraswamy
 (GKw) distribution is reparametrized so that one of its five parameters
 *is* the conditional \\\tau\\-quantile \\\mu\_\tau\\; that parameter is
-then modelled directly through a link function, while the parameters
-left free may carry regressions of their own. Estimation is by maximum
+then modeled directly through a link function, while the parameters left
+free may carry regressions of their own. Estimation is by maximum
 likelihood with exact gradients from automatic differentiation.
 
 Seven nested families are available (`kw`, `ekw`, `kkw`, `bkw`, `gkw`,
@@ -75,7 +75,7 @@ gkwqreg(
 
 - anchor:
 
-  The parameter eliminated in favour of the conditional quantile, or
+  The parameter eliminated in favor of the conditional quantile, or
   `NULL` for the family default. See *The anchor is a modeling choice*,
   below; this is a modeling argument, not an internal detail.
   [`gkwq_anchors()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_anchors.md)
@@ -231,7 +231,7 @@ components include
   coefficients, never taken from the optimizer's own record), its
   per-observation contributions, the number of estimated coefficients,
   the sample size, the weighted effective sample size `sum(weights)`
-  (what `bic` is actually penalised by; equal to `nobs` under unit
+  (what `bic` is actually penalized by; equal to `nobs` under unit
   weights, and different from it otherwise), and the two information
   criteria.
 
@@ -527,7 +527,7 @@ and the fit is made and reported as `"canonical"`.
 
 ## The anchor is a modeling choice
 
-`anchor` names the parameter eliminated in favour of the conditional
+`anchor` names the parameter eliminated in favor of the conditional
 quantile. It looks like a reparametrization and, when every remaining
 parameter is regressed on at least the covariates used for `mu`, it is
 one: the likelihood is identical whichever anchor is chosen. It stops
@@ -574,7 +574,7 @@ reported with delta-method standard errors by
 [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md).
 A covariate that also appears in a nuisance part does not change this
 expression: `mu` *is* the quantile, so a nuisance part alters the spread
-of the conditional distribution, not the quantile being modelled. That
+of the conditional distribution, not the quantile being modeled. That
 separation is a genuine convenience of this parametrization.
 
 Nuisance coefficients are on the log scale by default, so
@@ -700,7 +700,7 @@ summary(fit)
 #> Empirical coverage: 0.5267 (target 0.5)
 #> Covariance: observed   Information condition number: 16.72
 ## The "mu" block should recover (0.4, 1.1, -0.6) up to sampling error, and
-## the "alpha" block log(2) = 0.693 -- alpha is modelled on the log scale.
+## the "alpha" block log(2) = 0.693 -- alpha is modeled on the log scale.
 ## The footer reports "Anchored parameter: beta", the reminder that beta was
 ## computed from the fitted median rather than estimated, plus the pinball
 ## loss and the empirical coverage, which should sit near tau.
@@ -844,6 +844,6 @@ compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
 #> 1     kw   beta  4 191.9378 -375.8756 -361.0604 0.06713950      TRUE
 #> 2    ekw   beta  5 192.0639 -374.1278 -355.6089 0.06712997      TRUE
 #> 3   beta  gamma  4  78.2969 -148.5938 -133.7787 0.07321204      TRUE
-#> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709513     FALSE
+#> 4    kkw   beta  6 192.3089 -372.6177 -350.3950 0.06709512     FALSE
 # }
 ```

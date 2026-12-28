@@ -81,7 +81,7 @@ fits evaluated on the *same* rows are interpretable.
 
 ## Why check loss and not AIC
 
-The population minimiser of \\E\[\rho\_\tau(Y - q)\]\\ over \\q\\ is the
+The population minimizer of \\E\[\rho\_\tau(Y - q)\]\\ over \\q\\ is the
 \\\tau\\-quantile of \\Y\\. This is the defining property of the check
 function (Koenker and Bassett, 1978) and the reason it is the natural
 scoring rule for a quantile forecast (Gneiting, 2011). Check loss
@@ -100,7 +100,7 @@ AIC ranks family `"beta"` first while out-of-sample check loss ranks it
 last, behind every Kumaraswamy member. When the inferential target is a
 quantile, act on the check loss; when it is the conditional distribution
 as a whole, AIC is the relevant criterion. Deciding which of the two
-applies is a modelling decision, not a computational one.
+applies is a modeling decision, not a computational one.
 
 ## Why out of sample
 
@@ -174,7 +174,7 @@ round(tab, 4)
 #>            AIC in_sample out_of_sample
 #> kw   -291.5234    0.1117        0.1034
 #> ekw  -480.8364    0.1003        0.0934
-#> bkw  -417.9421    0.1010        0.0938
+#> bkw  -417.9420    0.1010        0.0938
 #> beta -484.7745    0.1012        0.0940
 #> mc   -482.7745    0.1012        0.0940
 #>            AIC in_sample out_of_sample
@@ -199,7 +199,7 @@ round(pinball(fits, newdata = test), 4)
 #>  0.0550  0.1034  0.0389 
 #> tau=0.1 tau=0.5 tau=0.9
 #>  0.0550  0.1034  0.0389
-## The loss shrinks towards the tails because rho_tau is bounded by the
+## The loss shrinks toward the tails because rho_tau is bounded by the
 ## smaller of tau and 1 - tau; these three numbers are NOT comparable with
 ## one another, only with a rival fit at the same level.
 ```

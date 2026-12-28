@@ -43,7 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul>
@@ -84,7 +84,7 @@ word carrying three meanings.</p>
 <p><strong>1. Check-function quantile regression.</strong>
 <code>quantreg</code>, <code>qgam</code>. Distribution-free and indexed
 by <code>tau</code>: the target is the pinball loss rather than the
-shape of the response. <code>quantreg</code> minimises that loss
+shape of the response. <code>quantreg</code> minimizes that loss
 directly. <code>qgam</code> replaces it with the extended log-F density
 and calibrates the resulting posterior, so it does carry a likelihood —
 but one chosen to reproduce the check function, not to describe the
@@ -423,7 +423,7 @@ has a coefficient whose standard error refers to the 0.9-quantile:</p>
 <p>In <code>betareg</code> the coefficient on <code>temp</code>
 describes the <strong>mean</strong>. Converting it into a statement
 about the 0.9-quantile means propagating uncertainty through both the
-mean and the precision submodels; here the quantity is modelled
+mean and the precision submodels; here the quantity is modeled
 directly.</p>
 </div>
 <div class="section level2">
@@ -434,7 +434,7 @@ directly.</p>
 <strong><code>quantreg</code></strong>.</li>
 <li>Smooth or additive quantile effects →
 <strong><code>qgam</code></strong>.</li>
-<li>A single <code>tau</code> from a wide catalogue of two-parameter
+<li>A single <code>tau</code> from a wide catalog of two-parameter
 families, with no need for nested family selection or regressions on the
 shape → <strong><code>unitquantreg</code></strong>.</li>
 <li>A location or median model that is not <code>tau</code>-indexed at

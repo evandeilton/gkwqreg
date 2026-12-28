@@ -30,7 +30,7 @@ bootstrap of gkwq_boot() and the simulated envelopes of plot.gkwqreg()."><meta p
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -102,7 +102,7 @@ default integer sequence, not those of the original data.</p>
     <p>For observation \(i\) the fit stores the reconstructed parameter vector
 \((\hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
 \hat\lambda_i)\) in <code>object$parameter_vectors</code>. It is obtained by evaluating
-each modelled parameter at its own linear predictor, then solving the anchor
+each modeled parameter at its own linear predictor, then solving the anchor
 equation for the eliminated one so that</p>
 <p>$$Q(\tau; \hat\alpha_i, \hat\beta_i, \hat\gamma_i, \hat\delta_i,
       \hat\lambda_i) \;=\; \hat\mu_i,$$</p>
@@ -163,7 +163,7 @@ simulated envelopes; <code><a href="residuals.gkwqreg.html">residuals.gkwqreg()<
 <span class="r-in"><span><span class="co">## [1] 400   1</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## The defining property: the fitted values are the 0.9-quantiles of the</span></span></span>
-<span class="r-in"><span><span class="co">## distributions being sampled, so about 90 per cent of every simulated</span></span></span>
+<span class="r-in"><span><span class="co">## distributions being sampled, so about 90 percent of every simulated</span></span></span>
 <span class="r-in"><span><span class="co">## sample falls below them.</span></span></span>
 <span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">s</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>

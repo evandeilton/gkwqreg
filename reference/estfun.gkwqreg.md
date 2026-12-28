@@ -4,9 +4,9 @@ Returns the empirical estimating functions of the fit: the gradient of
 each observation's log-likelihood contribution with respect to the full
 stacked coefficient vector. This is the "meat" of the sandwich
 covariance, and supplying it in the conventional shape is what makes
-[`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
-[`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html) and
-[`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
+[`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
+[`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+and [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
 work on `"gkwqreg"` fits with no further glue.
 
 ## Usage
@@ -58,8 +58,8 @@ it cannot stand behind.
 
 ## What does not work
 
-[`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html) is
-**not** supported and will error with "cannot match dimension of
+[`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
+is **not** supported and will error with "cannot match dimension of
 model.matrix and estfun to obtain working residuals". It needs working
 residuals and a single design matrix whose columns line up one-for-one
 with the scores. This is a multi-part model with one design matrix *per
@@ -69,8 +69,8 @@ part, and the two cannot be made to line up. There is no sensible thing
 for a heteroskedasticity-consistent correction to do here. Use
 `vcov(object, type = "sandwich")`, which is the same estimator computed
 correctly, or
-[`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html) for
-clustered data.
+[`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+for clustered data.
 
 ## See also
 

@@ -1,4 +1,4 @@
-# Case study: upper-quantile body-fat modelling
+# Case study: upper-quantile body-fat modeling
 
 ## The question
 
@@ -216,7 +216,7 @@ all(apply(R, 1, function(r) all(diff(r) >= 0)))
 #> [1] TRUE
 ```
 
-## Modelling the shape as well
+## Modeling the shape as well
 
 Section 1.5 of the design notes recommends regressing the nuisance
 parameter on the same covariates as the quantile whenever theory does

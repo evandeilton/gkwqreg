@@ -30,7 +30,7 @@ readers of the quantile-regression literature."><meta property="og:image" conten
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/gkwqreg-anchor.html">The anchor, and why it is a modeling choice</a></li>
-    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/gkwqreg-case-study.html">Case study: upper-quantile body-fat modeling</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-comparison.html">How gkwqreg relates to quantreg, unitquantreg and betareg</a></li>
     <li><a class="dropdown-item" href="../articles/gkwqreg-design.html">Design notes: the vocabulary and the four decisions</a></li>
   </ul></li>
@@ -167,7 +167,7 @@ components and its interpretation.</p></div>
 <span class="r-in"><span><span class="co">## One coefficient, with the true median slope drawn in. The path passes</span></span></span>
 <span class="r-in"><span><span class="co">## through the reference near tau = 0.5 and rises steadily away from it in</span></span></span>
 <span class="r-in"><span><span class="co">## both directions -- from 0.750 at tau = 0.1 to 1.789 at tau = 0.9. That is</span></span></span>
-<span class="r-in"><span><span class="co">## correct behaviour and NOT tail heterogeneity: the simulation has none.</span></span></span>
+<span class="r-in"><span><span class="co">## correct behavior and NOT tail heterogeneity: the simulation has none.</span></span></span>
 <span class="r-in"><span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA_real_</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">qp</span><span class="op">$</span><span class="va">coef</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">qp</span><span class="op">$</span><span class="va">coef</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ref</span><span class="op">[</span><span class="st">"mu:x"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.1</span></span></span>
