@@ -20,22 +20,10 @@ test_that("V4: the R cascade equals the tape for every family", {
     ## observations picks up whatever each compiler does with operation order
     ## and FMA contraction; macOS arm64 lands ~2e-9 from x86_64 Linux.
     ##
-    ## There is also a hard floor neither side can beat. The normalization
-    ## carries -log B(gamma, delta+1), and both sides build it as
-    ## lgamma(g) + lgamma(d+1) - lgamma(g+d+1) -- a difference of numbers of
-    ## magnitude lgamma(g+d+1) whose true value is a few hundred. The absolute
-    ## precision available is therefore eps * lgamma(g+d+1) per observation,
-    ## and a comparison tighter than that tests the arithmetic rather than the
-    ## two implementations. It bites in exactly one place: a gkw fit that does
-    ## not converge runs off to gamma = 6.3e9, where lgamma is 1.4e11 and the
-    ## floor is 4.6e-3 over 150 observations -- which is the gap seen there, to
-    ## within one percent.
-    ##
-    ## The factor of four covers the four lgamma evaluations across the two
-    ## sides. A genuine cascade/tape divergence is orders of magnitude larger
-    ## than either bound and still fails loudly.
+    ## Precision is also bounded by eps * |log B(gamma, delta + 1)| per
+    ## observation, which matters when a gkw fit runs off to huge shapes.
     fp_floor <- 4 * length(fit$y) * .Machine$double.eps *
-      max(abs(lgamma(pv$gamma + pv$delta + 1)), 1)
+      max(abs(lbeta(pv$gamma, pv$delta + 1)), 1)
     expect_lt(abs(ll_r - fit$loglik),
               max(fp_floor, 1e-7 * abs(fit$loglik)),
               label = sprintf("cascade vs tape, family %s", fam))
@@ -136,4 +124,72 @@ test_that("log(1 - v^lambda) stays exact, with a finite gradient, after log v un
   g_num <- numDeriv::grad(obj$fn, p)
   expect_true(all(is.finite(g_ad)))
   expect_lt(max(abs(g_ad - g_num)) / max(1, max(abs(g_num))), 1e-6)
+})
+
+test_that("the log-likelihood keeps its precision at very large delta", {
+  skip_if_not_installed("numDeriv")
+  d <- sim_kw(n = 80)
+  ## Values against gkwdist, a separate implementation; the gradient against
+  ## differences of the objective, which are only smooth without cancellation.
+  fit <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = "kkw"))
+  p <- unname(coef(fit)) + 0.2          # away from the maximum
+  k <- grep("delta", names(coef(fit)))
+  expect_length(k, 1L)
+  at <- function(ld) {
+    p[k] <- ld
+    f <- fit$obj$fn(p)
+    pv <- fit$obj$report(p)
+    list(fn = f, gr = as.vector(fit$obj$gr(p)),
+         ref = -sum(gkwdist::dkkw(fit$y, pv$alphaVec, pv$betaVec, pv$deltaVec,
+                                  pv$lambdaVec, log = TRUE)),
+         cascade = -sum(gq(".gkwq_logdens")(fit$y, pv$alphaVec, pv$betaVec,
+                                            pv$gammaVec, pv$deltaVec,
+                                            pv$lambdaVec)))
+  }
+  for (ld in c(23, 28, 32, 36)) {
+    v <- at(ld)
+    expect_equal(v$fn, v$ref, tolerance = 1e-7)
+    expect_equal(v$cascade, v$ref, tolerance = 1e-7)
+    p[k] <- ld
+    expect_equal(v$gr, numDeriv::grad(fit$obj$fn, p), tolerance = 1e-5)
+  }
+})
+
+test_that("gradient and Hessian match numerical ones at large delta", {
+  skip_if_not_installed("numDeriv")
+  d <- sim_kw(n = 80)
+  for (fam in c("kkw", "gkw")) {
+    fit <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam))
+    ## Shapes near one, delta = 5000 on the log scale
+    p <- unname(coef(fit)) * 0 + 0.2
+    p[grep("delta", names(coef(fit)))] <- log(5000)
+    expect_equal(as.vector(fit$obj$gr(p)), numDeriv::grad(fit$obj$fn, p),
+                 tolerance = 1e-5, label = paste("gradient,", fam))
+    expect_equal(unname(fit$obj$he(p)), numDeriv::jacobian(fit$obj$gr, p),
+                 tolerance = 1e-5, label = paste("Hessian,", fam))
+  }
+})
+
+test_that("derivatives through the beta quantile hold at very large delta", {
+  skip_if_not_installed("numDeriv")
+  ## gkw, bkw and mc take the anchor through qbeta(tau, gamma, delta + 1)
+  d <- sim_kw(n = 80)
+  for (fam in c("gkw", "bkw", "mc")) {
+    fit <- suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = fam))
+    p <- unname(coef(fit)) * 0 + 0.2
+    k <- grep("delta", names(coef(fit)))
+    for (delta in c(1e8, 1e13)) {
+      p[k] <- log(delta)
+      expect_equal(as.vector(fit$obj$gr(p)), numDeriv::grad(fit$obj$fn, p),
+                   tolerance = 1e-5,
+                   label = sprintf("gradient, %s, delta %.0e", fam, delta))
+    }
+  }
+})
+
+test_that("the lower beta tail keeps its precision at very large shapes", {
+  ## log I_t(1, q) = log(1 - (1 - t)^q) = log(q) + log(t) when q t is tiny
+  tail <- gq(".gkwq_lbeta_tail")
+  for (q in c(10, 1e6, 1e12, 1e15))
+    expect_equal(tail(-800, 1, q), log(q) - 800, tolerance = 1e-13)
 })

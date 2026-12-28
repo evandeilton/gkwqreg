@@ -270,10 +270,9 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   l1mya <- .log1mexp(alpha * ly)                    # log(1 - y^alpha)
   lw <- beta * l1mya                                # log(1 - v)
   lv <- .log1mexp(lw)                               # log v
-  d1 <- delta + 1
 
   out <- log(lambda) + log(alpha) + log(beta) -
-    (lgamma(gamma) + lgamma(d1) - lgamma(gamma + d1)) +
+    lbeta(gamma, delta + 1) +
     (alpha - 1) * ly + (beta - 1) * l1mya + (gamma * lambda - 1) * lv
 
   ## The delta term is DROPPED, never multiplied by zero: as v -> 1,
@@ -296,7 +295,7 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 .gkwq_lbeta_tail <- function(lt, p, q) {
   ifelse(lt > -700,
          stats::pbeta(exp(lt), p, q, lower.tail = TRUE, log.p = TRUE),
-         p * lt + lgamma(p + q) - lgamma(p + 1) - lgamma(q))
+         p * lt - log(p) - lbeta(p, q))
 }
 
 ## Distribution function, in the log domain throughout.

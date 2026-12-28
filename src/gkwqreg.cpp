@@ -231,18 +231,19 @@ inline Type log_quantile(const GkwPar<Type> &p, const Type &lz) {
 // delta_is_zero is DATA: when the family fixes delta = 0 the delta*log u
 // term is DROPPED, never multiplied by zero.  As v -> 1, log u -> -Inf
 // and 0 * (-Inf) is NaN, which poisons the entire tape (SPEC N3/H4).
+//
+// lbeta is log B(gamma, delta + 1), passed in because it is often constant
+// across observations.
 // ---------------------------------------------------------------------
 template <class Type>
-inline Type log_dgkw(const Type &y, const GkwPar<Type> &p,
+inline Type log_dgkw(const Type &y, const GkwPar<Type> &p, const Type &lbeta,
                      int delta_is_zero) {
   Type ly    = neg_clamp(log(y));
   Type l1mya = neg_clamp(log1m_exp(p.a * ly));          // log(1 - y^a)
   Type lw    = p.b * l1mya;                             // log(1 - v)
   Type lv    = neg_clamp(log1m_exp(lw));                // log v
-  Type d1    = p.d + Type(1.0);
 
-  Type lnorm = log(p.L) + log(p.a) + log(p.b)
-             - (lgamma(p.g) + lgamma(d1) - lgamma(p.g + d1));
+  Type lnorm = log(p.L) + log(p.a) + log(p.b) - lbeta;
 
   Type ll = lnorm
           + (p.a - Type(1.0)) * ly
@@ -324,6 +325,7 @@ Type objective_function<Type>::operator()() {
   bool needs_lz = (anchor_code != 5);
 
   Type lz_const = Type(0.0);
+  Type lb_const = Type(0.0);      // log B(gamma, delta + 1), hoisted with it
   bool hoisted  = needs_lz && (z_is_scalar == 1);
   if (hoisted) {
     Type g0 = fixed_val(2);
@@ -341,6 +343,7 @@ Type objective_function<Type>::operator()() {
       }
     }
     lz_const = log_z(Type(tau), g0, d0, z_mode);
+    lb_const = gkwq::lbeta_(g0, Type(d0 + Type(1.0)));
   }
 
   for (int i = 0; i < n; i++) {
@@ -382,7 +385,9 @@ Type objective_function<Type>::operator()() {
     }
 
     // ---- log-likelihood ----------------------------------------------
-    Type ll     = log_dgkw(y(i), p, delta_is_zero);
+    Type lb     = hoisted ? lb_const
+                          : gkwq::lbeta_(p.g, Type(p.d + Type(1.0)));
+    Type ll     = log_dgkw(y(i), p, lb, delta_is_zero);
     loglik_i(i) = w(i) * ll;
     nll        -= loglik_i(i);
 
