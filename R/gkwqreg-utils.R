@@ -535,7 +535,7 @@
 ## next to 0 or 1 arrives as exactly 0 or 1, so it goes to the eps_y limit as
 ## every other draw outside it does. NULL when a draw is missing or outside
 ## [0,1], or when a value stays at 0 or 1, where there is no density: eps_y = 0,
-## or an eps_y below 2^-53, for which 1 - eps_y is 1.
+## or an eps_y of 2^-54 or less, for which 1 - eps_y is 1.
 .gkwq_sim_y <- function(y, eps_y) {
   if (!is.numeric(y) || !length(y) || anyNA(y) || any(y < 0 | y > 1)) {
     return(NULL)

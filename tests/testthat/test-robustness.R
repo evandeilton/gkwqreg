@@ -294,9 +294,11 @@ test_that("a simulated response goes to the limits and bad draws are refused", {
                    c(1e-10, 1e-10, 0.3, 1 - 1e-10, 1 - 1e-10))
   expect_identical(sim_y(c(0, 0.5, 1), 1e-6), c(1e-6, 0.5, 1 - 1e-6))
   expect_identical(sim_y(c(0.2, 0.7), 0), c(0.2, 0.7))
-  ## an eps_y below 2^-53 moves a draw away from 0 but not from 1
+  ## an eps_y of 2^-54 or less moves a draw away from 0 but not from 1
   expect_identical(sim_y(c(0, 0.5), 1e-17), c(1e-17, 0.5))
   expect_null(sim_y(c(0.5, 1), 1e-17))
+  expect_null(sim_y(c(0.5, 1), 2^-54))
+  expect_identical(sim_y(c(0.5, 1), 2^-53), c(0.5, 1 - 2^-53))
   expect_null(sim_y(c(0.2, 1), 0))
   expect_null(sim_y(c(0, 0.2), 0))
   expect_null(sim_y(c(0.2, NA), 1e-10))
