@@ -399,11 +399,11 @@ estfun.gkwqreg <- function(x, ...) {
     stop("the fitted object does not carry its TMB object; refit in this session.",
          call. = FALSE)
   }
-  ## differentiate in units of the design columns: the numerical steps are then
-  ## right whatever the units of the covariates
-  sc <- x$coef_scale %||% rep(1, length(x$coefficients))
-  f <- function(u) as.numeric(obj$report(u / sc)$loglik_i)
-  S <- sweep(numDeriv::jacobian(f, x$coefficients * sc), 2L, sc, `*`)
+  ## differentiate in the orthogonal basis of the designs: the numerical steps
+  ## are then right whatever the units and the origin of the covariates
+  bs <- .gkwq_fit_basis(x)
+  f <- function(u) as.numeric(obj$report(as.numeric(bs$T %*% u))$loglik_i)
+  S <- numDeriv::jacobian(f, as.numeric(bs$Ti %*% x$coefficients)) %*% bs$Ti
   colnames(S) <- names(x$coefficients)
   S
 }
@@ -815,7 +815,7 @@ confint.gkwqreg <- function(object, parm, level = 0.95,
     ## side. Both stages must be guarded, and a failure has to be visible rather
     ## than silently NA.
     ci <- t(vapply(idx, function(i) {
-      tryCatch(.gkwq_profile_ci(object$obj, i, level),
+      tryCatch(.gkwq_profile_ci(object, i, level),
                error = function(e) c(NA_real_, NA_real_))
     }, numeric(2)))
     if (anyNA(ci)) {
@@ -1220,8 +1220,34 @@ summary.gkwqregs <- function(object, ...) {
 ##   {theta : 2 (l_max - l_profile(theta)) <= qchisq(level, 1)},
 ## found by linear interpolation on each side of the minimum of the profiled
 ## negative log-likelihood.
-.gkwq_profile_ci <- function(obj, i, level = 0.95) {
-  pr <- TMB::tmbprofile(obj, i, trace = FALSE)
+##
+## The objective is profiled in coordinates of unit information whose first one
+## is the coefficient over its standard error. The steps of the profile and the
+## maximizations along it are then well scaled for any origin and unit of the
+## covariates.
+.gkwq_profile_ci <- function(object, i, level = 0.95) {
+  obj <- object$obj
+  bs <- .gkwq_fit_basis(object)
+  k <- length(object$coefficients)
+  L <- if (!is.null(bs$information)) {
+    tryCatch(backsolve(chol(bs$information), diag(k)), error = function(e) NULL)
+  }
+  A <- bs$T %*% (L %||% diag(k))
+  se <- sqrt(sum(A[i, ]^2))
+  ## orthogonal matrix with first column A[i, ] / se
+  Q <- qr.Q(qr(cbind(A[i, ] / se, diag(k))), complete = TRUE)[, seq_len(k),
+                                                             drop = FALSE]
+  if (sum(Q[, 1L] * A[i, ]) < 0) Q[, 1L] <- -Q[, 1L]
+  A <- A %*% Q
+  at <- function(r) as.numeric(object$coefficients + A %*% r)
+  par0 <- stats::setNames(numeric(k), paste0("r", seq_len(k)))
+  env <- list2env(list(last.par.best = par0, last.par = par0, random = NULL,
+                       random.start = NULL, value.best = Inf,
+                       inner.control = list(), tracemgc = FALSE))
+  local <- list(par = par0, env = env,
+                fn = function(r) as.numeric(obj$fn(at(r))),
+                gr = function(r) as.numeric(obj$gr(at(r))) %*% A)
+  pr <- TMB::tmbprofile(local, 1L, trace = FALSE)
   if (!is.data.frame(pr) || ncol(pr) < 2L) return(c(NA_real_, NA_real_))
 
   mono <- vapply(pr, function(z) !is.unsorted(z) || !is.unsorted(rev(z)),
@@ -1251,5 +1277,5 @@ summary.gkwqregs <- function(object, ...) {
     o <- order(ff)
     stats::approx(ff[o], xx[o], xout = cut, ties = mean)$y
   }
-  c(branch(seq_len(k)), branch(k:length(x)))
+  unname(object$coefficients[i]) + se * c(branch(seq_len(k)), branch(k:length(x)))
 }

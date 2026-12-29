@@ -86,8 +86,9 @@ test_that("the stacked Wald statistic matches its definition", {
   expect_equal(unname(st$statistic), W, tolerance = 1e-3)
   expect_equal(unname(st$parameter), 2)
   expect_equal(st$p.value, pchisq(W, 2, lower.tail = FALSE), tolerance = 1e-3)
+  ## two separate searches agree up to the tolerance of the optimizer
   expect_equal(unname(st$estimates[1, ]), unname(coef(fits[[1]])[2:3]),
-               tolerance = 1e-5)
+               tolerance = 1e-4)
   ## with two levels the reduced-rank statistic is the same
   sr <- slope_equality_test(f, taus, reduced = TRUE)
   expect_equal(unname(sr$statistic), unname(st$statistic), tolerance = 1e-8)
@@ -241,12 +242,10 @@ test_that("the heterogeneity test counts dimension and sees designs without inte
   d <- sim_coh()
   lk <- c(mu = "canonical")
   f1 <- gkwqreg(y ~ x | x, data = d, family = "kw", anchor = "beta", link = lk)
-  f2 <- suppressWarnings(gkwqreg(y ~ x | x + I(2 * x), data = d, family = "kw",
-                                 anchor = "beta", link = lk))
-  h2 <- suppressWarnings(heterogeneity_test(f2))
-  expect_equal(unname(h2$parameter), 1)
-  expect_equal(unname(h2$statistic), unname(heterogeneity_test(f1)$statistic),
-               tolerance = 1e-3)
+  expect_equal(unname(heterogeneity_test(f1)$parameter), 1)
+  f2 <- gkwqreg(y ~ x + w | x + w, data = d, family = "kw", anchor = "beta",
+                link = lk)
+  expect_equal(unname(heterogeneity_test(f2)$parameter), 2)
   f3 <- gkwqreg(y ~ x | 0 + x, data = d, family = "kw", anchor = "beta", link = lk)
   expect_error(heterogeneity_test(f3), "does not span a constant")
 })

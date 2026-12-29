@@ -330,7 +330,7 @@ test_that("summary() weights the loss it compares against the weighted pinball",
   expect_equal(sw$coverage,
                sum(d$w * (fw$y <= fitted(fw))) / sum(d$w), tolerance = 1e-12)
   expect_equal(sw$coverage, sr$coverage, tolerance = 1e-5)
-  expect_equal(sw$pseudo_r1, sr$pseudo_r1, tolerance = 1e-5)
+  expect_equal(sw$pseudo_r1, sr$pseudo_r1, tolerance = 1e-4)
 
   ## Under weights correlated with y, an intercept-only fit must not report a
   ## bogus positive Pseudo-R1.

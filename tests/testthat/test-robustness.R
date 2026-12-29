@@ -53,7 +53,7 @@ test_that("a stalled nlminb is resumed", {
   expect_true(all(is.finite(o3$par)) && o3$objective <= 18)
   ## the box holds in the units of the data as well
   o2 <- opt(obj, c(0, 0), ct, lower = c(-1, -1), upper = c(0.5, 0.7),
-            sc = c(3, 1e-4))
+            basis = list(T = diag(1 / c(3, 1e-4)), Ti = diag(c(3, 1e-4))))
   expect_equal(o2$par, c(0.5, 0.7))
 })
 
@@ -118,7 +118,7 @@ test_that("a singular information matrix is not silent", {
     f <- gkwqreg(y ~ x, d, family = "kw")
     fit <- list(obj = list(fn = function(p) 0, gr = function(p) 0 * p),
                 opt = list(par = unname(coef(f)), convergence = 0L),
-                report = f$obj$report(coef(f)), scale = f$coef_scale,
+                report = f$obj$report(coef(f)), basis = f$basis,
                 at_bound = rep(FALSE, 3), n_limit = 0L, start = f$start)
     gq(".gkwq_build")(fit, f$call, f$formula, gq(".gkwq_md")(f), f$spec, f$tau,
                       f$link, f$link_scale, f$control, FALSE, FALSE, TRUE, d$y)

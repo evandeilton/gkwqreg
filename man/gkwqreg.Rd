@@ -123,8 +123,9 @@ converge the list can include a coefficient that merely started
 there.}
 \item{\code{se}, \code{vcov}, \code{hessian}, \code{cond_number}}{standard errors, the inverse
 observed information, the observed information itself, and its exact
-condition number, for coefficients in units of the size of their columns,
-so that it does not depend on the units of the covariates. \code{cond_number}
+condition number, taken in an orthogonal basis of each design so that it
+does not depend on the units or the origin of the covariates (on the
+units only, for a part with bounds). \code{cond_number}
 above \code{1e8} is the signature of a weakly
 identified fit. With coefficients on a bound (see \code{at_bound}), \code{vcov}
 and \code{cond_number} refer to the information of the other coefficients,

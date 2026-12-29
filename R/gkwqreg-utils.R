@@ -375,6 +375,25 @@
   if (is.null(w)) w <- rep(1, n)
   if (any(w < 0)) stop("negative weights are not allowed.", call. = FALSE)
 
+  ## Coefficients of linearly dependent columns are not identified.
+  if (any(w > 0)) for (p in parts) {
+    bad <- colnames(X[[p]])[colSums(!is.finite(X[[p]])) > 0]
+    if (length(bad)) {
+      stop("the design of part ", sQuote(p), " has values that are not finite in ",
+           paste(sQuote(bad), collapse = ", "), ".", call. = FALSE)
+    }
+    dep <- if (ncol(X[[p]])) .gkwq_ortho(X[[p]], w)$dependent
+    if (length(dep)) {
+      stop("the design of part ", sQuote(p), " is rank deficient",
+           if (any(w == 0)) " over the rows with positive weight" else "", ": ",
+           paste(sQuote(dep), collapse = ", "),
+           if (length(dep) > 1L) " are linear combinations" else
+             " is a linear combination",
+           " of its other columns. Remove ",
+           if (length(dep) > 1L) "them." else "it.", call. = FALSE)
+    }
+  }
+
   ## An `offset` ARGUMENT, as opposed to an offset() term inside the formula,
   ## attaches to the conditional quantile: it is the part an offset is normally
   ## meant for. model.frame() stored the subsetted, NA-aligned vector under
@@ -388,6 +407,84 @@
        terms = terms_list, mf = mf, formula = fobj,
        levels = .getXlevels(stats::terms(fobj, data = data), mf),
        contrasts = lapply(X, function(m) attr(m, "contrasts")))
+}
+
+## Orthogonal basis of one design matrix over the rows with positive weight.
+## The columns of X %*% T are uncorrelated with weighted mean square one, so
+## coef = T %*% u removes both the scale and the location of the covariates.
+## With an intercept the other columns are centered first: a covariate far from
+## zero is nearly collinear with the constant, and the rank is judged without
+## that. `rank` is the number of independent columns, `dependent` the names of
+## the others; `T` and its inverse `Ti` are NULL when the rank is not full.
+.gkwq_ortho <- function(X, w = rep(1, nrow(X))) {
+  k <- ncol(X)
+  cn <- colnames(X) %||% as.character(seq_len(k))
+  use <- w > 0
+  w <- w[use] / sum(w[use])
+  M <- unname(X[use, , drop = FALSE])
+  ## units first, so that the squares below neither overflow nor underflow
+  unit <- if (nrow(M)) apply(abs(M), 2L, max) else rep(1, k)
+  unit[!is.finite(unit) | unit == 0] <- 1
+  M <- sweep(M, 2L, unit, `/`)
+  int <- match("(Intercept)", cn)
+  C <- Ci <- diag(k)
+  raw <- sqrt(colSums(w * M^2))
+  if (!is.na(int) && k > 1L) {
+    center <- colSums(w * M)
+    center[int] <- 0
+    M <- sweep(M, 2L, center)
+    C[int, -int] <- -center[-int]
+    Ci[int, -int] <- center[-int]
+  }
+  s <- sqrt(colSums(w * M^2))
+  ## a column that is constant up to rounding is the intercept again
+  zero <- !is.finite(s) | s <= 1e-10 * raw
+  s[zero] <- 1
+  M <- sweep(M, 2L, s, `/`)
+  M[, zero] <- 0
+  q <- qr(sqrt(w) * M, tol = 1e-7)
+  if (q$rank < k) {
+    return(list(rank = q$rank, dependent = cn[sort(q$pivot[seq_len(k) > q$rank])],
+                T = NULL, Ti = NULL))
+  }
+  R <- qr.R(q)
+  R <- R * sign(diag(R))
+  list(rank = k, dependent = character(0),
+       T = C %*% (backsolve(R, diag(k)) / s) / unit,
+       Ti = sweep(sweep(R, 2L, s, `*`) %*% Ci, 2L, unit, `*`))
+}
+
+## Basis of all coefficients, block diagonal by part. The parts named in
+## `boxed` have bounds on their coefficients, which only a diagonal block keeps
+## as bounds; those are scaled by the size of their columns.
+.gkwq_basis <- function(md, parts, boxed = character(0)) {
+  p <- sum(vapply(parts, function(q) ncol(md$X[[q]]), integer(1)))
+  Tm <- Ti <- matrix(0, p, p)
+  i <- 0L
+  for (part in parts) {
+    Xp <- md$X[[part]]
+    k <- ncol(Xp)
+    if (!k) next
+    b <- if (part %in% boxed) list(T = NULL) else .gkwq_ortho(Xp, md$weights)
+    if (is.null(b$T) || !all(is.finite(b$T)) || !all(is.finite(b$Ti))) {
+      s <- sqrt(colSums(md$weights * Xp^2) / sum(md$weights))
+      s[!is.finite(s) | s <= 0] <- 1
+      b <- list(T = diag(1 / s, k), Ti = diag(s, k))
+    }
+    j <- i + seq_len(k)
+    Tm[j, j] <- b$T
+    Ti[j, j] <- b$Ti
+    i <- i + k
+  }
+  list(T = Tm, Ti = Ti)
+}
+
+## The basis stored in a fit; the identity when there is none.
+.gkwq_fit_basis <- function(object) {
+  object$basis %||% {
+    I <- diag(length(object$coefficients))
+    list(T = I, Ti = I)
+  }
 }
 
 ## Names of the variables of a terms object as model.frame() labels them:
