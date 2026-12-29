@@ -79,8 +79,9 @@
 #' @param ... For `update()`, further named arguments replacing those of the
 #'   original call; `NULL` restores a default. Their values are stored in the new
 #'   call. `subset`, `weights` and `offset` are read in `data` first, and are
-#'   stored as expressions when they name its columns. Unused by the other
-#'   methods.
+#'   stored as expressions when they name its columns; one that also uses local
+#'   objects is stored as a one-sided formula that carries them. Unused by the
+#'   other methods.
 #'
 #' @return
 #' * `coef()`: a named numeric vector. The whole stacked vector, with names
@@ -675,17 +676,19 @@ model.matrix.gkwqreg <- function(object, part = "mu", ...) {
 #' @export
 getCall.gkwqreg <- function(x, ...) x$call
 
-## Variables of an expression, without the names that follow `$` or `@` and the
-## arguments of a function defined in it.
-.gkwq_variables <- function(e) {
-  ## the empty index of x[, 1] is a name without characters
-  if (is.name(e)) return(setdiff(as.character(e), ""))
-  if (!is.call(e)) return(character(0))
-  head <- if (is.name(e[[1L]])) as.character(e[[1L]]) else ""
-  if (head == "function") return(setdiff(.gkwq_variables(e[[3L]]), names(e[[2L]])))
-  args <- as.list(e)[-1L]
-  if (head %in% c("$", "@")) args <- args[1L]
-  unique(unlist(lapply(args, .gkwq_variables), use.names = FALSE))
+## An expression together with the objects of `env` that it uses, as a one-sided
+## formula. Names in `columns` and names that the search path gives are left to
+## be looked up; without other objects the expression itself is returned.
+.gkwq_carry <- function(e, columns, env) {
+  path <- parent.env(globalenv())
+  own <- Filter(function(v) {
+    exists(v, envir = env) &&
+      !(exists(v, envir = path) && identical(get(v, env), get(v, path)))
+  }, setdiff(all.names(e, unique = TRUE), columns))
+  if (!length(own)) return(e)
+  stats::as.formula(call("~", e),
+                    env = list2env(mget(own, envir = env, inherits = TRUE),
+                                   parent = globalenv()))
 }
 
 #' @rdname gkwqreg-extractors
@@ -701,7 +704,7 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
   ## The call keeps the value of each argument, so that a fit updated inside a
   ## function can be refitted outside it. `subset`, `weights` and `offset` are
   ## read in `data` first: an expression that names its columns stays, with the
-  ## values of the other variables in it, and follows a later change of `data`.
+  ## other objects it uses, and follows a later change of `data`.
   env <- parent.frame()
   extras <- as.list(substitute(list(...)))[-1L]
   if (length(extras)) {
@@ -716,14 +719,18 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
     } else {
       ...elt(i)
     }
+    ## arguments that reach update() through the dots of another function come
+    ## from an unknown environment, so only their columns can stay unevaluated
+    written <- names(sys.call())
     for (k in seq_along(extras)) {
       e <- extras[[k]]
-      vars <- .gkwq_variables(e)
-      by_column <- nms[k] %in% c("subset", "weights", "offset") &&
-        any(vars %in% names(data))
-      value <- if (by_column) {
-        local <- Filter(function(v) exists(v, envir = env), setdiff(vars, names(data)))
-        do.call(substitute, list(e, mget(local, envir = env, inherits = TRUE)))
+      vars <- all.vars(e)
+      in_data <- nms[k] %in% c("subset", "weights", "offset") &
+        vars %in% names(data)
+      value <- if (any(in_data) && nms[k] %in% written) {
+        .gkwq_carry(e, names(data), env)
+      } else if (any(in_data) && all(in_data)) {
+        e
       } else {
         ...elt(k)
       }

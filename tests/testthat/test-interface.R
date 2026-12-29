@@ -159,6 +159,39 @@ test_that("a fit updated inside a function can be refitted outside it", {
   v <- 7
   g <- update(f, weights = vapply(z, function(v) v + 1, 0))
   expect_equal(g$weights, dat$z + 1)
+  ## names that belong to the data set of with(), and a local function
+  dd <- data.frame(z = rep(1:2, 60), q = 2)
+  q <- 5
+  g <- (function() update(f, weights = with(dd, z^q)))()
+  expect_equal(g$weights, rep(c(1, 4), 60))
+  expect_equal(via(f, weights = with(dd, z^q))$weights, rep(c(1, 4), 60))
+  above <- function() {
+    big <- function(v) v > 0.5
+    update(f, subset = big(z))
+  }
+  expect_equal(nobs(update(above(), . ~ . + z)), sum(dat$z > 0.5))
+  ## each fit of a loop keeps the value it was made with
+  fits <- list()
+  for (k in 1:2) fits[[k]] <- update(f, weights = z * k)
+  expect_equal(update(fits[[1L]], . ~ . + z)$weights, dat$z)
+  ## a variable of the wrapper is not the variable of the caller
+  own <- function(fit, ...) {
+    cut <- 0.9
+    update(fit, ...)
+  }
+  cut <- 0.4
+  rm(z)
+  expect_error(own(f, subset = z > cut), "z")
+  ## data in an environment
+  fe <- gkwqreg(y ~ x, data = list2env(as.list(dat)), family = "kw")
+  above_e <- function(at) update(fe, subset = z > at)
+  expect_equal(nobs(above_e(0.4)), sum(dat$z > 0.4))
+  ## an offset with a local object is evaluated in new data
+  shifted <- function(by) update(f, offset = z * by)
+  h <- shifted(0.1)
+  expect_equal(predict(h, newdata = dat[1:5, ]), predict(h)[1:5],
+               ignore_attr = TRUE)
+  expect_gt(max(abs(predict(h) - predict(f))), 1e-4)
   ## a matrix column, with an empty index
   dat$M <- cbind(dat$z, dat$x)
   expect_equal(nobs(update(f, subset = M[, 1] > 0.5)), sum(dat$z > 0.5))

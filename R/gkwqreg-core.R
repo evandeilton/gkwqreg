@@ -1533,6 +1533,13 @@ gkwqreg <- function(formula, data, tau = 0.5,
 .gkwq_eval_mf_args <- function(sub_expr, w_expr, o_expr, data, env) {
   ev1 <- function(e, nm) {
     if (is.null(e)) return(NULL)
+    ## a formula stored by update() carries the objects its expression uses
+    if (inherits(e, "formula")) {
+      env <- environment(e)
+      e <- e[[2L]]
+      ## eval() has no `enclos` for an environment, so the objects go before it
+      if (is.environment(data)) data <- list2env(as.list(env), parent = data)
+    }
     v <- try(eval(e, data, env), silent = TRUE)
     ## When `data` is itself an environment (e.g. missing `data` ->
     ## environment(formula)), eval() ignores its `enclos` argument, so fall
