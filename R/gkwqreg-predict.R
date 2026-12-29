@@ -38,6 +38,11 @@
   oe <- object$call$offset
   if (is.null(oe)) return(NULL)
   env <- environment(object$terms[[1L]]) %||% parent.frame()
+  ## a formula stored by update() carries the objects its expression uses
+  if (inherits(oe, "formula")) {
+    env <- environment(oe)
+    oe <- oe[[2L]]
+  }
   off <- tryCatch(eval(oe, newdata, env), error = function(e) {
     stop(sprintf("cannot evaluate the `offset` argument (%s) in `newdata`: %s",
                  deparse1(oe), conditionMessage(e)), call. = FALSE)

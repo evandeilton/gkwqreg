@@ -107,6 +107,112 @@ test_that("update() evaluates its arguments like the original call", {
                                      "alpha:(Intercept)", "alpha:only_here"))
 })
 
+test_that("a fit updated inside a function can be refitted outside it", {
+  dat <- sim_kw(n = 120)
+  dat$z <- stats::runif(120)
+  f <- gkwqreg(y ~ x, data = dat, family = "kw")
+  fits <- lapply(c("kw", "ekw"), function(fam) {
+    suppressWarnings(update(f, family = fam))
+  })
+  expect_identical(update(fits[[1L]], . ~ . + z)$family, "kw")
+  q <- suppressWarnings(quantile_process(fits[[1L]], taus = c(0.4, 0.5)))
+  expect_equal(unname(q$coef[, 2L]), unname(coef(f)), tolerance = 1e-4)
+  local_fit <- function() {
+    half <- dat[1:60, ]
+    twice <- rep(2, 60)
+    ct <- gkwq_control(maxit = 77)
+    update(f, data = half, weights = twice, control = ct)
+  }
+  g <- update(local_fit(), . ~ . + z)
+  expect_equal(nobs(g), 60L)
+  expect_equal(g$weights, rep(2, 60))
+  expect_equal(g$control$maxit, 77)
+  ## through the dots of another function, by column and by value
+  via <- function(fit, ...) update(fit, ...)
+  expect_equal(nobs(via(f, subset = z > 0.5)), sum(dat$z > 0.5))
+  level <- 0.3
+  expect_equal(via(f, tau = level)$tau, 0.3)
+  ## a column comes before a variable of the same name
+  z <- rep(9, 120)
+  expect_equal(update(f, weights = z)$weights, dat$z)
+  expect_error(update(f, . ~ ., 0.3), "must be named")
+  ## columns of another data set, and a column beside a local variable
+  other <- function(send) {
+    dd <- data.frame(z = rep(1:2, 60))
+    send(f, weights = dd$z)
+  }
+  for (send in list(update, via)) {
+    h <- other(send)
+    expect_equal(h$weights, rep(1:2, 60))
+    expect_equal(update(h, . ~ . + z)$weights, rep(1:2, 60))
+  }
+  cut_at <- function(at) update(f, subset = z > at)
+  h <- cut_at(0.4)
+  expect_equal(nobs(update(h, . ~ . + z)), sum(dat$z > 0.4))
+  ## the expression follows a change of data, here the rows in reverse
+  back <- dat[120:1, ]
+  g <- update(h, data = back)
+  expect_equal(g$y, back$y[back$z > 0.4], ignore_attr = TRUE)
+  by_two <- function(k) update(f, weights = z * k)
+  expect_equal(update(by_two(2), data = back)$weights, 2 * back$z)
+  ## an argument of a function in the expression is not a local variable
+  v <- 7
+  g <- update(f, weights = vapply(z, function(v) v + 1, 0))
+  expect_equal(g$weights, dat$z + 1)
+  ## names that belong to the data set of with(), and a local function
+  dd <- data.frame(z = rep(1:2, 60), q = 2)
+  q <- 5
+  g <- (function() update(f, weights = with(dd, z^q)))()
+  expect_equal(g$weights, rep(c(1, 4), 60))
+  expect_equal(via(f, weights = with(dd, z^q))$weights, rep(c(1, 4), 60))
+  above <- function() {
+    big <- function(v) v > 0.5
+    update(f, subset = big(z))
+  }
+  expect_equal(nobs(update(above(), . ~ . + z)), sum(dat$z > 0.5))
+  ## random weights that read no column are drawn once
+  drawn <- (function() {
+    n <- 120
+    update(f, weights = dd$z * rexp(n))
+  })()
+  expect_identical(update(drawn, . ~ . + z)$weights, drawn$weights)
+  ## a missing argument with the name of a column of another data set
+  absent <- function(q) update(f, weights = with(dd, z^q))
+  expect_equal(absent()$weights, rep(c(1, 4), 60))
+  ## removing an argument that the fit does not have
+  expect_equal(coef(update(f, weights = NULL)), coef(f))
+  ## each fit of a loop keeps the value it was made with
+  fits <- list()
+  for (k in 1:2) fits[[k]] <- update(f, weights = z * k)
+  expect_equal(update(fits[[1L]], . ~ . + z)$weights, dat$z)
+  ## a variable of the wrapper is not the variable of the caller
+  own <- function(fit, ...) {
+    cut <- 0.9
+    update(fit, ...)
+  }
+  cut <- 0.4
+  rm(z)
+  expect_error(own(f, subset = z > cut), "z")
+  ## data in an environment
+  fe <- gkwqreg(y ~ x, data = list2env(as.list(dat)), family = "kw")
+  above_e <- function(at) update(fe, subset = z > at)
+  expect_equal(nobs(above_e(0.4)), sum(dat$z > 0.4))
+  ## an offset with a local object is evaluated in new data
+  shifted <- function(by) update(f, offset = z * by)
+  h <- shifted(0.1)
+  expect_equal(predict(h, newdata = dat[1:5, ]), predict(h)[1:5],
+               ignore_attr = TRUE)
+  expect_gt(max(abs(predict(h) - predict(f))), 1e-4)
+  ## a matrix column, with an empty index
+  dat$M <- cbind(dat$z, dat$x)
+  expect_equal(nobs(update(f, subset = M[, 1] > 0.5)), sum(dat$z > 0.5))
+  ## NULL restores the default
+  h <- update(f, tau = 0.3, control = gkwq_control(maxit = 77))
+  h <- update(h, tau = NULL, control = NULL)
+  expect_equal(h$tau, 0.5)
+  expect_equal(h$control$maxit, gkwq_control()$maxit)
+})
+
 test_that("a fit taken from a multi-level object stands on its own", {
   dat <- sim_kw(n = 120)
   m <- gkwqreg(y ~ x, data = dat, tau = c(0.2, 0.5, 0.8), family = "kw")
