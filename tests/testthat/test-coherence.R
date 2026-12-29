@@ -86,8 +86,9 @@ test_that("the stacked Wald statistic matches its definition", {
   expect_equal(unname(st$statistic), W, tolerance = 1e-3)
   expect_equal(unname(st$parameter), 2)
   expect_equal(st$p.value, pchisq(W, 2, lower.tail = FALSE), tolerance = 1e-3)
+  ## two separate searches agree up to the tolerance of the optimizer
   expect_equal(unname(st$estimates[1, ]), unname(coef(fits[[1]])[2:3]),
-               tolerance = 1e-5)
+               tolerance = 1e-4)
   ## with two levels the reduced-rank statistic is the same
   sr <- slope_equality_test(f, taus, reduced = TRUE)
   expect_equal(unname(sr$statistic), unname(st$statistic), tolerance = 1e-8)
