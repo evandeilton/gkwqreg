@@ -742,11 +742,10 @@ marginal_effects <- function(object, variables = NULL,
     ## vcov() marks coefficients on a bound with NA; here they are fixed
     V[onb, ] <- 0
     V[, onb] <- 0
-    sc <- object$coef_scale %||% rep(1, length(cf_full))
+    bs <- .gkwq_fit_basis(object)
     J <- numDeriv::jacobian(function(u) {
-      eff_fun(stats::setNames(u / sc, names(cf_full)))
-    }, cf_full * sc)
-    J <- sweep(J, 2L, sc, `*`)
+      eff_fun(stats::setNames(as.numeric(bs$T %*% u), names(cf_full)))
+    }, as.numeric(bs$Ti %*% cf_full)) %*% bs$Ti
     Vme <- J %*% V %*% t(J)
     ## A variance that is not positive has no standard error, as in summary().
     ## It is zero only when every term is, for an effect that depends on

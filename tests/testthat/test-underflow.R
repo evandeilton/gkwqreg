@@ -3,9 +3,9 @@
 
 ## A one-row tape and its coefficients at given shapes.
 one_row <- function(fam, y, mu, shapes, tau = 0.5) {
-  obj <- make_obj(fam, data.frame(y = y, x = 1), tau = tau)
+  obj <- make_obj(fam, data.frame(y = y), tau = tau, formula = y ~ 1)
   list(obj = obj,
-       par = c(stats::qlogis(mu), 0, log(shapes[gkwq_parts(fam)[-1L]])))
+       par = c(stats::qlogis(mu), log(shapes[gkwq_parts(fam)[-1L]])))
 }
 
 test_that("the log-density is exact where y^alpha underflows", {

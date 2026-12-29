@@ -222,12 +222,10 @@ test_that("no-intercept, factor-only, 0-column and rank-deficient formulas work 
     "has length 2, expected 0"
   )
 
-  ## Rank-deficient design matrix does not crash .gkwq_start()
+  ## A rank-deficient design is refused, naming the column to remove
   d_col <- d; d_col$x2 <- 2 * d_col$x
-  f_rd <- suppressWarnings(gkwqreg(y ~ x + x2, data = d_col, tau = 0.5,
-                                   family = "kw",
-                                   control = gkwq_control(hessian = FALSE)))
-  expect_true(is.finite(f_rd$loglik))
+  expect_error(gkwqreg(y ~ x + x2, data = d_col, tau = 0.5, family = "kw"),
+               "part .mu. is rank deficient: .x2. is a linear combination")
 
   ## 0-total-parameter model is refused cleanly (would segfault TMB otherwise)
   expect_error(gkwqreg(y ~ 0 | 0, data = d, tau = 0.5, family = "kw"),

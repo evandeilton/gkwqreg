@@ -18,13 +18,13 @@ ALL_FAMILIES <- c("kw", "ekw", "kkw", "bkw", "gkw", "mc", "beta")
 ## the gradient tests and the anchor tests, so it lives here rather than in
 ## whichever test file happens to load first.
 make_obj <- function(fam, d, tau = 0.5, par = NULL, anchor = NULL,
-                     link = NULL) {
+                     link = NULL, formula = y ~ x) {
   info <- gq(".gkwq_family_info"); md_f <- gq(".gkwq_model_data")
   val <- gq(".gkwq_validate_y"); lks <- gq(".gkwq_links")
   scl <- gq(".gkwq_link_scales"); tdat <- gq(".gkwq_tmb_data")
   tpar <- gq(".gkwq_tmb_params")
   spec <- info(fam, anchor)
-  md <- md_f(y ~ x, d, spec$parts, NULL, stats::na.omit, NULL, NULL, NULL,
+  md <- md_f(formula, d, spec$parts, NULL, stats::na.omit, NULL, NULL, NULL,
              fam, spec$anchor)
   yv <- val(md$y, 1e-10)
   lk <- lks(link, spec$parts, spec$anchor); sc <- scl(NULL, lk, spec$parts)

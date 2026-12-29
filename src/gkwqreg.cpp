@@ -411,7 +411,10 @@ Type objective_function<Type>::operator()() {
     Type lb     = hoisted ? lb_const
                           : gkwq::lbeta_(p.g, Type(p.d + Type(1.0)));
     Type ll     = log_dgkw(y(i), p, lb, delta_is_zero);
-    loglik_i(i) = w(i) * ll;
+    // A row without weight counts as absent, also where its density is not
+    // finite.  The weights are data, so the branch is fixed.
+    bool counts = asDouble(w(i)) != 0.0;
+    loglik_i(i) = counts ? Type(w(i) * ll) : Type(0.0);
     nll        -= loglik_i(i);
 
     muVec(i)     = mu;
@@ -421,7 +424,7 @@ Type objective_function<Type>::operator()() {
     // Pinball (check) loss -- the criterion a quantile fit actually
     // targets.  Free here, and the natural way to compare families.
     Type e = y(i) - mu;
-    pinball += w(i) * e * (Type(tau) - CppAD::CondExpLt(e, Type(0.0),
+    if (counts) pinball += w(i) * e * (Type(tau) - CppAD::CondExpLt(e, Type(0.0),
                                                        Type(1.0), Type(0.0)));
   }
   pinball /= wsum;

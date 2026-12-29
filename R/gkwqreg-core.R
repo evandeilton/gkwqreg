@@ -365,8 +365,9 @@
 #'     there.}
 #'   \item{`se`, `vcov`, `hessian`, `cond_number`}{standard errors, the inverse
 #'     observed information, the observed information itself, and its exact
-#'     condition number, for coefficients in units of the size of their columns,
-#'     so that it does not depend on the units of the covariates. `cond_number`
+#'     condition number, taken in an orthogonal basis of each design so that it
+#'     does not depend on the units or the origin of the covariates (on the
+#'     units only, for a part with bounds). `cond_number`
 #'     above `1e8` is the signature of a weakly
 #'     identified fit. With coefficients on a bound (see `at_bound`), `vcov`
 #'     and `cond_number` refer to the information of the other coefficients,
@@ -1034,10 +1035,10 @@ gkwqreg <- function(formula, data, tau = 0.5,
   best <- which.min(vals)
   start <- candidates[[best]]
 
-  sc <- .gkwq_col_scale(md, spec$parts)
+  basis <- .gkwq_basis(md, spec$parts, box$parts)
   used <- md$weights > 0
   search <- function(par) {
-    opt <- .gkwq_optimize(obj, par, control, box$lower, box$upper, sc)
+    opt <- .gkwq_optimize(obj, par, control, box$lower, box$upper, basis)
     ## An optimizer can report success at a point where the objective or its
     ## gradient is not finite (a degenerate corner of the parameter space).
     ## That is never a maximum, so it is recorded as non-convergence and
@@ -1090,14 +1091,15 @@ gkwqreg <- function(formula, data, tau = 0.5,
 
   ## coefficients that ended on a bound, up to rounding of the link scale
   at <- if (box$active && all(is.finite(opt$par))) {
-    tol <- 1e-8 * (1 + abs(opt$par * sc)) / sc
+    s <- diag(basis$Ti)
+    tol <- 1e-8 * (1 + abs(opt$par * s)) / s
     opt$par <= box$lower + tol | opt$par >= box$upper - tol
   } else {
     rep(FALSE, length(opt$par))
   }
 
   list(obj = obj, opt = opt, report = rep, start = start, tmb_data = tmb_data,
-       at_bound = at, scale = sc, n_limit = n_limit)
+       at_bound = at, basis = basis, n_limit = n_limit)
 }
 
 ## Is search `new` better than search `old`? Codes 98 and 99 mark points that are
@@ -1132,25 +1134,29 @@ gkwqreg <- function(formula, data, tau = 0.5,
   }
   lower <- expand(control$lower, -Inf)
   upper <- expand(control$upper, Inf)
-  list(lower = lower, upper = upper,
-       active = any(is.finite(lower)) || any(is.finite(upper)))
+  bounded <- is.finite(lower) | is.finite(upper)
+  list(lower = lower, upper = upper, active = any(bounded),
+       parts = unique(rep(spec$parts, k)[bounded]))
 }
 
-## The search runs on the coefficients times `sc`, the size of their columns,
-## so that it does not depend on the units of the covariates.
+## The search runs in the orthogonal `basis` of the designs, so that it does not
+## depend on the units or the origin of the covariates.
 .gkwq_optimize <- function(obj, par, control, lower = -Inf, upper = Inf,
-                           sc = rep(1, length(par))) {
+                           basis = list(T = diag(length(par)),
+                                        Ti = diag(length(par)))) {
+  to_coef <- function(u) as.numeric(basis$T %*% u)
   last <- list(par = NULL, objective = Inf)
   fn <- function(u) {
-    f <- as.numeric(obj$fn(u / sc))
+    f <- as.numeric(obj$fn(to_coef(u)))
     last <<- list(par = u, objective = f)
     f
   }
   ## nlminb fails with an error at a gradient that is not finite; the best
   ## point with a finite one is kept, to go on from there
-  seen <- list(par = as.numeric(par) * sc, objective = Inf)
+  u0 <- as.numeric(basis$Ti %*% as.numeric(par))
+  seen <- list(par = u0, objective = Inf)
   gr <- function(u) {
-    g <- as.numeric(obj$gr(u / sc)) / sc
+    g <- as.numeric(crossprod(basis$T, as.numeric(obj$gr(to_coef(u)))))
     if (all(is.finite(g))) {
       ## the optimizers ask for the gradient where they have the objective
       f <- if (identical(u, last$par)) last$objective else fn(u)
@@ -1160,9 +1166,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
     }
     g
   }
-  u0 <- as.numeric(par) * sc
-  lo <- lower * sc
-  up <- upper * sc
+  ## parts with bounds have a diagonal block, so theirs only change units
+  lo <- lower * diag(basis$Ti)
+  up <- upper * diag(basis$Ti)
   nl <- function(u) {
     stats::nlminb(u, fn, gr, lower = lo, upper = up,
                   control = list(iter.max = control$maxit,
@@ -1211,7 +1217,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     opt$objective <- opt$value
   }
   ## back to the units of the data; rounding must not leave the box
-  opt$par <- pmin(pmax(opt$par / sc, lower), upper)
+  opt$par <- pmin(pmax(to_coef(opt$par), lower), upper)
   opt
 }
 
@@ -1256,6 +1262,17 @@ gkwqreg <- function(formula, data, tau = 0.5,
   hs
 }
 
+## Observed information at the coefficients `par`, in the basis of the designs.
+.gkwq_information <- function(obj, par, basis) {
+  to_coef <- function(u) as.numeric(basis$T %*% u)
+  hs <- .gkwq_hessian(
+    as.numeric(basis$Ti %*% par),
+    function(u) as.numeric(obj$fn(to_coef(u))),
+    function(u) as.numeric(crossprod(basis$T, as.numeric(obj$gr(to_coef(u)))))
+  )
+  (hs + t(hs)) / 2
+}
+
 .gkwq_build <- function(fit, cl, formula, md, spec, tau, links, scales, control,
                         model, x, y, yv) {
   obj <- fit$obj
@@ -1279,23 +1296,22 @@ gkwqreg <- function(formula, data, tau = 0.5,
   ## never the naive J' H J sandwich of the unreparametrized Hessian, which
   ## omits the curvature term and is simply wrong in a regression (SPEC N5).
   vc <- NULL
-  sc <- fit$scale
+  basis <- fit$basis
   se <- rep(NA_real_, length(cf))
   hess <- NULL
   kappa_I <- NA_real_
   if (control$hessian && length(cf)) {
-    ## Steps, inversion and checks use coefficients in units of their columns,
-    ## so that none of them depends on the units of the covariates.
-    hs <- tryCatch(.gkwq_hessian(opt$par * sc,
-                                 function(u) as.numeric(obj$fn(u / sc)),
-                                 function(u) as.numeric(obj$gr(u / sc)) / sc),
+    ## Steps, inversion and checks run in the orthogonal basis of the designs,
+    ## so that none of them depends on the units or origin of the covariates.
+    hs <- tryCatch(.gkwq_information(obj, opt$par, basis),
                    error = function(e) NULL)
     if (is.null(hs)) {
       warning("the information matrix could not be computed, so no standard ",
               "error is available.", call. = FALSE)
     } else {
-      hs <- (hs + t(hs)) / 2
-      hess <- hs * outer(sc, sc)
+      hess <- crossprod(basis$Ti, hs %*% basis$Ti)
+      hess <- (hess + t(hess)) / 2
+      basis$information <- hs
       ## A coefficient on a bound is held fixed: the covariance is the inverse
       ## information of the others, with zero rows and columns for it. The
       ## full inverse would spread its flat direction over every coefficient.
@@ -1303,9 +1319,11 @@ gkwqreg <- function(formula, data, tau = 0.5,
       hfree <- hs[free, free, drop = FALSE]
       vfree <- if (any(free)) tryCatch(solve(hfree), error = function(e) NULL)
       vc <- if (!is.null(vfree) || !any(free)) {
-        v <- matrix(0, length(cf), length(cf))
-        if (any(free)) v[free, free] <- vfree / outer(sc[free], sc[free])
-        v
+        Tf <- basis$T[, free, drop = FALSE]
+        if (any(free)) {
+          v <- Tf %*% vfree %*% t(Tf)
+          (v + t(v)) / 2
+        } else matrix(0, length(cf), length(cf))
       }
       kappa_I <- if (any(free)) {
         tryCatch(kappa(hfree, exact = TRUE), error = function(e) NA_real_)
@@ -1407,7 +1425,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     convergence = opt$convergence, message = opt$message,
     iterations = opt$iterations %||% NA_integer_,
     at_bound = nms[which(fit$at_bound %||% FALSE)],
-    control = control, obj = obj, start = fit$start, coef_scale = sc
+    control = control, obj = obj, start = fit$start, basis = basis
   )
   if (isTRUE(model)) out$model <- md$mf
   if (isTRUE(x)) out$x <- md$X

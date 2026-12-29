@@ -355,7 +355,7 @@ gkwq_boot <- function(object, R = 200L, type = c("pairs", "parametric"),
     if (type == "pairs") {
       pos_w <- w_r > 0
       full_rank <- any(pos_w) && all(vapply(X_r, function(m) {
-        ncol(m) == 0L || qr(m[pos_w, , drop = FALSE])$rank == ncol(m)
+        ncol(m) == 0L || .gkwq_ortho(m, w_r)$rank == ncol(m)
       }, logical(1)))
       if (!full_rank) next
     }

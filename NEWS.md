@@ -23,6 +23,15 @@
 * Residuals, `simulate()` and predictions use `log(beta)`, so they stay finite
   when `beta` is too large for a double. Upper-tail probabilities below 1e-308
   are no longer cut off.
+* Fits no longer depend on the origin of the covariates: a covariate far from
+  zero, such as a calendar year or a time stamp, gives the same log-likelihood,
+  slopes, standard errors and profile intervals as the centered one, and no
+  longer raises a warning about the information matrix. `cond_number` is
+  smaller for such designs.
+* A rank-deficient design is an error that names the columns to remove. Before,
+  the fit was returned with a warning and without standard errors.
+* Rows with zero weight have no effect on the fit, whatever their covariates
+  hold. An extreme value there could leave the log-likelihood as `NaN`.
 
 # gkwqreg 0.2.4
 

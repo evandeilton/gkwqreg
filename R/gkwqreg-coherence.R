@@ -66,19 +66,6 @@
   out
 }
 
-## Root mean square of each design column, in the order of the coefficients.
-## Derivatives are taken on coefficients times these scales, so that numerical
-## steps, and everything built on them, do not depend on the covariate units.
-.gkwq_col_scale <- function(md, parts) {
-  s <- unlist(lapply(parts, function(p) {
-    Xp <- md$X[[p]]
-    if (!ncol(Xp)) return(numeric(0))
-    sqrt(colMeans(Xp^2))
-  }), use.names = FALSE)
-  s[!is.finite(s) | s <= 0] <- 1
-  s
-}
-
 ## Coefficients of `alternative` that reproduce the law of a smaller model with
 ## the coefficients `cl0`: a shape the smaller family fixes starts at its fixed
 ## value (delta close to zero), and a term it lacks at zero. NULL when the two
@@ -283,9 +270,10 @@ incoherence_index <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
               "error of the index holds them fixed.", call. = FALSE)
     }
     n <- length(w)
-    sc <- .gkwq_col_scale(md, spec$parts)
-    g <- sc * numDeriv::grad(function(u) iota2_at(u / sc)$iota2,
-                             object$coefficients * sc)
+    bs <- .gkwq_fit_basis(object)
+    g <- crossprod(bs$Ti, numDeriv::grad(
+      function(u) iota2_at(as.numeric(bs$T %*% u))$iota2,
+      as.numeric(bs$Ti %*% object$coefficients)))
     S <- estfun.gkwqreg(object)
     ## influence of the coefficients, plus that of the law of the design
     psi <- n * as.numeric(S %*% (object$vcov %*% g)) +
@@ -410,17 +398,15 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
     stop("the quantile part needs an explicit intercept and at least one ",
          "covariate.", call. = FALSE)
   }
-  sc <- .gkwq_col_scale(md, object$parts)
   ## slopes are compared in units of the standard deviation of their columns,
   ## which a change of origin or of unit of a covariate leaves alone
   sdv <- apply(md$X[["mu"]][, sl, drop = FALSE], 2L, stats::sd)
   sdv[!is.finite(sdv) | sdv <= 0] <- 1
-  to_sd <- sdv / sc[sl]
   K <- length(taus)
   q <- length(sl)
 
-  ## One refit per level; slopes and their influence functions (n by q), both
-  ## in units of the column scales.
+  ## One refit per level; slopes, and their influence functions (n by q) in
+  ## units of the standard deviations.
   B <- matrix(NA_real_, K, q, dimnames = list(.gkwq_tau_label(taus), nm[sl]))
   IF <- vector("list", K)
   bounded <- numeric(0)
@@ -432,9 +418,8 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
            call. = FALSE)
     }
     par <- f$opt$par
-    u <- par * sc
-    H <- stats::optimHess(u, function(v) f$obj$fn(v / sc),
-                          function(v) as.numeric(f$obj$gr(v / sc)) / sc)
+    Tm <- f$basis$T
+    H <- .gkwq_information(f$obj, par, f$basis)
     ## a coefficient on a bound is held fixed: zero influence, and the
     ## information of the others alone is inverted
     free <- !f$at_bound
@@ -444,19 +429,18 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
            call. = FALSE)
     }
     if (!all(free)) bounded <- c(bounded, taus[k])
-    V <- matrix(0, length(u), length(u))
-    Vf <- tryCatch(solve(((H + t(H)) / 2)[free, free, drop = FALSE]),
-                   error = function(e) NULL)
+    Vf <- tryCatch(solve(H[free, free, drop = FALSE]), error = function(e) NULL)
     if (is.null(Vf)) {
       stop("the observed information at tau = ", format(taus[k]),
            " is singular.", call. = FALSE)
     }
-    V[free, free] <- Vf
     S <- numDeriv::jacobian(
-      function(v) as.numeric(f$obj$report(v / sc)$loglik_i), u
+      function(u) as.numeric(f$obj$report(as.numeric(Tm %*% u))$loglik_i),
+      as.numeric(f$basis$Ti %*% par)
     )
     B[k, ] <- par[sl]
-    IF[[k]] <- sweep((S %*% V)[, sl, drop = FALSE], 2L, to_sd, `*`)
+    IF[[k]] <- sweep(S[, free, drop = FALSE] %*% Vf %*%
+                       t(Tm[sl, free, drop = FALSE]), 2L, sdv, `*`)
   }
 
   if (length(bounded)) {
@@ -563,9 +547,7 @@ heterogeneity_test <- function(object) {
   n <- length(md$y)
   inner <- .gkwq_inner_parts(object$spec)
   ## a shape is tested when its design is more than a constant
-  rk <- vapply(inner, function(p) {
-    if (ncol(md$X[[p]])) qr(md$X[[p]])$rank else 0L
-  }, numeric(1))
+  rk <- vapply(inner, function(p) ncol(md$X[[p]]), integer(1))
   is_const <- vapply(inner, function(p) {
     rk[[p]] <= 1 && (rk[[p]] == 0 || !is.null(.gkwq_const_vec(md$X[[p]])))
   }, logical(1))
@@ -600,7 +582,7 @@ heterogeneity_test <- function(object) {
             "reference assumes a maximum inside the bounds.", call. = FALSE)
   }
 
-  ## dimension removed: rank of each tested design, minus its constant
+  ## dimension removed: columns of each tested design, minus its constant
   df <- sum(rk[tested] - 1)
   stat <- 2 * (object$loglik - ll0)
   ## two maxima that coincide differ by optimizer tolerance only
