@@ -63,6 +63,11 @@ observation by observation. It is the simulation counterpart of the fact
 that a single \code{gkwqreg} fit cannot produce crossing quantiles: the fitted
 quantiles are those of one proper distribution function, and this function
 samples from that distribution.
+
+A draw can round to exactly 0 or 1 when the fitted density is unbounded at
+that end, since no double lies between the draw and the boundary. The draws
+are returned as they are; \code{\link[=gkwq_boot]{gkwq_boot()}} and \code{\link[=boot_lrtest]{boot_lrtest()}} move such a value
+to the \code{eps_y} limits of \code{\link[=gkwq_control]{gkwq_control()}} before refitting.
 }
 \section{What the draws do and do not capture}{
 
