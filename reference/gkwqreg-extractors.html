@@ -112,7 +112,11 @@ returns the whole stacked coefficient vector. <code><a href="https://rdrr.io/r/s
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>For <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, further named arguments replacing those of the
-original call. Unused by the other methods.</p></dd>
+original call; <code>NULL</code> restores a default. Their values are stored in the new
+call. <code>subset</code>, <code>weights</code> and <code>offset</code> are read in <code>data</code> first, and are
+stored as expressions when they name its columns; one that also uses local
+objects is stored as a one-sided formula that carries them. Unused by the
+other methods.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -259,7 +263,7 @@ which case the formula must be updated in the same call.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mu"    "alpha"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> y ~ x1 + x2 | x1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x55d63f8f5b30&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x559c27a88e28&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- fit statistics, all at this one quantile level ----------------------</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="st">"df"</span><span class="op">)</span>,</span></span>

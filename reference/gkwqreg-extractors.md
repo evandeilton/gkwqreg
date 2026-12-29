@@ -76,8 +76,11 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
 - ...:
 
   For [`update()`](https://rdrr.io/r/stats/update.html), further named
-  arguments replacing those of the original call. Unused by the other
-  methods.
+  arguments replacing those of the original call; `NULL` restores a
+  default. Their values are stored in the new call. `subset`, `weights`
+  and `offset` are read in `data` first, and are stored as expressions
+  when they name its columns; one that also uses local objects is stored
+  as a one-sided formula that carries them. Unused by the other methods.
 
 - k:
 
@@ -274,7 +277,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x55d63f8f5b30>
+#> <environment: 0x559c27a88e28>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),
