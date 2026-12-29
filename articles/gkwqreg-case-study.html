@@ -118,15 +118,15 @@ applies directly.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Quantile residuals:</span></span>
 <span><span class="co">#&gt;     Min      1Q  Median      3Q     Max </span></span>
-<span><span class="co">#&gt; -3.1407 -0.5557  0.0579  0.6706  3.3032 </span></span>
+<span><span class="co">#&gt; -3.1407 -0.5557  0.0579  0.6705  3.3032 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Conditional 0.9-quantile (link logit) -- coefficients are effects on the LOG QUANTILE ODDS log(mu/(1-mu)):</span></span>
 <span><span class="co">#&gt;                               Estimate Std. Error z value Pr(&gt;|z|)    </span></span>
-<span><span class="co">#&gt; mu:(Intercept)                0.051000   0.069069   0.738 0.460282    </span></span>
+<span><span class="co">#&gt; mu:(Intercept)                0.051006   0.069070   0.738 0.460230    </span></span>
 <span><span class="co">#&gt; mu:age                        0.012680   0.001618   7.837  4.6e-15 ***</span></span>
-<span><span class="co">#&gt; mu:ipaqinsufficiently active  0.031389   0.081807   0.384 0.701203    </span></span>
-<span><span class="co">#&gt; mu:ipaqactive                -0.010901   0.074686  -0.146 0.883957    </span></span>
-<span><span class="co">#&gt; mu:sexmale                   -0.164252   0.049657  -3.308 0.000941 ***</span></span>
+<span><span class="co">#&gt; mu:ipaqinsufficiently active  0.031383   0.081808   0.384 0.701259    </span></span>
+<span><span class="co">#&gt; mu:ipaqactive                -0.010906   0.074687  -0.146 0.883906    </span></span>
+<span><span class="co">#&gt; mu:sexmale                   -0.164254   0.049657  -3.308 0.000941 ***</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -140,7 +140,7 @@ applies directly.</p>
 <span><span class="co">#&gt; Log-likelihood: 287 on 6 Df   AIC: -562   BIC: -539.8</span></span>
 <span><span class="co">#&gt; Pinball loss: 0.01432   Pseudo-R1: 0.07911</span></span>
 <span><span class="co">#&gt; Empirical coverage: 0.906 (target 0.9)</span></span>
-<span><span class="co">#&gt; Covariance: observed   Information condition number: 39.29</span></span></code></pre></div>
+<span><span class="co">#&gt; Covariance: observed   Information condition number: 5.411</span></span></code></pre></div>
 <p>Reading the quantile block:</p>
 <ul>
 <li>
@@ -175,8 +175,8 @@ the summary is small, so the standard errors mean what they say.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                   variable    effect std.error     lower    upper</span></span>
 <span><span class="co">#&gt;                        age  0.003111  0.000387  0.002353  0.00387</span></span>
-<span><span class="co">#&gt;  ipaqinsufficiently active  0.007702  0.020069 -0.031633  0.04704</span></span>
-<span><span class="co">#&gt;                 ipaqactive -0.002675  0.018326 -0.038594  0.03324</span></span>
+<span><span class="co">#&gt;  ipaqinsufficiently active  0.007701  0.020069 -0.031634  0.04704</span></span>
+<span><span class="co">#&gt;                 ipaqactive -0.002676  0.018327 -0.038595  0.03324</span></span>
 <span><span class="co">#&gt;                    sexmale -0.040304  0.012149 -0.064115 -0.01649</span></span></code></pre></div>
 <p>One additional year of age shifts the conditional 0.9-quantile of
 android fat by the amount in the <code>effect</code> column — directly
@@ -191,8 +191,8 @@ interpretable, unlike the log-odds coefficient.</p>
 <span><span class="va">cmp</span></span>
 <span><span class="co">#&gt;   family anchor df   logLik       AIC       BIC    pinball converged</span></span>
 <span><span class="co">#&gt; 1    kkw   beta  8 308.4985 -600.9971 -571.4203 0.01396705      TRUE</span></span>
-<span><span class="co">#&gt; 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE</span></span>
-<span><span class="co">#&gt; 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE</span></span>
+<span><span class="co">#&gt; 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443738      TRUE</span></span>
+<span><span class="co">#&gt; 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432384      TRUE</span></span>
 <span><span class="co">#&gt; 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE</span></span>
 <span><span class="co">#&gt; 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE</span></span></code></pre></div>
 <p>This is worth dwelling on, because it is the situation the
@@ -291,8 +291,8 @@ fat varies with age:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>beta_anchor  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_het</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mu:age"</span>, <span class="st">"mu:sexmale"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>      alpha_anchor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fa</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mu:age"</span>, <span class="st">"mu:sexmale"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   mu:age mu:sexmale</span></span>
-<span><span class="co">#&gt; beta_anchor  0.003873458 -0.1938818</span></span>
-<span><span class="co">#&gt; alpha_anchor 0.004073734 -0.1801923</span></span></code></pre></div>
+<span><span class="co">#&gt; beta_anchor  0.003873428 -0.1938823</span></span>
+<span><span class="co">#&gt; alpha_anchor 0.004073733 -0.1801923</span></span></code></pre></div>
 <p>With the nuisance parameter saturated, the two anchors agree closely
 — which is exactly the point of the recommendation: it removes the
 dependence on a choice you have no strong grounds to make.</p>

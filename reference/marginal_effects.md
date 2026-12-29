@@ -230,7 +230,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 ## -- what the coefficient says, and what it does NOT say -----------------
 exp(coef(fit, part = "mu"))
 #> (Intercept)          x1         x21 
-#>   1.3559271   2.3579890   0.5936448 
+#>    1.355927    2.357987    0.593646 
 ## x1 -> 2.3580.  A one-unit rise in x1 multiplies the odds of the median,
 ## m/(1-m), by 2.36.  That is not an event odds ratio and not a mean effect.
 
@@ -257,17 +257,17 @@ me
 b   <- coef(fit)[["mu:x1"]]
 muh <- fitted(fit)                       # fitted conditional medians
 b * mean(muh * (1 - muh))                # 0.1683372
-#> [1] 0.168337
+#> [1] 0.1683369
 me$table$effect[me$table$variable == "x1"]   # identical
-#> [1] 0.168337
+#> [1] 0.1683369
 
 ## -- the effect is not constant across the covariate space ---------------
 obs <- marginal_effects(fit, at = "observed")
 range(obs$effects[, "x1"])               # 0.0901 to 0.2144
-#> [1] 0.09005742 0.21443867
+#> [1] 0.09005746 0.21443847
 colMeans(obs$effects)                    # reproduces the AME exactly
 #>         x1        x21 
-#>  0.1683370 -0.1023344 
+#>  0.1683369 -0.1023340 
 ## The AME is an average of effects that differ by more than twofold across
 ## the sample, which is precisely why the odds-scale coefficient is constant
 ## and the response-scale effect is not.
@@ -294,7 +294,7 @@ se_shortcut <- sqrt(diag(vcov(fit)))[["mu:x1"]] * mean(muh * (1 - muh))
 se_exact    <- me$table$std.error[me$table$variable == "x1"]
 c(shortcut = se_shortcut, exact = se_exact, ratio = se_shortcut / se_exact)
 #>    shortcut       exact       ratio 
-#> 0.009191720 0.005758056 1.596323431 
+#> 0.009191738 0.005758071 1.596322589 
 ## shortcut 0.009192, exact 0.005758, ratio 1.596.  Freezing mu(1-mu) at its
 ## average ignores that it, too, depends on the coefficients, and the two
 ## dependencies partially cancel.

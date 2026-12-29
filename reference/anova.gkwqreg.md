@@ -284,7 +284,7 @@ vuong_test(m_kw, m_alpha)
 #>   model 1: kw / anchor beta
 #>   model 2: kw / anchor alpha
 #> 
-#>   z = 7.642, p-value = 2.136e-14
+#>   z = 7.642, p-value = 2.137e-14
 #>   model 1 is favored
 ##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favored.
 ```

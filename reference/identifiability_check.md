@@ -47,9 +47,8 @@ An object of class `"gkwq_identifiability"`, a list with
 
 - `cond_number`:
 
-  condition number of the information matrix, for coefficients in units
-  of the size of their columns, so that the units of the covariates do
-  not matter.
+  condition number of the information matrix, as in
+  [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md).
 
 - `information`:
 
@@ -160,5 +159,5 @@ identifiability_check(fit)
 #>  beta = 1 alpha, lambda alpha * lambda    0.119    0.119          0 -0.707 TRUE
 #> Distances within 0.1 count as near; Wald level 0.95.
 #> Near beta = 1: alpha, lambda enter the law through alpha * lambda there.
-#> Condition number of the information: 3550
+#> Condition number of the information: 1940
 ```

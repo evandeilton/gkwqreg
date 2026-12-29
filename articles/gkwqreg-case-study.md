@@ -45,15 +45,15 @@ summary(fit)
 #> 
 #> Quantile residuals:
 #>     Min      1Q  Median      3Q     Max 
-#> -3.1407 -0.5557  0.0579  0.6706  3.3032 
+#> -3.1407 -0.5557  0.0579  0.6705  3.3032 
 #> 
 #> Conditional 0.9-quantile (link logit) -- coefficients are effects on the LOG QUANTILE ODDS log(mu/(1-mu)):
 #>                               Estimate Std. Error z value Pr(>|z|)    
-#> mu:(Intercept)                0.051000   0.069069   0.738 0.460282    
+#> mu:(Intercept)                0.051006   0.069070   0.738 0.460230    
 #> mu:age                        0.012680   0.001618   7.837  4.6e-15 ***
-#> mu:ipaqinsufficiently active  0.031389   0.081807   0.384 0.701203    
-#> mu:ipaqactive                -0.010901   0.074686  -0.146 0.883957    
-#> mu:sexmale                   -0.164252   0.049657  -3.308 0.000941 ***
+#> mu:ipaqinsufficiently active  0.031383   0.081808   0.384 0.701259    
+#> mu:ipaqactive                -0.010906   0.074687  -0.146 0.883906    
+#> mu:sexmale                   -0.164254   0.049657  -3.308 0.000941 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
@@ -67,7 +67,7 @@ summary(fit)
 #> Log-likelihood: 287 on 6 Df   AIC: -562   BIC: -539.8
 #> Pinball loss: 0.01432   Pseudo-R1: 0.07911
 #> Empirical coverage: 0.906 (target 0.9)
-#> Covariance: observed   Information condition number: 39.29
+#> Covariance: observed   Information condition number: 5.411
 ```
 
 Reading the quantile block:
@@ -104,8 +104,8 @@ marginal_effects(fit)
 #> 
 #>                   variable    effect std.error     lower    upper
 #>                        age  0.003111  0.000387  0.002353  0.00387
-#>  ipaqinsufficiently active  0.007702  0.020069 -0.031633  0.04704
-#>                 ipaqactive -0.002675  0.018326 -0.038594  0.03324
+#>  ipaqinsufficiently active  0.007701  0.020069 -0.031634  0.04704
+#>                 ipaqactive -0.002676  0.018327 -0.038595  0.03324
 #>                    sexmale -0.040304  0.012149 -0.064115 -0.01649
 ```
 
@@ -122,8 +122,8 @@ cmp <- suppressWarnings(
 cmp
 #>   family anchor df   logLik       AIC       BIC    pinball converged
 #> 1    kkw   beta  8 308.4985 -600.9971 -571.4203 0.01396705      TRUE
-#> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443737      TRUE
-#> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432383      TRUE
+#> 2   beta  gamma  6 301.1949 -590.3898 -568.2072 0.01443738      TRUE
+#> 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432384      TRUE
 #> 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE
 #> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
 ```
@@ -245,8 +245,8 @@ fa <- gkwqreg(android ~ age + ipaq + sex | age, data = bodyfat,
 rbind(beta_anchor  = coef(fit_het)[c("mu:age", "mu:sexmale")],
       alpha_anchor = coef(fa)[c("mu:age", "mu:sexmale")])
 #>                   mu:age mu:sexmale
-#> beta_anchor  0.003873458 -0.1938818
-#> alpha_anchor 0.004073734 -0.1801923
+#> beta_anchor  0.003873428 -0.1938823
+#> alpha_anchor 0.004073733 -0.1801923
 ```
 
 With the nuisance parameter saturated, the two anchors agree closely —

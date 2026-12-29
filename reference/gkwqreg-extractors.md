@@ -274,7 +274,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x561301ed8b88>
+#> <environment: 0x56450607baa8>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),
@@ -317,8 +317,8 @@ summary(fit, vcov_type = "sandwich")
 #> 
 #> alpha (link log):
 #>                   Estimate Std. Error z value Pr(>|z|)    
-#> alpha:(Intercept) 0.792165   0.058309  13.586   <2e-16 ***
-#> alpha:x1          0.004373   0.046762   0.094    0.925    
+#> alpha:(Intercept) 0.792163   0.058309  13.586   <2e-16 ***
+#> alpha:x1          0.004371   0.046763   0.093    0.926    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
@@ -326,7 +326,7 @@ summary(fit, vcov_type = "sandwich")
 #> Log-likelihood: 153.8 on 5 Df   AIC: -297.5   BIC: -279
 #> Pinball loss: 0.07067   Pseudo-R1: 0.3959
 #> Empirical coverage: 0.5233 (target 0.5)
-#> Covariance: sandwich   Information condition number: 16.77
+#> Covariance: sandwich   Information condition number: 8.227
 
 ## -- update() re-evaluates the call --------------------------------------
 getCall(fit)

@@ -74,7 +74,7 @@ summary(fit)
 #> Log-likelihood: 218.5 on 4 Df   AIC: -429.1   BIC: -413.1
 #> Pinball loss: 0.07309   Pseudo-R1: 0.4099
 #> Empirical coverage: 0.5475 (target 0.5)
-#> Covariance: observed   Information condition number: 12.4
+#> Covariance: observed   Information condition number: 5.619
 ```
 
 Three things in that output are worth pausing on.
@@ -175,7 +175,7 @@ compare_families(fit_kw, families = c("kw", "ekw", "bkw", "beta"))
 #> 1     kw   beta  4 218.54268 -429.0854 -413.1195 0.07309073      TRUE
 #> 2    ekw   beta  5 218.70265 -427.4053 -407.4480 0.07307413      TRUE
 #> 3    bkw   beta  6 218.70265 -425.4053 -401.4565 0.07307413      TRUE
-#> 4   beta  gamma  4  91.95507 -175.9101 -159.9443 0.07996510      TRUE
+#> 4   beta  gamma  4  91.95507 -175.9101 -159.9443 0.07996509      TRUE
 ```
 
 ## Diagnostics
@@ -184,7 +184,7 @@ compare_families(fit_kw, families = c("kw", "ekw", "bkw", "beta"))
 
 head(residuals(fit, type = "quantile"))
 #>          1          2          3          4          5          6 
-#> -1.2276387  0.2353483 -1.8771421  1.3929025  1.4770081  1.3762691
+#> -1.2276409  0.2353479 -1.8771427  1.3929035  1.4770111  1.3762721
 head(residuals(fit, type = "tau-sign"))
 #> [1]  0.5 -0.5  0.5 -0.5 -0.5 -0.5
 ```

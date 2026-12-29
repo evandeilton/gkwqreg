@@ -221,7 +221,7 @@ cr
 #> source: independently fitted models, one per level
 #> 
 #>   rows with a crossing: 44 of 201 (21.89%)
-#>   worst violation     : 6.146e-03
+#>   worst violation     : 6.147e-03
 #> 
 #>   Independently fitted levels carry no monotonicity guarantee.
 #>   rearrange() applies the Chernozhukov et al. (2010) fix.

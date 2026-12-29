@@ -239,7 +239,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 ## -- the default prediction is a conditional quantile --------------------
 nd <- data.frame(x1 = c(-1, 0, 1), x2 = factor(0, levels = c("0", "1")))
 predict(fit, nd)
-#> [1] 0.3650936 0.5755386 0.7617494
+#> [1] 0.3650938 0.5755386 0.7617492
 ## 0.3651 0.5755 0.7618.  Read this as: among units with x1 = 0 and x2 = 0,
 ## half are predicted to fall below 0.5755 -- NOT "they average 0.5755".
 
@@ -253,9 +253,9 @@ predict(fit, nd, type = "probability", at = predict(fit, nd),
 ## -- other levels of the SAME fit ---------------------------------------
 predict(fit, nd, tau = c(0.1, 0.5, 0.9))
 #>        tau=0.1   tau=0.5   tau=0.9
-#> [1,] 0.1584319 0.3650936 0.5945093
-#> [2,] 0.2616777 0.5755386 0.8438046
-#> [3,] 0.3746902 0.7617494 0.9668154
+#> [1,] 0.1584318 0.3650938 0.5945096
+#> [2,] 0.2616772 0.5755386 0.8438049
+#> [3,] 0.3746892 0.7617492 0.9668155
 ## The "tau=0.5" column reproduces the default call above; the other two are
 ## read off the same conditional law and were never targeted by estimation.
 
@@ -264,9 +264,9 @@ fit90 <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.9, family = "kw")
 cbind(read_off = predict(fit, nd, tau = 0.9)[, 1],
       refit    = predict(fit90, nd))
 #>       read_off     refit
-#> [1,] 0.5945093 0.6251737
-#> [2,] 0.8438046 0.8532648
-#> [3,] 0.9668154 0.9529932
+#> [1,] 0.5945096 0.6251732
+#> [2,] 0.8438049 0.8532645
+#> [3,] 0.9668155 0.9529930
 ##      read_off  refit
 ## [1,]   0.5945 0.6252
 ## [2,]   0.8438 0.8533
@@ -276,47 +276,47 @@ cbind(read_off = predict(fit, nd, tau = 0.9)[, 1],
 
 ## -- the fitted conditional distribution, row by row ---------------------
 predict(fit, nd, type = "parameter")   # alpha, beta, gamma, delta, lambda
-#>      alpha     beta gamma delta lambda
-#> 1 2.198538 5.998548     1     0      1
-#> 2 2.208173 1.980846     1     0      1
-#> 3 2.217850 0.875676     1     0      1
+#>      alpha      beta gamma delta lambda
+#> 1 2.198537 5.9985327     1     0      1
+#> 2 2.208167 1.9808396     1     0      1
+#> 3 2.217840 0.8756734     1     0      1
 predict(fit, nd, type = "link")        # eta for every part
 #>           mu     alpha
-#> 1 -0.5533237 0.7877927
-#> 2  0.3044854 0.7921654
-#> 3  1.1622946 0.7965381
+#> 1 -0.5533232 0.7877920
+#> 2  0.3044852 0.7921629
+#> 3  1.1622935 0.7965339
 predict(fit, nd, type = "mean")        # 0.3720 0.5630 0.7123
-#> [1] 0.3720491 0.5629980 0.7123458
+#> [1] 0.3720492 0.5629979 0.7123455
 predict(fit, nd, type = "variance")
-#> [1] 0.02691679 0.04633706 0.05042039
+#> [1] 0.02691683 0.04633718 0.05042057
 ## The conditional mean (0.5630) is NOT the conditional median (0.5755):
 ## the fitted Kumaraswamy law is skewed. This is why fitted() must not be
 ## read as a mean.
 
 ## -- densities and probabilities ----------------------------------------
 predict(fit, nd, type = "density", at = c(0.25, 0.50, 0.75))
-#> [1] 1.963496 1.490411 1.502081
+#> [1] 1.963494 1.490409 1.502078
 ## A VECTOR of length 3, not a matrix: `at` happens to have exactly one
 ## element per row, so `elementwise` defaults to TRUE and pairs the ith
 ## point with the ith row. Say so explicitly when that is not the intent:
 predict(fit, nd, type = "density", at = c(0.25, 0.50, 0.75),
         elementwise = FALSE)                                     # 3 x 3
 #>           0.25      0.50      0.75
-#> [1,] 1.9634957 1.6825441 0.2116001
-#> [2,] 0.7817349 1.4904109 1.4739882
-#> [3,] 0.3610867 0.8604663 1.5020814
+#> [1,] 1.9634940 1.6825441 0.2116014
+#> [2,] 0.7817362 1.4904087 1.4739867
+#> [3,] 0.3610888 0.8604664 1.5020782
 predict(fit, nd, type = "probability", at = 0.5)                 # 3 x 1
 #>            0.5
-#> [1,] 0.7709830
-#> [2,] 0.3831091
-#> [3,] 0.1909814
+#> [1,] 0.7709826
+#> [2,] 0.3831094
+#> [3,] 0.1909821
 
 ## -- additive term contributions ----------------------------------------
 predict(fit, nd, type = "terms")$mu
 #>           x1 x21
-#> 1 -0.8578091   0
+#> 1 -0.8578083   0
 #> 2  0.0000000   0
-#> 3  0.8578091   0
+#> 3  0.8578083   0
 ## One column per non-intercept column of the "mu" model matrix, not per
 ## formula term: `x2` here has only two levels, so its one dummy and its
 ## one term coincide. A factor with more levels would contribute one

@@ -51,6 +51,9 @@
 <li>Fits of <code>mc</code>, <code>gkw</code> and <code>bkw</code> with a small <code>gamma</code>, typical of U-shaped responses, use the right quantile of the beta generator when it is below the smallest double. Before, the fitted values of such a fit were not the <code>tau</code>-quantile. The log-likelihood of an affected fit can be lower than before.</li>
 <li>Standard errors of narrow likelihoods are computed with a smaller step, and a failure to compute the information matrix gives a warning.</li>
 <li>Residuals, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and predictions use <code>log(beta)</code>, so they stay finite when <code>beta</code> is too large for a double. Upper-tail probabilities below 1e-308 are no longer cut off.</li>
+<li>Fits no longer depend on the origin of the covariates: a covariate far from zero, such as a calendar year or a time stamp, gives the same log-likelihood, slopes, standard errors and profile intervals as the centered one, and no longer raises a warning about the information matrix. <code>cond_number</code> is smaller for such designs.</li>
+<li>A rank-deficient design is an error that names the columns to remove. Before, the fit was returned with a warning and without standard errors.</li>
+<li>Rows with zero weight have no effect on the fit, whatever their covariates hold. An extreme value there could leave the log-likelihood as <code>NaN</code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>

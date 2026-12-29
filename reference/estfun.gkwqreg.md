@@ -98,9 +98,9 @@ dim(S)                          # 300 x 5: one row per observation
 #> [1] 300   5
 round(colSums(S), 6)            # all zero to 1e-4: a stationary point
 #>    mu:(Intercept)             mu:x1            mu:x21 alpha:(Intercept) 
-#>          0.002161         -0.000790          0.001670         -0.001150 
+#>          0.000966          0.000154          0.000618         -0.000211 
 #>          alpha:x1 
-#>          0.000365 
+#>          0.000413 
 
 ## -- the sandwich, assembled by hand -------------------------------------
 B <- bread.gkwqreg(fit)                       # n * H^{-1}

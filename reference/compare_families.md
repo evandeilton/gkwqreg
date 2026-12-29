@@ -214,7 +214,7 @@ cmp
 #> 1    ekw   beta  4 391.9588 -775.9176 -760.4858 0.01504029      TRUE
 #> 2    kkw   beta  5 392.7234 -775.4469 -756.1572 0.01500626      TRUE
 #> 3     kw   beta  3 383.0529 -760.1058 -748.5320 0.01507971      TRUE
-#> 4   beta  gamma  3 297.2013 -588.4027 -576.8289 0.01994689      TRUE
+#> 4   beta  gamma  3 297.2013 -588.4027 -576.8289 0.01994690      TRUE
 ##   family anchor df   logLik       AIC       BIC    pinball converged
 ## 1    ekw   beta  4 391.9588 -775.9176 -760.4858 0.01504029      TRUE
 ## 2    kkw   beta  5 392.7234 -775.4469 -756.1572 0.01500626      TRUE
@@ -232,7 +232,7 @@ cbind(cmp[, c("family", "AIC", "pinball")], holdout = round(holdout, 5))
 #> ekw     ekw -775.9176 0.01504029 0.01859
 #> kkw     kkw -775.4469 0.01500626 0.01871
 #> kw       kw -760.1058 0.01507971 0.01854
-#> beta   beta -588.4027 0.01994689 0.02362
+#> beta   beta -588.4027 0.01994690 0.02362
 ##      family       AIC    pinball holdout
 ## ekw     ekw -775.9176 0.01504029 0.01859
 ## kkw     kkw -775.4469 0.01500626 0.01871

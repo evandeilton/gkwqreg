@@ -438,7 +438,7 @@ g_warm <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw")
 g_cold <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.5, 0.9), family = "kw",
                   control = gkwq_control(warm_start = FALSE))
 max(abs(coef(g_warm) - coef(g_cold)))
-#> [1] 3.038359e-07
+#> [1] 1.10949e-07
 ## A negligible difference is the check that warm starting only saves time.
 
 ## -------------------------------------------------------------------------
@@ -449,7 +449,7 @@ fit_fast <- gkwqreg(y ~ x1, data = dat, tau = 0.5, family = "kw",
                     control = gkwq_control(hessian = FALSE))
 coef(fit_fast)
 #>    mu:(Intercept)             mu:x1 alpha:(Intercept) 
-#>         0.5304314         1.0810585         0.7569235 
+#>         0.5304316         1.0810586         0.7569237 
 is.null(fit_fast$vcov)
 #> [1] TRUE
 # }

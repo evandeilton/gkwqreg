@@ -449,7 +449,7 @@ trusted.</p>
 <span class="r-in"><span><span class="va">g_cold</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>
 <span class="r-in"><span>                  control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>warm_start <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_warm</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">g_cold</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3.038359e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.10949e-07</span>
 <span class="r-in"><span><span class="co">## A negligible difference is the check that warm starting only saves time.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -------------------------------------------------------------------------</span></span></span>
@@ -460,7 +460,7 @@ trusted.</p>
 <span class="r-in"><span>                    control <span class="op">=</span> <span class="fu">gkwq_control</span><span class="op">(</span>hessian <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    mu:(Intercept)             mu:x1 alpha:(Intercept) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304314         1.0810585         0.7569235 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0.5304316         1.0810586         0.7569237 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">$</span><span class="va">vcov</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

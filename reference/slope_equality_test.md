@@ -88,10 +88,10 @@ slope_equality_test(fit, taus = c(0.25, 0.75))
 #>  Stacked Wald test of equal slopes across quantile levels
 #> 
 #> data:  y ~ x | 1; tau = 0.25, 0.75
-#> W = 0.26479, df = 1, p-value = 0.6069
+#> W = 0.2647, df = 1, p-value = 0.6069
 #> sample estimates:
 #>                x
-#> 0.25 -0.08937957
-#> 0.75 -0.14066992
+#> 0.25 -0.08937981
+#> 0.75 -0.14066179
 #> 
 ```
