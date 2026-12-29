@@ -20,7 +20,8 @@ An object of class \code{"gkwq_identifiability"}, a list with
 \item{\code{strata}}{a data frame with one row per stratum: \code{stratum}, the
 shapes it \code{confounds}, the function \code{through} which they enter the law,
 the smallest and largest distance over the sample (\code{min_dist},
-\code{max_dist}), the share of observations within \code{tol} (\code{share_near}), the
+\code{max_dist}), the weighted share of observations within \code{tol}
+(\code{share_near}; rows with zero weight are left out of all three), the
 Wald statistic \code{z} (the one of largest absolute value among the
 conditions, \code{NA} when one of them has none) and the flag \code{near}.}
 \item{\code{near}}{\code{TRUE} when some stratum is flagged.}

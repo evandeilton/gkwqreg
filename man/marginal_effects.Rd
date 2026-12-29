@@ -39,7 +39,8 @@ ignored when \code{at = "observed"}.}
 \item{vcov.}{Optional covariance matrix for the full stacked coefficient
 vector, dimensioned and named as \code{vcov(object)}. Typical choices are
 \code{vcov(object, type = "sandwich")} or a clustered matrix such as
-\code{sandwich::vcovCL()}. When \code{NULL} the model-based \code{vcov(object)} is used,
+\code{sandwich::vcovCL()}. When \code{NULL}, \code{vcov(object)} is used, whose type
+is the one chosen in \code{\link[=gkwq_control]{gkwq_control()}},
 and if that is unavailable the standard errors come back as \code{NA} rather
 than the function failing. An effect whose variance under this matrix is not
 positive also gets \code{NA}, with a warning.}

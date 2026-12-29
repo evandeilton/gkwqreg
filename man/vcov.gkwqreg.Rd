@@ -4,13 +4,15 @@
 \alias{vcov.gkwqreg}
 \title{Covariance matrix of a quantile regression fit}
 \usage{
-\method{vcov}{gkwqreg}(object, type = c("observed", "expected", "sandwich"), ...)
+\method{vcov}{gkwqreg}(object, type = NULL, ...)
 }
 \arguments{
 \item{object}{A \code{"gkwqreg"} fit, as returned by \code{\link[=gkwqreg]{gkwqreg()}}.}
 
-\item{type}{Which covariance estimator to return; see the table below.
-Partial matching applies. All three require that the fit carried out the
+\item{type}{Which covariance estimator to return: \code{"observed"}, \code{"expected"}
+or \code{"sandwich"}; see the table. Partial matching applies. \code{NULL}, the
+default, is the \code{vcov_type} set through \code{\link[=gkwq_control]{gkwq_control()}} in the fit, which
+is \code{"observed"} unless changed. All three require that the fit carried out the
 Hessian computation, that is, \code{control = gkwq_control(hessian = TRUE)},
 which is the default; otherwise the function errors with instructions to
 refit. Coefficients on a bound set through
@@ -69,6 +71,10 @@ right, at the cost of a noisier estimate in small samples. A large gap
 between the two is itself informative: under correct specification the
 information equality makes them agree up to sampling error, so a systematic
 discrepancy is evidence against the family.
+
+With prior weights the score \eqn{s_i} includes \eqn{w_i} and each row is one
+unit, so the sandwich form suits sampling weights and not replication
+counts; see the section \emph{Weights} of \code{\link[=gkwqreg]{gkwqreg()}}.
 }
 
 \section{Why the whole matrix matters}{
@@ -100,7 +106,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 V <- vcov(fit)
 dim(V)                                   # 5 x 5: three mu, two alpha
 rownames(V)                              # "mu:(Intercept)" ... "alpha:x1"
-identical(V, vcov(fit, type = "observed"))   # TRUE, by construction
+identical(V, vcov(fit, type = "observed"))   # TRUE: the default of gkwq_control()
 
 ## -- the quantile block is NOT orthogonal to the nuisance block ----------
 round(cov2cor(V), 3)

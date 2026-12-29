@@ -162,7 +162,9 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #' the estimator it actually is, and pairs resamples that lose full column rank
 #' on the positive-weight rows (for instance by dropping a rare factor level)
 #' are recorded as failed replicates rather than silently altering the model
-#' dimension.
+#' dimension. A row is one unit whatever its weight, in both types: weights that
+#' are counts understate the information in the sample, so expand the rows first
+#' (see the section *Weights* of [gkwqreg()]).
 #'
 #' @section Why pairs is the default:
 #' The whole bargain of parametric quantile regression is that it buys

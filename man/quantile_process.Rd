@@ -65,7 +65,7 @@ not estimate them jointly, and it imposes no smoothness or monotonicity across
 The bands are pointwise Wald intervals computed level by level,
 \eqn{\hat{\beta}_j(\tau) \pm z_{1 - (1 - \texttt{level})/2}\,
 \mathrm{se}\{\hat{\beta}_j(\tau)\}}{betahat_j(tau) +/- z * se(betahat_j(tau))},
-from each fit's own observed information. Three consequences follow and none of
+with the standard errors of each fit's own \code{\link[=vcov]{vcov()}}. Three consequences follow and none of
 them should be glossed over when the picture is presented. The bands are
 pointwise in \eqn{\tau}{tau} and not simultaneous, so a band that excludes zero
 at one level out of the nineteen in the default grid is not evidence at the

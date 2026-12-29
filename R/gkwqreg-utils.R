@@ -569,6 +569,12 @@
   }, numeric(1))
 }
 
+## Mean with prior weights; the plain mean when the weights are all equal.
+.gkwq_wmean <- function(x, w = NULL) {
+  if (is.null(w) || all(w == w[1L])) return(mean(x))
+  sum((w * x)[w > 0]) / sum(w)
+}
+
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 ## Name of a quantile level, each formatted on its own so that 0.5 is "0.5" also

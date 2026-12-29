@@ -273,7 +273,8 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #'   \item{`mode`}{`"separate"` for independently fitted levels, `"implied"` for
 #'     the levels of one fitted distribution.}
 #'   \item{`n_crossing`}{Number of rows containing at least one crossing.}
-#'   \item{`frac`}{`n_crossing` divided by the number of rows.}
+#'   \item{`frac`}{share of the rows with a crossing, weighted by the prior
+#'     weights of the fit when `newdata` is not given.}
 #'   \item{`which`}{Integer row indices of the offending rows, so that the
 #'     covariate values responsible can be inspected.}
 #'   \item{`worst`}{Largest decrease observed, on the scale of the response;
@@ -372,6 +373,8 @@ check_crossing <- function(object, newdata = NULL, taus = NULL, tol = 0, ...) {
   }
   colnames(Q) <- .gkwq_tau_label(tv)
 
+  ## over the sample the share of rows uses the prior weights
+  w <- if (is.null(newdata)) (if (is.null(fits)) object else fits[[1L]])$weights
   D <- Q[, -1L, drop = FALSE] - Q[, -ncol(Q), drop = FALSE]
   viol <- D < -tol
   rows <- which(apply(viol, 1L, any))
@@ -379,7 +382,8 @@ check_crossing <- function(object, newdata = NULL, taus = NULL, tol = 0, ...) {
                       n = colSums(viol))
 
   structure(list(taus = tv, Q = Q, mode = mode,
-                 n_crossing = length(rows), frac = length(rows) / nrow(Q),
+                 n_crossing = length(rows),
+                 frac = .gkwq_wmean(seq_len(nrow(Q)) %in% rows, w),
                  which = rows,
                  worst = if (any(viol)) max(-D[viol]) else 0,
                  pairs = pairs),
@@ -399,8 +403,10 @@ print.gkwq_crossing <- function(x, ...) {
   } else {
     cat("source: independently fitted models, one per level\n")
   }
-  cat(sprintf("\n  rows with a crossing: %d of %d (%.2f%%)\n",
-              x$n_crossing, nrow(x$Q), 100 * x$frac))
+  weighted <- !isTRUE(all.equal(x$frac, x$n_crossing / nrow(x$Q)))
+  cat(sprintf("\n  rows with a crossing: %d of %d (%.2f%%%s)\n",
+              x$n_crossing, nrow(x$Q), 100 * x$frac,
+              if (weighted) " by weight" else ""))
   cat(sprintf("  worst violation     : %.3e\n", x$worst))
   if (x$mode == "implied" && x$n_crossing == 0L) {
     cat("\n  Zero crossings is guaranteed here, not luck: these are quantiles of\n")
@@ -580,7 +586,7 @@ rearrange <- function(object, newdata = NULL, ...) {
 #' The bands are pointwise Wald intervals computed level by level,
 #' \eqn{\hat{\beta}_j(\tau) \pm z_{1 - (1 - \texttt{level})/2}\,
 #' \mathrm{se}\{\hat{\beta}_j(\tau)\}}{betahat_j(tau) +/- z * se(betahat_j(tau))},
-#' from each fit's own observed information. Three consequences follow and none of
+#' with the standard errors of each fit's own [vcov()]. Three consequences follow and none of
 #' them should be glossed over when the picture is presented. The bands are
 #' pointwise in \eqn{\tau}{tau} and not simultaneous, so a band that excludes zero
 #' at one level out of the nineteen in the default grid is not evidence at the
@@ -734,7 +740,7 @@ quantile_process <- function(object, taus = seq(0.05, 0.95, by = 0.05),
   }
 
   cf <- vapply(fits, function(f) f$coefficients, numeric(length(fits[[1L]]$coefficients)))
-  se <- vapply(fits, function(f) f$se, numeric(length(fits[[1L]]$coefficients)))
+  se <- vapply(fits, .gkwq_se, numeric(length(fits[[1L]]$coefficients)))
   if (is.null(dim(cf))) {
     cf <- matrix(cf, nrow = 1L); se <- matrix(se, nrow = 1L)
   }

@@ -67,7 +67,7 @@ Write \eqn{\ell_{ki}(\hat\theta_k)} for the log-density of observation
       i = 1, \ldots, n,}
 
 with \eqn{n} the number of rows. Prior weights \eqn{w_i} are read as replication
-counts, as in the rest of the package: a row of weight \eqn{w_i} stands for
+counts, as in the likelihood: a row of weight \eqn{w_i} stands for
 \eqn{w_i} equal observations, the sample size is \eqn{N = \sum_i w_i}, and
 the test is the one the replicated rows would give. Without weights
 \eqn{w_i = 1} and \eqn{N = n}. Multiplying every weight by a constant
@@ -146,11 +146,15 @@ without weights.
 \section{When this test does not apply}{
 
 The standard normal reference requires the two models to be \emph{strictly}
-non-nested. For a genuinely nested pair, one family restricting another, the
-variance \eqn{s^2} tends to zero under the null and the limit of \eqn{Z} is
-not normal; the correct reference there is chi-squared, which is what
-\code{\link[=anova.gkwqreg]{anova.gkwqreg()}} uses. Use \code{anova()} for a nested pair and this function for
-everything else.
+non-nested. For a genuinely nested pair, one family or one set of covariates
+restricting another, the variance \eqn{s^2} tends to zero under the null and
+the limit of \eqn{Z} is not normal; the correct reference there is
+chi-squared, which is what \code{\link[=anova.gkwqreg]{anova.gkwqreg()}} uses. The function stops for a
+nested pair. Two models can also overlap: \code{"ekw"} and \code{"bkw"} with the same
+covariates both contain \code{"kw"}, and \code{y ~ x1} and \code{y ~ x2} both contain
+\code{y ~ 1}. When the truth lies in the common part, \eqn{s^2} tends to zero again
+and the test rejects far too often. For such a pair, first reject the common
+submodel with \code{anova()}; only then does the p-value have its meaning.
 
 The two fits must also share the quantile level and the number of
 observations, both of which are checked. Fits at different levels answer
@@ -158,11 +162,14 @@ different questions and their likelihoods are not commensurable; fits on
 different samples give differences \eqn{m_i} that are not paired.
 
 Three further situations stop with an error rather than returning a value.
-Comparing a fit with itself -- the same family, anchor, covariates, links,
-link scales and offsets in every part -- is refused, since there would then
+Comparing a model with itself -- the same family, anchor, links, link scales
+and offsets, and covariates that span the same space in every part -- is
+refused, since there would then
 be no second model left for the test to weigh against the first; differing
 in any of those (for instance, two link functions on the same family and
-covariates) remains a valid non-nested comparison. Separately, if the
+covariates) remains a valid non-nested comparison, unless the smaller model
+has a free value at each covariate pattern, as with a factor or no covariates,
+where links and anchors only change the parametrization. Separately, if the
 per-observation differences
 \eqn{m_i} (\eqn{\tilde m_i} under \code{correction = TRUE}) happen to be
 numerically constant across every observation, their sample variance

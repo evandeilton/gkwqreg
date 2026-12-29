@@ -224,6 +224,21 @@
 #' every anchor. Under the `"alpha"` anchor it is the canonical link, and the
 #' fit is made and reported as `"canonical"`.
 #'
+#' @section Weights:
+#' Prior weights multiply the log-density contributions, and quantities derived
+#' from the likelihood read them as replication counts: a row of weight
+#' \eqn{w_i} counts as \eqn{w_i} equal observations in `logLik()`, `BIC()`, the
+#' observed information and the standard errors based on it, in
+#' [vuong_test()] and in [coverage_table()]. The sandwich covariance (see
+#' [vcov.gkwqreg()]), [slope_equality_test()] and [gkwq_boot()] treat each row
+#' as one independent unit instead, as the \pkg{sandwich} package does. That
+#' suits sampling weights, for which the standard errors from the observed
+#' information are not valid; there use `vcov_type = "sandwich"` in
+#' [gkwq_control()], which is unchanged when all weights are multiplied by a
+#' constant. For counts, expand the rows to get the row-wise methods right.
+#' Averages over the sample, as in [marginal_effects()] and `summary()`, are
+#' weighted.
+#'
 #' @section The anchor is a modeling choice:
 #' `anchor` names the parameter eliminated in favor of the conditional quantile.
 #' It looks like a reparametrization and, when every remaining parameter is
@@ -322,7 +337,7 @@
 #' @param weights Optional prior weights \eqn{w_i}, entering the likelihood as
 #'   multipliers of the per-observation log-density; the reported check loss is
 #'   weighted to match. May name a column of `data`. Negative weights are an
-#'   error.
+#'   error. See the section *Weights* for how each method reads them.
 #' @param offset An optional numeric offset added to the linear predictor of the
 #'   **conditional quantile**, which is the part an offset is normally meant for.
 #'   Offsets for another part are written as an `offset()` term inside that part
@@ -749,7 +764,11 @@ gkwqreg <- function(formula, data, tau = 0.5,
   n <- length(yv)
 
   ## STEP 1 -- marginal parameter estimates for the family.
-  th0 <- try(gkwdist::gkwgetstartvalues(yv, family = spec$family), silent = TRUE)
+  w <- md$weights
+  used <- w > 0
+  equal_w <- all(w == w[1L])
+  th0 <- try(gkwdist::gkwgetstartvalues(yv[used], family = spec$family),
+             silent = TRUE)
   neutral <- c(alpha = 1, beta = 1, gamma = 1, delta = 0.5, lambda = 1)
   if (inherits(th0, "try-error") || anyNA(th0) || any(!is.finite(th0))) {
     th0 <- neutral[spec$full]
@@ -774,7 +793,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
   if (p1 == 0L) {
     b1 <- numeric(0)
   } else {
-    b1 <- stats::lm.fit(X1, z - o1)$coefficients
+    b1 <- (if (equal_w) stats::lm.fit(X1, z - o1) else
+      stats::lm.wfit(X1, z - o1, w))$coefficients
     b1[is.na(b1)] <- 0
     if (any(!is.finite(b1))) {
       b1 <- if (!is.null(c1)) stats::median(z - o1) * c1 else numeric(p1)
@@ -784,7 +804,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
       ## A decreasing link reverses the order: the tau-quantile of y is the
       ## (1 - tau)-quantile of g(y).
       pr <- if (.gkwq_mu_link_decreasing(links[["mu"]], spec$anchor)) 1 - tau else tau
-      b1 <- b1 + stats::quantile(r, probs = pr, names = FALSE, type = 7) * c1
+      b1 <- b1 + c1 * (if (equal_w) {
+        stats::quantile(r, probs = pr, names = FALSE, type = 7)
+      } else .gkwq_wquantile(r, w, pr))
     }
   }
 
@@ -802,7 +824,9 @@ gkwqreg <- function(formula, data, tau = 0.5,
   ## start. Cheaper to discover an infeasible start here than as a tape full of
   ## NaNs.
   if (!.gkwq_feasible(start, yv, md, spec, tau, links, scales, control)) {
-    mu0 <- stats::quantile(yv, probs = tau, names = FALSE, type = 7)
+    mu0 <- if (equal_w) {
+      stats::quantile(yv, probs = tau, names = FALSE, type = 7)
+    } else .gkwq_wquantile(yv, w, tau)
     mu0 <- min(max(mu0, control$eps_mu), 1 - control$eps_mu)
     start[["mu"]] <- if (p1 == 0L) {
       numeric(0)

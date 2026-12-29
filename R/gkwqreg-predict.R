@@ -538,7 +538,8 @@ predict.gkwqregs <- function(object, newdata = NULL, ...) {
 #' @param vcov. Optional covariance matrix for the full stacked coefficient
 #'   vector, dimensioned and named as `vcov(object)`. Typical choices are
 #'   `vcov(object, type = "sandwich")` or a clustered matrix such as
-#'   `sandwich::vcovCL()`. When `NULL` the model-based `vcov(object)` is used,
+#'   `sandwich::vcovCL()`. When `NULL`, `vcov(object)` is used, whose type
+#'   is the one chosen in [gkwq_control()],
 #'   and if that is unavailable the standard errors come back as `NA` rather
 #'   than the function failing. An effect whose variance under this matrix is not
 #'   positive also gets `NA`, with a warning.
@@ -664,6 +665,8 @@ marginal_effects <- function(object, variables = NULL,
     os <- lapply(parts_used, function(p) nd$offsets[[p]])
   }
   names(Xs) <- names(os) <- parts_used
+  ## averages over the sample use the prior weights; rows of `newdata` have none
+  w_avg <- if (is.null(newdata)) object$weights
 
   ## Coefficient of design column `v` in part `p`; 0 when the part lacks it.
   coef_of <- function(cf, p, v) {
@@ -683,7 +686,7 @@ marginal_effects <- function(object, variables = NULL,
       } else {
         os[[p]]
       }
-      if (average) mean(e) else e
+      if (average) .gkwq_wmean(e, w_avg) else e
     })
     names(eta) <- parts_used
     if (!canon) {
@@ -727,14 +730,15 @@ marginal_effects <- function(object, variables = NULL,
   ## 2.4 times too large.
   eff_fun <- function(cf) {
     e <- eff_obs(cf, average = at == "mem")
-    if (is.null(dim(e))) stats::setNames(as.numeric(e), vars) else colMeans(e)
+    if (is.null(dim(e))) return(stats::setNames(as.numeric(e), vars))
+    apply(e, 2L, .gkwq_wmean, w = w_avg)
   }
 
   cf_full <- object$coefficients
   est <- eff_fun(cf_full)
 
   ## the stored matrix holds coefficients on a bound fixed (zero rows)
-  V <- if (!is.null(vcov.)) vcov. else object$vcov
+  V <- vcov. %||% if (!is.null(object$vcov)) vcov(object)
   se <- rep(NA_real_, length(vars))
   onb <- match(object$at_bound, names(cf_full))
   ## with every coefficient on a bound there is no sampling variation left

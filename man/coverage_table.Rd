@@ -66,7 +66,7 @@ Coverage within groups shows where a model fails: a law that is calibrated
 over the whole sample can still place its lower quantiles too low for small
 values of a covariate and too high for large ones.
 
-Case weights are read as replication counts, as in the rest of the package:
+Case weights are read as replication counts, as in the likelihood:
 the shares are weighted and \code{n} in the standard error is the sum of the
 weights. Observations with zero weight are left out throughout, including
 from the quantiles that cut a numeric \code{by}.

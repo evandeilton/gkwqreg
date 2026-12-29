@@ -207,7 +207,8 @@
 #'   \item{`strata`}{a data frame with one row per stratum: `stratum`, the
 #'     shapes it `confounds`, the function `through` which they enter the law,
 #'     the smallest and largest distance over the sample (`min_dist`,
-#'     `max_dist`), the share of observations within `tol` (`share_near`), the
+#'     `max_dist`), the weighted share of observations within `tol`
+#'     (`share_near`; rows with zero weight are left out of all three), the
 #'     Wald statistic `z` (the one of largest absolute value among the
 #'     conditions, `NA` when one of them has none) and the flag `near`.}
 #'   \item{`near`}{`TRUE` when some stratum is flagged.}
@@ -252,7 +253,9 @@ identifiability_check <- function(object, tol = 0.1, level = 0.95) {
     }, numeric(length(pv[[1L]])))
     dm <- matrix(dm, ncol = length(s$at))
     d <- apply(dm, 1L, max)
-    ok <- is.finite(d)
+    ## rows without weight are not part of the sample
+    w <- object$weights %||% rep(1, length(d))
+    ok <- is.finite(d) & w > 0
     ## Wald route: every condition on a constant shape whose interval holds it
     zs <- vapply(names(s$at), function(p) {
       .gkwq_stratum_wald(object, p, s$at[[p]])
@@ -262,7 +265,7 @@ identifiability_check <- function(object, tol = 0.1, level = 0.95) {
       .gkwq_stratum_held(object, p, s$at[[p]])
     }, logical(1L))
     wald_near <- all(held | (is.finite(zs) & abs(zs) < crit))
-    share <- if (any(ok)) mean(d[ok] < tol) else NA_real_
+    share <- if (any(ok)) .gkwq_wmean(d[ok] < tol, w[ok]) else NA_real_
     data.frame(
       stratum = paste(names(s$at), s$at, sep = " = ", collapse = ", "),
       confounds = paste(s$confounds, collapse = ", "),
@@ -386,7 +389,7 @@ print.gkwq_identifiability <- function(x, digits = 3L, ...) {
 #' over the whole sample can still place its lower quantiles too low for small
 #' values of a covariate and too high for large ones.
 #'
-#' Case weights are read as replication counts, as in the rest of the package:
+#' Case weights are read as replication counts, as in the likelihood:
 #' the shares are weighted and `n` in the standard error is the sum of the
 #' weights. Observations with zero weight are left out throughout, including
 #' from the quantiles that cut a numeric `by`.

@@ -207,6 +207,10 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #' information equality makes them agree up to sampling error, so a systematic
 #' discrepancy is evidence against the family.
 #'
+#' With prior weights the score \eqn{s_i} includes \eqn{w_i} and each row is one
+#' unit, so the sandwich form suits sampling weights and not replication
+#' counts; see the section *Weights* of [gkwqreg()].
+#'
 #' @section Why the whole matrix matters:
 #' The conditional quantile is **not** orthogonal to the remaining parameters in
 #' the Cox-Reid sense. The information matrix has non-negligible off-diagonal
@@ -220,8 +224,10 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #' approximation is doing too much work.
 #'
 #' @param object A `"gkwqreg"` fit, as returned by [gkwqreg()].
-#' @param type Which covariance estimator to return; see the table below.
-#'   Partial matching applies. All three require that the fit carried out the
+#' @param type Which covariance estimator to return: `"observed"`, `"expected"`
+#'   or `"sandwich"`; see the table. Partial matching applies. `NULL`, the
+#'   default, is the `vcov_type` set through [gkwq_control()] in the fit, which
+#'   is `"observed"` unless changed. All three require that the fit carried out the
 #'   Hessian computation, that is, `control = gkwq_control(hessian = TRUE)`,
 #'   which is the default; otherwise the function errors with instructions to
 #'   refit. Coefficients on a bound set through
@@ -257,7 +263,7 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #' V <- vcov(fit)
 #' dim(V)                                   # 5 x 5: three mu, two alpha
 #' rownames(V)                              # "mu:(Intercept)" ... "alpha:x1"
-#' identical(V, vcov(fit, type = "observed"))   # TRUE, by construction
+#' identical(V, vcov(fit, type = "observed"))   # TRUE: the default of gkwq_control()
 #'
 #' ## -- the quantile block is NOT orthogonal to the nuisance block ----------
 #' round(cov2cor(V), 3)
@@ -279,9 +285,9 @@ coef.gkwqreg <- function(object, part = NULL, ...) {
 #' round(cbind(Estimate = est, `Std. Error` = se, z = est / se,
 #'             `Pr(>|z|)` = 2 * pnorm(-abs(est / se))), 4)
 #' @export
-vcov.gkwqreg <- function(object, type = c("observed", "expected", "sandwich"),
-                         ...) {
-  type <- match.arg(type)
+vcov.gkwqreg <- function(object, type = NULL, ...) {
+  type <- match.arg(type %||% object$control$vcov_type,
+                    c("observed", "expected", "sandwich"))
   if (type != "sandwich") {
     if (is.null(object$vcov)) {
       stop("no covariance matrix available; refit with control = gkwq_control(hessian = TRUE).",
@@ -299,6 +305,18 @@ vcov.gkwqreg <- function(object, type = c("observed", "expected", "sandwich"),
   out <- bread %*% meat %*% bread
   dimnames(out) <- dimnames(bread)
   .gkwq_na_bound(out, object$at_bound)
+}
+
+## Standard errors from the covariance type chosen for the fit. NA where the
+## variance is not positive or there is no covariance matrix.
+.gkwq_se <- function(object) {
+  V <- tryCatch(vcov(object), error = function(e) NULL)
+  if (is.null(V)) return(object$se)
+  d <- diag(V)
+  s <- stats::setNames(rep(NA_real_, length(d)), names(object$coefficients))
+  pos <- is.finite(d) & d > 0
+  s[pos] <- sqrt(d[pos])
+  s
 }
 
 ## A coefficient on a bound has no sampling variance to report: its rows and
@@ -685,13 +703,13 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
 #'
 #' | `method` | Construction | Cost | Use when |
 #' | :------- | :----------- | :--- | :------- |
-#' | `"wald"` (default) | estimate plus or minus `z * se`, from the stored standard errors | free | the sample is large and the log-likelihood is close to quadratic |
+#' | `"wald"` (default) | estimate plus or minus `z * se`, from the standard errors of `vcov(object)` | free | the sample is large and the log-likelihood is close to quadratic |
 #' | `"profile"` | inversion of the `TMB` profile likelihood, one coefficient at a time | one profile per coefficient | the Wald approximation is suspect and the sample is small |
 #' | `"boot"` | percentile interval from [gkwq_boot()] | `R` refits | the family may be misspecified, or the profile does not resolve |
 #'
-#' Wald intervals use `object$se`, the square roots of the diagonal of the
-#' stored observed-information inverse, and are therefore always symmetric about
-#' the estimate. This matters more here than in an ordinary generalized linear
+#' Wald intervals use the standard errors of `vcov(object)`, which follow the
+#' `vcov_type` chosen in [gkwq_control()], and are therefore always symmetric
+#' about the estimate. This matters more here than in an ordinary generalized linear
 #' model: the conditional quantile is not orthogonal to the remaining parameters
 #' in the Cox-Reid sense, so the profile log-likelihood in a `mu` coefficient
 #' inherits curvature from the nuisance parameters and can be visibly
@@ -785,7 +803,7 @@ confint.gkwqreg <- function(object, parm, level = 0.95,
   if (missing(parm)) parm <- names(cf) else if (is.numeric(parm)) parm <- names(cf)[parm]
   a <- (1 - level) / 2
   if (method == "wald") {
-    se <- object$se[parm]
+    se <- .gkwq_se(object)[parm]
     z <- stats::qnorm(1 - a)
     ci <- cbind(cf[parm] - z * se, cf[parm] + z * se)
   } else if (method == "boot") {
@@ -939,8 +957,12 @@ summary.gkwqreg <- function(object, level = 0.95,
     pin0 <- sum(w * e0 * (object$tau - (e0 < 0))) / sum(w)
     pseudo_r1 <- if (is.finite(pin0) && pin0 > 0) 1 - object$pinball / pin0 else NA_real_
     coverage <- sum(w * (y <= object$fitted.values)) / sum(w)
-    resid_summary <- stats::quantile(rq[is.finite(rq)], c(0, .25, .5, .75, 1),
-                                     names = FALSE)
+    pr <- c(0, .25, .5, .75, 1)
+    resid_summary <- if (all(w == w[1L])) {
+      stats::quantile(rq[is.finite(rq)], pr, names = FALSE)
+    } else {
+      .gkwq_wquantile(rq, w, pr)
+    }
   }
 
   ## strata of the singular set of the family that the fit is close to
@@ -964,7 +986,8 @@ summary.gkwqreg <- function(object, level = 0.95,
     coverage = coverage,
     residual_summary = resid_summary,
     convergence = object$convergence,
-    parameter_summary = vapply(object$parameter_vectors, mean, numeric(1))
+    parameter_summary = vapply(object$parameter_vectors, .gkwq_wmean,
+                               numeric(1), w = object$weights)
   ), class = "summary.gkwqreg")
 }
 

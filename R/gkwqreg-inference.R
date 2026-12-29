@@ -23,6 +23,93 @@
   all(fb %in% fa) && length(fa) > length(fb)
 }
 
+## A likelihood-ratio statistic between 0 and -.GKWQ_LR_TOL is zero: at a
+## boundary the two maxima coincide up to the tolerance of the optimizer.
+.GKWQ_LR_TOL <- 1e-3
+
+## Is every column of V a combination of the columns of X, up to rounding? When
+## the constant is one, both are centered first: a covariate far from zero
+## would hide its variation otherwise.
+.gkwq_spans <- function(X, V) {
+  V <- unname(as.matrix(V))
+  if (!ncol(V)) return(TRUE)
+  X <- unname(as.matrix(X))
+  resid <- function(X, V) {
+    s <- sqrt(colMeans(X^2))
+    X <- sweep(X[, s > 0, drop = FALSE], 2L, s[s > 0], `/`)
+    if (!ncol(X)) return(V)
+    qr.resid(qr(X, tol = 1e-10), V)
+  }
+  size <- function(V) sqrt(colMeans(V^2))
+  center <- function(M) {
+    raw <- size(M)
+    M <- sweep(M, 2L, colMeans(M))
+    M[, size(M) <= 1e-10 * raw] <- 0      # a constant, up to rounding
+    M
+  }
+  if (all(abs(resid(X, matrix(1, nrow(V), 1L))) < 1e-7)) {
+    X <- center(X)
+    V <- center(V)
+  }
+  all(size(resid(X, V)) <= 1e-7 * size(V))
+}
+
+## Is model `a` contained in model `b`? TRUE when every law of `a` is a law of
+## `b` (or a limit of them, for delta = 0): the families coincide or nest, and
+## the predictors of `a` can be reproduced in `b`. With the same anchor and link
+## that is a question of spans, part by part. A part under another link, or a
+## model under another anchor, is reproduced when `b` has a free value for each
+## distinct covariate pattern of `a`, a single one when `a` has no covariates.
+## NA when the designs are not available.
+.gkwq_model_nested <- function(a, b) {
+  if (!identical(a$family, b$family) &&
+      !.gkwq_family_nested(a$family, b$family)) return(FALSE)
+  md <- tryCatch(list(a = .gkwq_md(a), b = .gkwq_md(b)), error = function(e) NULL)
+  if (is.null(md) || length(md$a$y) != length(md$b$y)) return(NA)
+  use <- md$a$weights > 0 & md$b$weights > 0
+  X <- function(k, p) md[[k]]$X[[p]][use, , drop = FALSE]
+  off <- function(k, p) {
+    rep_len(as.numeric(md[[k]]$offsets[[p]] %||% 0), length(use))[use]
+  }
+  ## can part p of `b` take any value at each covariate pattern of `parts` in a?
+  free <- function(parts, p) {
+    M <- do.call(cbind, lapply(parts, function(q) cbind(X("a", q), off("a", q))))
+    id <- do.call(paste, as.data.frame(unname(M)))
+    id <- match(id, unique(id))
+    if (max(id) > ncol(X("b", p))) return(FALSE)
+    .gkwq_spans(X("b", p), cbind(diag(max(id))[id, , drop = FALSE], off("b", p)))
+  }
+  shapes <- c("alpha", "beta", "gamma", "delta", "lambda")
+  ok <- function(p) {
+    ## the canonical link belongs to its anchor
+    canon <- p == "mu" && "canonical" %in% c(a$link[[p]], b$link[[p]])
+    if (canon && !identical(a$anchor, b$anchor)) return(free(a$parts, p))
+    if (p %in% a$parts) {
+      if (identical(a$link[[p]], b$link[[p]]) &&
+          isTRUE(all.equal(a$link_scale[[p]], b$link_scale[[p]]))) {
+        return(.gkwq_spans(X("b", p), cbind(X("a", p), off("a", p) - off("b", p))))
+      }
+      ## and depends on the inner shapes too
+      return(free(c(p, if (canon) .gkwq_inner_parts(a$spec)), p))
+    }
+    ## a shape that `a` fixes: its value on the scale of the link
+    fixed <- if (p == "mu") NULL else a$spec$fixed_val[[match(p, shapes)]]
+    if (!identical(p, a$anchor)) {
+      v <- .gkwq_linkfun(fixed, b$link[[p]], b$link_scale[[p]])
+      return(.gkwq_spans(X("b", p),
+                         if (is.finite(v)) v - off("b", p) else rep(1, sum(use))))
+    }
+    free(a$parts, p)
+  }
+  all(vapply(b$parts, ok, logical(1)))
+}
+
+.gkwq_warn_unknown_nesting <- function() {
+  warning("the fits do not keep their model frame, so only the families were ",
+          "checked for nesting, not the covariates. Refit with model = TRUE.",
+          call. = FALSE)
+}
+
 .gkwq_check_comparable <- function(objects, what = "compared") {
   taus <- vapply(objects, function(o) o$tau, numeric(1))
   if (length(unique(taus)) > 1L) {
@@ -42,6 +129,19 @@
   if (length(unique(n)) > 1L) {
     stop("models fitted to different numbers of observations cannot be ", what,
          ".", call. = FALSE)
+  }
+  ## same sample: responses (where the fits keep them) and weights
+  for (o in objects[-1L]) {
+    if (!is.null(o$y) && !is.null(objects[[1L]]$y) &&
+        !isTRUE(all.equal(as.numeric(o$y), as.numeric(objects[[1L]]$y)))) {
+      stop("models fitted to different responses cannot be ", what, ".",
+           call. = FALSE)
+    }
+    if (!isTRUE(all.equal(as.numeric(o$weights),
+                          as.numeric(objects[[1L]]$weights)))) {
+      stop("models fitted with different weights cannot be ", what, ".",
+           call. = FALSE)
+    }
   }
   invisible(TRUE)
 }
@@ -83,9 +183,11 @@
 #'
 #' With more than two fits the table is **sequential**: after sorting by
 #' dimension, each row is tested against the row immediately above it, never
-#' against the first row. Nothing verifies that consecutive rows really are
-#' nested; that remains the analyst's judgment, and the map in the next section
-#' is the guide.
+#' against the first row. Consecutive rows are checked for nesting: the families
+#' as in the map of the next section, and in every part the covariates, links
+#' and offsets of the smaller fit within those of the larger one. Fits that do
+#' not keep their model frame (`model = FALSE`) are checked by family only, with
+#' a warning.
 #'
 #' @section The families are genuinely nested:
 #' Every family is the five-parameter `gkw` distribution with some of its
@@ -129,11 +231,10 @@
 #' parameters and neither contains the other. Such a pair belongs to
 #' [vuong_test()] or [compare_families()], not here.
 #'
-#' A practical corollary of the anchor guard is that `"mc"` admits only the
-#' `lambda` anchor and `"beta"` only the `gamma` anchor, whereas every
-#' Kumaraswamy member defaults to `beta`. Those two families therefore cannot
-#' reach this method in company with a Kumaraswamy member at all, even where
-#' the nesting exists on paper.
+#' The anchor guard limits which nested pairs can be tested. `"mc"` admits only
+#' the `lambda` anchor, so it is comparable with `"gkw"` fitted with
+#' `anchor = "lambda"`. `"beta"` admits only the `gamma` anchor, which no other
+#' family has.
 #'
 #' @section A caution at the boundary:
 #' The restriction \eqn{\delta = 0} -- the step from `"kkw"` down to `"ekw"`, or
@@ -144,7 +245,10 @@
 #' zero (Chernoff 1954; Self and Liang 1987), so the p-value reported here is
 #' conservative and errs toward keeping the smaller model. Its signature in
 #' practice is an \eqn{LR} of essentially zero with a p-value close to one, as
-#' in the third row of the example below. Restrictions setting \eqn{\gamma} or
+#' in the third row of the example below. An \eqn{LR} between \eqn{-10^{-3}} and
+#' zero is the tolerance of the optimizer and is set to zero. [boot_lrtest()]
+#' gives a p-value that accounts for the boundary. Restrictions setting
+#' \eqn{\gamma} or
 #' \eqn{\lambda} to 1 are interior and need no such caveat.
 #'
 #' @section What this method refuses, and why:
@@ -162,6 +266,8 @@
 #' to another target. Note that a generic likelihood-ratio routine written for
 #' other model classes has no way to know this and will happily report a
 #' significant result; see [lrtest()].
+#'
+#' Fits with different responses or different weights are refused as well.
 #'
 #' **Fits with different anchors.** Two anchors on the same data give
 #' *non-nested models of equal dimension*. Neither is a restriction of the
@@ -198,8 +304,8 @@
 #'     first row.}
 #'   \item{`Pr(>Chisq)`}{the upper-tail chi-squared probability; `NA` in the
 #'     first row, wherever `Chi Df` is not positive (see *What this method
-#'     refuses, and why*), wherever the two families being compared are not
-#'     nested (see *The families are genuinely nested*), and wherever the
+#'     refuses, and why*), wherever the two models being compared are not
+#'     nested, in family or in covariates, and wherever the
 #'     log-likelihood falls despite an increase in `Df`, which signals a fit
 #'     that has not converged rather than evidence about the data.}
 #' }
@@ -277,20 +383,30 @@ anova.gkwqreg <- function(object, ...) {
   stat <- c(NA_real_, 2 * diff(ll))
   ddf <- c(NA_real_, diff(df))
 
+  ## At a boundary two maxima coincide up to the tolerance of the optimizer.
+  stat[!is.na(stat) & stat < 0 & stat > -.GKWQ_LR_TOL] <- 0
+
   ## The family lattice is not a chain: ekw and bkw both contain kw and neither
-  ## contains the other, and 9 of the 21 pairs are unordered like that. A
-  ## likelihood-ratio test does not apply to them, so the statistic must not be
-  ## reported as one.
-  nested <- c(NA, vapply(seq_along(objects)[-1L], function(i) {
+  ## contains the other, and 9 of the 21 pairs are unordered like that. The
+  ## designs, links and offsets have to nest as well. A likelihood-ratio test
+  ## does not apply otherwise, so the statistic must not be reported as one.
+  fam_ok <- c(NA, vapply(seq_along(objects)[-1L], function(i) {
     identical(fam[i - 1L], fam[i]) || .gkwq_family_nested(fam[i - 1L], fam[i])
   }, logical(1)))
+  nested <- c(NA, vapply(seq_along(objects)[-1L], function(i) {
+    if (!fam_ok[i]) FALSE else
+      .gkwq_model_nested(objects[[i - 1L]], objects[[i]])
+  }, logical(1)))
+  unknown <- is.na(nested) & !is.na(ddf)
+  if (any(unknown & ddf > 0)) .gkwq_warn_unknown_nesting()
+  nested[unknown] <- TRUE
 
   ## A log-likelihood that falls as Df rises is not evidence about the data; it
   ## says one of the fits stopped short of its maximum. Reported through
   ## pchisq() a negative statistic silently becomes p = 1, which reads as a
   ## comfortable "keep the smaller model" when the real message is that the
   ## larger fit failed.
-  negative <- !is.na(stat) & stat < 0
+  negative <- !is.na(stat) & stat < 0 & nested %in% TRUE & ddf > 0
 
   p <- ifelse(is.na(stat) | ddf <= 0 | negative | !nested %in% TRUE,
               NA_real_,
@@ -311,9 +427,11 @@ anova.gkwqreg <- function(object, ...) {
   }
   if (any(!nested %in% TRUE & !is.na(ddf))) {
     bad <- which(!nested %in% TRUE & !is.na(ddf))
-    warning("these families are not nested, so a likelihood-ratio test does ",
+    why <- ifelse(fam_ok[bad], "covariates, links or offsets", "families")
+    warning("these models are not nested, so a likelihood-ratio test does ",
             "not apply and Pr(>Chisq) is NA: ",
-            paste(sprintf("%s vs %s", fam[bad - 1L], fam[bad]), collapse = ", "),
+            paste(sprintf("%s vs %s (%s)", fam[bad - 1L], fam[bad], why),
+                  collapse = ", "),
             ". Use AIC, BIC or a Vuong test.", call. = FALSE)
   }
   if (any(negative)) {
@@ -381,7 +499,7 @@ print.anova.gkwqreg <- function(x, ...) {
 #'       i = 1, \ldots, n,}
 #'
 #' with \eqn{n} the number of rows. Prior weights \eqn{w_i} are read as replication
-#' counts, as in the rest of the package: a row of weight \eqn{w_i} stands for
+#' counts, as in the likelihood: a row of weight \eqn{w_i} stands for
 #' \eqn{w_i} equal observations, the sample size is \eqn{N = \sum_i w_i}, and
 #' the test is the one the replicated rows would give. Without weights
 #' \eqn{w_i = 1} and \eqn{N = n}. Multiplying every weight by a constant
@@ -453,11 +571,15 @@ print.anova.gkwqreg <- function(x, ...) {
 #'
 #' @section When this test does not apply:
 #' The standard normal reference requires the two models to be *strictly*
-#' non-nested. For a genuinely nested pair, one family restricting another, the
-#' variance \eqn{s^2} tends to zero under the null and the limit of \eqn{Z} is
-#' not normal; the correct reference there is chi-squared, which is what
-#' [anova.gkwqreg()] uses. Use `anova()` for a nested pair and this function for
-#' everything else.
+#' non-nested. For a genuinely nested pair, one family or one set of covariates
+#' restricting another, the variance \eqn{s^2} tends to zero under the null and
+#' the limit of \eqn{Z} is not normal; the correct reference there is
+#' chi-squared, which is what [anova.gkwqreg()] uses. The function stops for a
+#' nested pair. Two models can also overlap: `"ekw"` and `"bkw"` with the same
+#' covariates both contain `"kw"`, and `y ~ x1` and `y ~ x2` both contain
+#' `y ~ 1`. When the truth lies in the common part, \eqn{s^2} tends to zero again
+#' and the test rejects far too often. For such a pair, first reject the common
+#' submodel with `anova()`; only then does the p-value have its meaning.
 #'
 #' The two fits must also share the quantile level and the number of
 #' observations, both of which are checked. Fits at different levels answer
@@ -465,11 +587,14 @@ print.anova.gkwqreg <- function(x, ...) {
 #' different samples give differences \eqn{m_i} that are not paired.
 #'
 #' Three further situations stop with an error rather than returning a value.
-#' Comparing a fit with itself -- the same family, anchor, covariates, links,
-#' link scales and offsets in every part -- is refused, since there would then
+#' Comparing a model with itself -- the same family, anchor, links, link scales
+#' and offsets, and covariates that span the same space in every part -- is
+#' refused, since there would then
 #' be no second model left for the test to weigh against the first; differing
 #' in any of those (for instance, two link functions on the same family and
-#' covariates) remains a valid non-nested comparison. Separately, if the
+#' covariates) remains a valid non-nested comparison, unless the smaller model
+#' has a free value at each covariate pattern, as with a factor or no covariates,
+#' where links and anchors only change the parametrization. Separately, if the
 #' per-observation differences
 #' \eqn{m_i} (\eqn{\tilde m_i} under `correction = TRUE`) happen to be
 #' numerically constant across every observation, their sample variance
@@ -565,35 +690,41 @@ vuong_test <- function(object, object2, correction = TRUE) {
     stop("both fits must use the same weights.", call. = FALSE)
   }
   ## Vuong's statistic is asymptotically standard normal only when the two
-  ## models are non-nested. Under nesting (same anchor, nested families)
-  ## omega^2 tends to zero, n*LR converges to a mixture of chi-squares instead,
-  ## and the N(0,1) reference reports a verdict it has no basis for -- kw
-  ## against ekw (same anchor) gives z = 14.5 here. Different anchors are NOT
-  ## nested even when one family nests the other (anova() refuses them too), so
-  ## this guard applies only when both fits share the same anchor.
-  if (identical(object$anchor, object2$anchor) &&
-      (.gkwq_family_nested(object$family, object2$family) ||
-       .gkwq_family_nested(object2$family, object$family))) {
-    stop("families ", sQuote(object$family), " and ", sQuote(object2$family),
-         " are nested, so the Vuong statistic is not standard normal under ",
-         "the null. Use anova() for a likelihood-ratio test instead.",
-         call. = FALSE)
-  }
-  ## Same family under two anchors is the case this test exists for: those are
-  ## non-nested models of equal dimension, and anova() sends them here. What
-  ## this refuses is the same model compared with itself -- same family, same
-  ## anchor, and the same covariates on every part -- not merely a shared
-  ## family and anchor: two fits that share both but differ in their
-  ## covariates are still two different models.
-  if (identical(object$family, object2$family) &&
-      identical(object$anchor, object2$anchor) &&
+  ## models are non-nested. Under nesting omega^2 tends to zero, n*LR converges
+  ## to a mixture of chi-squares instead, and the N(0,1) reference reports a
+  ## verdict it has no basis for. Nesting comes from the family, the covariates
+  ## or both.
+  same_family <- identical(object$family, object2$family)
+  in2 <- .gkwq_model_nested(object, object2)
+  in1 <- .gkwq_model_nested(object2, object)
+  if (is.na(in1) || is.na(in2)) {
+    ## without the designs only families and formulas can be compared
+    same <- identical(object$anchor, object2$anchor)
+    eq <- same && same_family &&
       identical(deparse(object$formula), deparse(object2$formula)) &&
       identical(object$link, object2$link) &&
       isTRUE(all.equal(object$link_scale, object2$link_scale)) &&
-      isTRUE(all.equal(object$offsets, object2$offsets))) {
-    stop("both fits use family ", sQuote(object$family), " with anchor ",
-         sQuote(object$anchor), " and the same covariates, links and offsets; ",
-         "a Vuong test compares two different models.", call. = FALSE)
+      isTRUE(all.equal(object$offsets, object2$offsets))
+    in2 <- eq || (same && .gkwq_family_nested(object$family, object2$family))
+    in1 <- eq || (same && .gkwq_family_nested(object2$family, object$family))
+    if (!in1 && !in2) .gkwq_warn_unknown_nesting()
+  }
+  if (in1 && in2) {
+    stop("both fits are the same model, family ", sQuote(object$family),
+         if (!identical(object$anchor, object2$anchor) ||
+             !identical(object$link, object2$link))
+           " in two parametrizations that give the same laws" else
+           " with the same covariates, links and offsets",
+         "; a Vuong test compares two different models.", call. = FALSE)
+  }
+  if (in1 || in2) {
+    stop("the models are nested (",
+         if (same_family) "their covariates" else
+           paste("families", sQuote(object$family), "and", sQuote(object2$family)),
+         "), so the Vuong statistic is not standard normal under the null. ",
+         "Use anova() for a likelihood-ratio test instead",
+         if (!identical(object$anchor, object2$anchor))
+           ", with both fits under the same anchor", ".", call. = FALSE)
   }
   if (!isTRUE(object$convergence == 0) || !isTRUE(object2$convergence == 0)) {
     warning("a fit did not report convergence; its log-likelihood enters the ",
