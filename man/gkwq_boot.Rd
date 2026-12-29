@@ -118,9 +118,10 @@ the replicates converge and stops if fewer than two do.
 
 A response drawn by \code{type = "parametric"} can round to exactly 0 or 1 when
 the fitted density is unbounded at that end. Such a value is moved to
-\code{eps_y} or \code{1 - eps_y}, the limits of \code{\link[=gkwq_control]{gkwq_control()}} that every response
-beyond them is moved to, and the replicate is kept. With \code{eps_y = 0} there
-is no such limit and the replicate is dropped.
+\code{eps_y} or \code{1 - eps_y}, the limits of \code{\link[=gkwq_control]{gkwq_control()}} to which a response
+inside the unit interval and beyond them is moved, and the replicate is kept.
+The replicate is dropped when the value stays at 0 or 1: with \code{eps_y = 0},
+or with a draw at 1 and an \code{eps_y} so small that \code{1 - eps_y} is 1.
 }
 
 \section{What the output means}{

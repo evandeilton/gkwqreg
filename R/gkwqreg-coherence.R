@@ -632,8 +632,9 @@ heterogeneity_test <- function(object) {
 #' @details
 #' Responses are drawn from the fitted null law given the observed covariates.
 #' A draw that rounds to exactly 0 or 1 is moved to `eps_y` or `1 - eps_y`, the
-#' limits of [gkwq_control()], as every response beyond them is. With
-#' `eps_y = 0` the replicate is dropped.
+#' limits of [gkwq_control()]. The replicate is dropped when the value stays at
+#' 0 or 1: with `eps_y = 0`, or with a draw at 1 and an `eps_y` so small that
+#' `1 - eps_y` is 1.
 #' Without `starts`, each replicate refits the two models from the original
 #' estimates, and from the default starting values if that fails or leaves the
 #' larger model below the smaller one. A larger model that is still below the

@@ -244,6 +244,12 @@ test_that("the parametric bootstrap keeps a sample with a draw at exactly 0 or 1
   })
   expect_gte(at_bound$n_ok, 5L)
   expect_identical(at_bound$replicates, at_limit$replicates)
+  ## and the limits are those of the fit: values just inside them stay apart
+  inside <- local({
+    local_draw(1.5 * eps, 1 - 1.5 * eps)
+    suppressWarnings(gkwq_boot(f, R = 6L, type = "parametric", seed = 2))
+  })
+  expect_gt(max(abs(at_bound$replicates - inside$replicates), na.rm = TRUE), 1e-6)
 
   ## a missing draw drops the replicate, and so does a boundary value that
   ## eps_y = 0 has no limit for
@@ -274,13 +280,23 @@ test_that("the bootstrap LR test keeps a sample with a draw at exactly 0 or 1", 
   expect_gte(unname(at_bound$parameter), 5)
   expect_identical(at_bound$replicates, at_limit$replicates)
   expect_identical(at_bound$p.value, at_limit$p.value)
+  ## the limits are those of the fit: values just inside them stay apart
+  inside <- local({
+    local_draw(1.5 * eps, 1 - 1.5 * eps)
+    suppressWarnings(boot_lrtest(f0, f1, R = 6L, seed = 2))
+  })
+  expect_gt(max(abs(at_bound$replicates - inside$replicates), na.rm = TRUE), 1e-6)
 })
 
 test_that("a simulated response goes to the limits and bad draws are refused", {
   sim_y <- gkwqreg:::.gkwq_sim_y
   expect_identical(sim_y(c(0, 1e-300, 0.3, 1 - 1e-12, 1), 1e-10),
                    c(1e-10, 1e-10, 0.3, 1 - 1e-10, 1 - 1e-10))
+  expect_identical(sim_y(c(0, 0.5, 1), 1e-6), c(1e-6, 0.5, 1 - 1e-6))
   expect_identical(sim_y(c(0.2, 0.7), 0), c(0.2, 0.7))
+  ## an eps_y below 2^-53 moves a draw away from 0 but not from 1
+  expect_identical(sim_y(c(0, 0.5), 1e-17), c(1e-17, 0.5))
+  expect_null(sim_y(c(0.5, 1), 1e-17))
   expect_null(sim_y(c(0.2, 1), 0))
   expect_null(sim_y(c(0, 0.2), 0))
   expect_null(sim_y(c(0.2, NA), 1e-10))
