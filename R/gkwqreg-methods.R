@@ -77,7 +77,9 @@
 #'   call and returns the new fit; if `FALSE` it returns the unevaluated call,
 #'   which is useful for inspection or for deferred evaluation.
 #' @param ... For `update()`, further named arguments replacing those of the
-#'   original call. Unused by the other methods.
+#'   original call. Their values are stored in the new call; `subset`, `weights`
+#'   and `offset` are stored as written when they name columns of `data`. Unused
+#'   by the other methods.
 #'
 #' @return
 #' * `coef()`: a named numeric vector. The whole stacked vector, with names
@@ -682,10 +684,27 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
                              length(Formula::as.Formula(formula.))[2L])
     call$formula <- stats::update(old, formula.)
   }
-  ## unevaluated, so that `subset` and `weights` can name columns of `data`
-  extras <- match.call(expand.dots = FALSE)$...
+  ## The call keeps the value of each argument, so that a fit updated inside a
+  ## function can be refitted outside it. `subset`, `weights` and `offset` stay
+  ## as expressions when they name columns of `data`.
+  extras <- as.list(substitute(list(...)))[-1L]
   if (length(extras)) {
-    for (nm in names(extras)) call[nm] <- list(extras[[nm]])
+    nms <- names(extras)
+    if (is.null(nms) || any(nms == "")) {
+      stop("the arguments of update() after the formula must be named.",
+           call. = FALSE)
+    }
+    i <- match("data", nms)
+    columns <- names(if (is.na(i)) {
+      tryCatch(eval(call$data, parent.frame()), error = function(e) NULL)
+    } else {
+      ...elt(i)
+    })
+    for (k in seq_along(extras)) {
+      by_column <- nms[k] %in% c("subset", "weights", "offset") &&
+        any(all.vars(extras[[k]]) %in% columns)
+      call[nms[k]] <- list(if (by_column) extras[[k]] else ...elt(k))
+    }
   }
   if (evaluate) eval(call, parent.frame()) else call
 }

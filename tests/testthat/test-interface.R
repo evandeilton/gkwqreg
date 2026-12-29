@@ -107,6 +107,37 @@ test_that("update() evaluates its arguments like the original call", {
                                      "alpha:(Intercept)", "alpha:only_here"))
 })
 
+test_that("a fit updated inside a function can be refitted outside it", {
+  dat <- sim_kw(n = 120)
+  dat$z <- stats::runif(120)
+  f <- gkwqreg(y ~ x, data = dat, family = "kw")
+  fits <- lapply(c("kw", "ekw"), function(fam) {
+    suppressWarnings(update(f, family = fam))
+  })
+  expect_identical(update(fits[[1L]], . ~ . + z)$family, "kw")
+  q <- suppressWarnings(quantile_process(fits[[1L]], taus = c(0.4, 0.5)))
+  expect_equal(unname(q$coef[, 2L]), unname(coef(f)), tolerance = 1e-4)
+  local_fit <- function() {
+    half <- dat[1:60, ]
+    twice <- rep(2, 60)
+    ct <- gkwq_control(maxit = 77)
+    update(f, data = half, weights = twice, control = ct)
+  }
+  g <- update(local_fit(), . ~ . + z)
+  expect_equal(nobs(g), 60L)
+  expect_equal(g$weights, rep(2, 60))
+  expect_equal(g$control$maxit, 77)
+  ## through the dots of another function, by column and by value
+  via <- function(fit, ...) update(fit, ...)
+  expect_equal(nobs(via(f, subset = z > 0.5)), sum(dat$z > 0.5))
+  level <- 0.3
+  expect_equal(via(f, tau = level)$tau, 0.3)
+  ## a column comes before a variable of the same name
+  z <- rep(9, 120)
+  expect_equal(update(f, weights = z)$weights, dat$z)
+  expect_error(update(f, . ~ ., 0.3), "must be named")
+})
+
 test_that("a fit taken from a multi-level object stands on its own", {
   dat <- sim_kw(n = 120)
   m <- gkwqreg(y ~ x, data = dat, tau = c(0.2, 0.5, 0.8), family = "kw")
