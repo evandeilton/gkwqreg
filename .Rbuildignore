@@ -8,3 +8,4 @@
 ^.*\.tar\.gz$
 ^.*\.Rcheck$
 ^Rplots\.pdf$
+^cran-comments\.md$

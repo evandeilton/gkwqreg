@@ -3,7 +3,7 @@
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/evandeilton/gkwqreg/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/evandeilton/gkwqreg/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![R >= 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-blue.svg)](https://cran.r-project.org/)
 <!-- badges: end -->
 
@@ -30,11 +30,15 @@ in that model **is** the 90th percentile. `gkwqreg` closes exactly that gap.
 ## Installation
 
 ```r
+install.packages("gkwqreg")
+
+# development version, with vignettes (needs a C++ toolchain)
 # install.packages("remotes")
-remotes::install_github("evandeilton/gkwqreg")
+remotes::install_github("evandeilton/gkwqreg", build_vignettes = TRUE)
 ```
 
-The TMB template is compiled at install time, so no C++ toolchain is needed at run time.
+The TMB template is compiled when the package is built, so fitting a model needs no C++
+toolchain.
 
 ## Five minutes to your first model
 
