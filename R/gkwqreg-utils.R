@@ -315,22 +315,13 @@
 .gkwq_model_data <- function(formula, data, parts, subset, na.action, weights,
                              offset, contrasts, family, anchor) {
   fobj <- Formula::as.Formula(formula)
-  n_rhs <- .gkwq_check_parts(fobj, parts, family, anchor)
+  .gkwq_check_parts(fobj, parts, family, anchor)
 
   ## Pad missing parts with ~ 1 so the frame covers every part we will fit.
   ## The rebuilt formula must keep the ORIGINAL environment: variables that live
   ## in the caller rather than in `data` are resolved through it, and dropping it
   ## would make `y ~ x` behave differently from `y ~ x | 1`.
-  if (n_rhs < length(parts)) {
-    env <- environment(fobj)
-    dep <- function(e) paste(deparse(e, width.cutoff = 500L), collapse = " ")
-    rhs <- vapply(seq_len(n_rhs),
-                  function(k) dep(formula(fobj, lhs = 0, rhs = k)[[2L]]),
-                  character(1))
-    rhs <- c(rhs, rep("1", length(parts) - n_rhs))
-    fobj <- Formula::as.Formula(stats::as.formula(
-      paste(dep(fobj[[2L]]), "~", paste(rhs, collapse = " | ")), env = env))
-  }
+  fobj <- .gkwq_pad_formula(fobj, length(parts))
 
   ## Only pass weights/offset when they exist: passing NULL still makes
   ## model.frame look the symbol up, and in the formula's environment `weights`
@@ -373,10 +364,12 @@
 
   w <- stats::model.weights(mf)
   if (is.null(w)) w <- rep(1, n)
+  if (!all(is.finite(w))) stop("the weights must be finite.", call. = FALSE)
   if (any(w < 0)) stop("negative weights are not allowed.", call. = FALSE)
+  if (n > 0L && all(w == 0)) stop("all weights are zero.", call. = FALSE)
 
   ## Coefficients of linearly dependent columns are not identified.
-  if (any(w > 0)) for (p in parts) {
+  if (n > 0L) for (p in parts) {
     bad <- colnames(X[[p]])[colSums(!is.finite(X[[p]])) > 0]
     if (length(bad)) {
       stop("the design of part ", sQuote(p), " has values that are not finite in ",
@@ -407,6 +400,20 @@
        terms = terms_list, mf = mf, formula = fobj,
        levels = .getXlevels(stats::terms(fobj, data = data), mf),
        contrasts = lapply(X, function(m) attr(m, "contrasts")))
+}
+
+## A Formula with at least `k` right-hand sides, the missing ones being ~ 1.
+.gkwq_pad_formula <- function(fobj, k) {
+  n_rhs <- length(fobj)[2L]
+  if (n_rhs >= k) return(fobj)
+  env <- environment(fobj)
+  dep <- function(e) paste(deparse(e, width.cutoff = 500L), collapse = " ")
+  rhs <- vapply(seq_len(n_rhs),
+                function(j) dep(formula(fobj, lhs = 0, rhs = j)[[2L]]),
+                character(1))
+  rhs <- c(rhs, rep("1", k - n_rhs))
+  Formula::as.Formula(stats::as.formula(
+    paste(dep(fobj[[2L]]), "~", paste(rhs, collapse = " | ")), env = env))
 }
 
 ## Orthogonal basis of one design matrix over the rows with positive weight.
@@ -567,6 +574,28 @@
     if (is.na(idx)) idx <- m
     if (idx < m && cw[idx] == p) 0.5 * (x[idx] + x[idx + 1L]) else x[idx]
   }, numeric(1))
+}
+
+## Results over the sample, with NA in the rows that na.exclude left out. Data
+## frames and attributes are kept; without na.exclude `x` comes back as it is.
+.gkwq_pad <- function(object, x) {
+  omit <- object$na.action
+  if (!inherits(omit, "exclude")) return(x)
+  if (is.list(x) && !is.data.frame(x)) return(lapply(x, .gkwq_pad, object = object))
+  k <- rep(NA_integer_, NROW(x) + length(omit))
+  k[-omit] <- seq_len(NROW(x))
+  if (is.null(dim(x))) {
+    out <- x[k]
+    if (!is.null(names(x))) names(out)[omit] <- names(omit)
+    return(out)
+  }
+  out <- x[k, , drop = FALSE]
+  if (is.data.frame(x)) {
+    rownames(out) <- NULL
+  } else if (!is.null(rownames(x))) {
+    rownames(out)[omit] <- names(omit)
+  }
+  out
 }
 
 ## Mean with prior weights; the plain mean when the weights are all equal.

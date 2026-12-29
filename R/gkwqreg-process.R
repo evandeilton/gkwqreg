@@ -354,7 +354,7 @@ check_crossing <- function(object, newdata = NULL, taus = NULL, tol = 0, ...) {
     mode <- "separate"
   } else if (inherits(object, "gkwqreg")) {
     tv <- sort(taus %||% seq(0.05, 0.95, by = 0.05))
-    Q <- predict(object, newdata = newdata, type = "quantile", tau = tv)
+    Q <- .gkwq_predict(object, newdata = newdata, type = "quantile", tau = tv)
     mode <- "implied"
     fits <- NULL
   } else {
@@ -366,8 +366,8 @@ check_crossing <- function(object, newdata = NULL, taus = NULL, tol = 0, ...) {
     if (length(tv) < 2L) {
       stop("crossing needs at least two quantile levels.", call. = FALSE)
     }
-    Q <- vapply(fits, function(f) predict(f, newdata = newdata,
-                                          type = "quantile"),
+    Q <- vapply(fits, function(f) .gkwq_predict(f, newdata = newdata,
+                                                type = "quantile"),
                 numeric(if (is.null(newdata)) fits[[1L]]$nobs else nrow(newdata)))
     if (is.null(dim(Q))) Q <- matrix(Q, ncol = length(tv))
   }

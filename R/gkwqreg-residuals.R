@@ -137,7 +137,8 @@
 #' @return A numeric vector with one element per observation used in the fit,
 #'   in the order of the model frame after `subset` and `na.action` have been
 #'   applied, so that its length is `nobs(object)` rather than the number of
-#'   rows of the original data. Fitting at several levels at once produces a
+#'   rows of the original data. With `na.action = na.exclude` the rows left out
+#'   are present as `NA`. Fitting at several levels at once produces a
 #'   `"gkwqregs"` container instead, whose `residuals()` method returns a matrix
 #'   with one column per level, the columns labeled by the level.
 #'
@@ -227,6 +228,11 @@ residuals.gkwqreg <- function(object,
                                        "tau-sign"),
                               ...) {
   type <- match.arg(type)
+  .gkwq_pad(object, .gkwq_residuals(object, type))
+}
+
+## Residuals of the rows used in the fit.
+.gkwq_residuals <- function(object, type) {
   y <- object$y
   if (is.null(y)) {
     stop("the response was not retained; refit with y = TRUE.", call. = FALSE)

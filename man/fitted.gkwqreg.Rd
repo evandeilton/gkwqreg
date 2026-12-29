@@ -16,7 +16,9 @@ matching applies.}
 }
 \value{
 For \code{type = "quantile"} and \code{type = "mean"}, a numeric vector of
-length \code{nobs(object)}, aligned with the rows retained after \code{na.action}.
+length \code{nobs(object)}, aligned with the rows retained after \code{na.action};
+with \code{\link[stats:na.exclude]{stats::na.exclude()}}, the rows left out come back as \code{NA}, as in
+\code{residuals()} and \code{predict()}.
 For \code{type = "parameter"}, a data frame with \code{nobs(object)} rows and the
 five columns \code{alpha}, \code{beta}, \code{gamma}, \code{delta}, \code{lambda} in \code{gkwdist}
 order.

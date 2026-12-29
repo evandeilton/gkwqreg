@@ -563,7 +563,9 @@ BIC.gkwqreg <- function(object, ...) object$bic
 #' @param ... Currently unused; present for consistency with the generic.
 #'
 #' @return For `type = "quantile"` and `type = "mean"`, a numeric vector of
-#'   length `nobs(object)`, aligned with the rows retained after `na.action`.
+#'   length `nobs(object)`, aligned with the rows retained after `na.action`;
+#'   with [stats::na.exclude()], the rows left out come back as `NA`, as in
+#'   `residuals()` and `predict()`.
 #'   For `type = "parameter"`, a data frame with `nobs(object)` rows and the
 #'   five columns `alpha`, `beta`, `gamma`, `delta`, `lambda` in `gkwdist`
 #'   order.
@@ -609,11 +611,11 @@ BIC.gkwqreg <- function(object, ...) object$bic
 fitted.gkwqreg <- function(object, type = c("quantile", "mean", "parameter"),
                            ...) {
   type <- match.arg(type)
-  switch(type,
+  .gkwq_pad(object, switch(type,
     quantile = object$fitted.values,
     mean = .gkwq_moment(.gkwq_shapes(object), order = 1L),
     parameter = object$parameter_vectors
-  )
+  ))
 }
 
 #' @rdname gkwqreg-extractors
@@ -675,11 +677,15 @@ getCall.gkwqreg <- function(x, ...) x$call
 update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
   call <- object$call
   if (!missing(formula.)) {
-    call$formula <- stats::update(Formula::as.Formula(object$formula), formula.)
+    ## a part that the fit left out is ~ 1, which is what `.` stands for there
+    old <- .gkwq_pad_formula(Formula::as.Formula(object$formula),
+                             length(Formula::as.Formula(formula.))[2L])
+    call$formula <- stats::update(old, formula.)
   }
-  extras <- list(...)
+  ## unevaluated, so that `subset` and `weights` can name columns of `data`
+  extras <- match.call(expand.dots = FALSE)$...
   if (length(extras)) {
-    for (nm in names(extras)) call[[nm]] <- extras[[nm]]
+    for (nm in names(extras)) call[nm] <- list(extras[[nm]])
   }
   if (evaluate) eval(call, parent.frame()) else call
 }
@@ -942,7 +948,7 @@ summary.gkwqreg <- function(object, level = 0.95,
     coverage <- NA_real_
     resid_summary <- rep(NA_real_, 5L)
   } else {
-    rq <- residuals(object, type = "quantile")
+    rq <- .gkwq_residuals(object, "quantile")
     ## Koenker-Machado style goodness of fit on the scale the quantile actually
     ## targets: check loss against the best constant quantile.
     ## object$pinball comes from the tape, where it is weighted and divided by

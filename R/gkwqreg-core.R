@@ -343,7 +343,9 @@
 #'   Offsets for another part are written as an `offset()` term inside that part
 #'   of `formula`, and the two add.
 #' @param na.action How to treat missing values in the model frame; defaults to
-#'   [stats::na.omit()]. Responses at exactly 0 or 1 lie outside the support and
+#'   [stats::na.omit()]. With [stats::na.exclude()], `fitted()`, `residuals()`
+#'   and `predict()` without `newdata` return `NA` in the rows left out, so that
+#'   they line up with `data`. Responses at exactly 0 or 1 lie outside the support and
 #'   are an error, never silently clamped; that is separate from the `eps_y`
 #'   guard of [gkwq_control()], which nudges values that are merely *close* to
 #'   0 or 1 (but not exactly there) a hair inward for numerical safety.
@@ -419,6 +421,7 @@
 #'     the multi-part formula, per-part terms objects, the factor levels and the
 #'     contrasts recorded at fit time, all used by `predict(newdata =)`.}
 #'   \item{`weights`, `offsets`}{the prior weights and the per-part offsets.}
+#'   \item{`na.action`}{the rows left out because of missing values, if any.}
 #'   \item{`convergence`, `message`, `iterations`}{the optimizer's exit code
 #'     and message, and the iteration count of its `nlminb` runs -- but the last
 #'     of these is only ever populated under `control$method = "nlminb"`; [stats::optim()] (any
@@ -1415,7 +1418,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
   }
 
   out <- list(
-    call = cl, formula = md$formula, family = spec$family, tau = tau,
+    call = cl, formula = Formula::as.Formula(formula), family = spec$family, tau = tau,
     anchor = spec$anchor, parts = spec$parts, spec = spec,
     link = links, link_scale = scales,
     ## a bound on the quantile part can stop the shift of its intercept with
@@ -1445,6 +1448,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
     loglik_i = as.numeric(rep$loglik_i),
     pinball = as.numeric(rep$pinball),
     weights = md$weights, offsets = md$offsets,
+    na.action = attr(md$mf, "na.action"),
     terms = md$terms, levels = md$levels, contrasts = md$contrasts,
     convergence = opt$convergence, message = opt$message,
     iterations = opt$iterations %||% NA_integer_,
@@ -1493,6 +1497,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
       if (is.null(st)) stop(attr(f, "condition"))
       f <- .gkwq_fit_one(yv, md, spec, taus[idx], links, scales, control)
     }
+    ## each fit carries the call that reproduces it alone
+    cl$tau <- taus[idx]
     .gkwq_build(f, cl, formula, md, spec, taus[idx], links, scales, control,
                 model, x, y, yv)
   }

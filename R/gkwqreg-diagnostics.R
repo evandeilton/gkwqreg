@@ -453,7 +453,7 @@ coverage_table <- function(object, taus = c(0.1, 0.25, 0.5, 0.75, 0.9),
     }
     w <- object$weights
     data <- object$model
-    u <- predict(object, type = "probability", at = y, elementwise = TRUE)
+    u <- .gkwq_predict(object, type = "probability", at = y, elementwise = TRUE)
   } else {
     if (!is.data.frame(newdata)) {
       stop("`newdata` must be a data frame.", call. = FALSE)

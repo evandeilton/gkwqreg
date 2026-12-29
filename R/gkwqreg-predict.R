@@ -167,7 +167,8 @@
 #'   scale" prediction is a quantile, not a mean.
 #' @param at Numeric vector of points in `(0,1)` at which the density or the
 #'   distribution function is evaluated. Required for `type = "density"` and
-#'   `type = "probability"`, and ignored otherwise.
+#'   `type = "probability"`, and ignored otherwise. For a fit with
+#'   `na.action = na.exclude` it can have one value per row of the data.
 #' @param tau Optional numeric vector of quantile levels in `(0,1)`, used only
 #'   by `type = "quantile"` and `type = "response"`. **These are further
 #'   quantiles of the same fitted conditional distribution, not a refit**; see
@@ -305,7 +306,21 @@ predict.gkwqreg <- function(object, newdata = NULL,
                             at = NULL, tau = NULL, elementwise = NULL,
                             na.action = stats::na.pass, ...) {
   type <- match.arg(type)
+  if (!is.null(newdata) || !inherits(object$na.action, "exclude")) {
+    return(.gkwq_predict(object, newdata, type, at, tau, elementwise, na.action))
+  }
+  ## `at` may come with one value per row of the data, omitted rows included
+  if (length(at) == object$nobs + length(object$na.action) &&
+      !isFALSE(elementwise)) {
+    at <- at[-object$na.action]
+  }
+  .gkwq_pad(object, .gkwq_predict(object, NULL, type, at, tau, elementwise))
+}
 
+## Predictions for `newdata`, or for the rows used in the fit.
+.gkwq_predict <- function(object, newdata = NULL, type = "quantile", at = NULL,
+                          tau = NULL, elementwise = NULL,
+                          na.action = stats::na.pass) {
   if (type == "terms") {
     return(.gkwq_predict_terms(object, newdata, na.action = na.action))
   }
