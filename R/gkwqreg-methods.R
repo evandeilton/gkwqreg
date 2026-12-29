@@ -77,9 +77,10 @@
 #'   call and returns the new fit; if `FALSE` it returns the unevaluated call,
 #'   which is useful for inspection or for deferred evaluation.
 #' @param ... For `update()`, further named arguments replacing those of the
-#'   original call. Their values are stored in the new call; `subset`, `weights`
-#'   and `offset` are stored as written when they name columns of `data`. Unused
-#'   by the other methods.
+#'   original call; `NULL` restores a default. Their values are stored in the new
+#'   call. `subset`, `weights` and `offset` are read in `data` first, and are
+#'   stored as written when they use only its columns. Unused by the other
+#'   methods.
 #'
 #' @return
 #' * `coef()`: a named numeric vector. The whole stacked vector, with names
@@ -674,6 +675,15 @@ model.matrix.gkwqreg <- function(object, part = "mu", ...) {
 #' @export
 getCall.gkwqreg <- function(x, ...) x$call
 
+## Variables of an expression, without the names that follow `$` or `@`.
+.gkwq_variables <- function(e) {
+  if (is.name(e)) return(as.character(e))
+  if (!is.call(e)) return(character(0))
+  args <- as.list(e)[-1L]
+  if (is.name(e[[1L]]) && as.character(e[[1L]]) %in% c("$", "@")) args <- args[1L]
+  unlist(lapply(args, .gkwq_variables), use.names = FALSE)
+}
+
 #' @rdname gkwqreg-extractors
 #' @export
 update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
@@ -685,8 +695,9 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
     call$formula <- stats::update(old, formula.)
   }
   ## The call keeps the value of each argument, so that a fit updated inside a
-  ## function can be refitted outside it. `subset`, `weights` and `offset` stay
-  ## as expressions when they name columns of `data`.
+  ## function can be refitted outside it. `subset`, `weights` and `offset` are
+  ## read in `data` first, and stay as expressions when made of its columns only.
+  env <- parent.frame()
   extras <- as.list(substitute(list(...)))[-1L]
   if (length(extras)) {
     nms <- names(extras)
@@ -695,15 +706,23 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
            call. = FALSE)
     }
     i <- match("data", nms)
-    columns <- names(if (is.na(i)) {
-      tryCatch(eval(call$data, parent.frame()), error = function(e) NULL)
+    data <- if (is.na(i)) {
+      tryCatch(eval(call$data, env), error = function(e) NULL)
     } else {
       ...elt(i)
-    })
+    }
     for (k in seq_along(extras)) {
-      by_column <- nms[k] %in% c("subset", "weights", "offset") &&
-        any(all.vars(extras[[k]]) %in% columns)
-      call[nms[k]] <- list(if (by_column) extras[[k]] else ...elt(k))
+      e <- extras[[k]]
+      in_data <- .gkwq_variables(e) %in% names(data)
+      value <- if (!nms[k] %in% c("subset", "weights", "offset") || !any(in_data)) {
+        ...elt(k)
+      } else if (all(in_data)) {
+        e
+      } else {
+        tryCatch(eval(e, data, env), error = function(err) e)
+      }
+      ## NULL removes the argument, which restores its default
+      if (is.null(value)) call[[nms[k]]] <- NULL else call[nms[k]] <- list(value)
     }
   }
   if (evaluate) eval(call, parent.frame()) else call

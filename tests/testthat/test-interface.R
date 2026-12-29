@@ -136,6 +136,27 @@ test_that("a fit updated inside a function can be refitted outside it", {
   z <- rep(9, 120)
   expect_equal(update(f, weights = z)$weights, dat$z)
   expect_error(update(f, . ~ ., 0.3), "must be named")
+  ## columns of another data set, and a column beside a local variable
+  other <- function(send) {
+    dd <- data.frame(z = rep(1:2, 60))
+    send(f, weights = dd$z)
+  }
+  for (send in list(update, via)) {
+    h <- other(send)
+    expect_equal(h$weights, rep(1:2, 60))
+    expect_equal(update(h, . ~ . + z)$weights, rep(1:2, 60))
+  }
+  cut_at <- function(at) update(f, subset = z > at)
+  h <- cut_at(0.4)
+  expect_equal(nobs(update(h, . ~ . + z)), sum(dat$z > 0.4))
+  ## the expression follows a change of data
+  h <- update(update(f, subset = z > 0.5), data = dat[1:80, ])
+  expect_equal(nobs(h), sum(dat$z[1:80] > 0.5))
+  ## NULL restores the default
+  h <- update(f, tau = 0.3, control = gkwq_control(maxit = 77))
+  h <- update(h, tau = NULL, control = NULL)
+  expect_equal(h$tau, 0.5)
+  expect_equal(h$control$maxit, gkwq_control()$maxit)
 })
 
 test_that("a fit taken from a multi-level object stands on its own", {

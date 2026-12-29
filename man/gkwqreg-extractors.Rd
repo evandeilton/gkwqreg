@@ -54,9 +54,10 @@ returns the whole stacked coefficient vector. \code{terms()} and
 \code{model.matrix()} take exactly one part and default to \code{"mu"}.}
 
 \item{...}{For \code{update()}, further named arguments replacing those of the
-original call. Their values are stored in the new call; \code{subset}, \code{weights}
-and \code{offset} are stored as written when they name columns of \code{data}. Unused
-by the other methods.}
+original call; \code{NULL} restores a default. Their values are stored in the new
+call. \code{subset}, \code{weights} and \code{offset} are read in \code{data} first, and are
+stored as written when they use only its columns. Unused by the other
+methods.}
 
 \item{k}{The penalty per parameter in \code{AIC()}. The default \code{k = 2} gives the
 usual Akaike criterion. \code{k = log(nobs(object))} reproduces \code{BIC()} for an
