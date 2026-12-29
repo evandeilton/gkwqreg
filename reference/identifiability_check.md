@@ -37,8 +37,9 @@ An object of class `"gkwq_identifiability"`, a list with
   a data frame with one row per stratum: `stratum`, the shapes it
   `confounds`, the function `through` which they enter the law, the
   smallest and largest distance over the sample (`min_dist`,
-  `max_dist`), the share of observations within `tol` (`share_near`),
-  the Wald statistic `z` (the one of largest absolute value among the
+  `max_dist`), the weighted share of observations within `tol`
+  (`share_near`; rows with zero weight are left out of all three), the
+  Wald statistic `z` (the one of largest absolute value among the
   conditions, `NA` when one of them has none) and the flag `near`.
 
 - `near`:

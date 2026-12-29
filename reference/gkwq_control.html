@@ -140,7 +140,7 @@ quantities, which is a fixed constant.</p></dd>
 
 
 <dt id="arg-vcov-type">vcov_type<a class="anchor" aria-label="anchor" href="#arg-vcov-type"></a></dt>
-<dd><p>Default covariance reported by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>: <code>"observed"</code>
+<dd><p>Default covariance of the fit (see below): <code>"observed"</code>
 inverts the observed information, <code>"expected"</code> is a synonym for it, and
 <code>"sandwich"</code> builds the empirical sandwich from per-observation scores.</p></dd>
 
@@ -322,8 +322,11 @@ pinned at zero.</p>
     <h2 id="the-covariance-matrix">The covariance matrix<a class="anchor" aria-label="anchor" href="#the-covariance-matrix"></a></h2>
 
 
-<p><code>vcov_type</code> sets the estimator that <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> reports by default;
-<code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code> can always be asked for another one after the fact.
+<p><code>vcov_type</code> sets the estimator behind the standard errors of the fit: the
+default of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code>, the Wald intervals of
+<code><a href="confint.gkwqreg.html">confint.gkwqreg()</a></code>, <code><a href="marginal_effects.html">marginal_effects()</a></code> and <code><a href="quantile_process.html">quantile_process()</a></code>. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>
+can always be asked for another one after the fact. The components <code>se</code> and
+<code>vcov</code> of the fit always hold the observed-information version.
 <code>"observed"</code>, the default, is the inverse observed information,
 computed by <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code> on the automatic-differentiation gradient;
 <code>"expected"</code> is accepted as a synonym and stored as <code>"observed"</code>, so that

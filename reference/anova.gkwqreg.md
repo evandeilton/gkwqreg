@@ -68,10 +68,10 @@ are
 
   the upper-tail chi-squared probability; `NA` in the first row,
   wherever `Chi Df` is not positive (see *What this method refuses, and
-  why*), wherever the two families being compared are not nested (see
-  *The families are genuinely nested*), and wherever the log-likelihood
-  falls despite an increase in `Df`, which signals a fit that has not
-  converged rather than evidence about the data.
+  why*), wherever the two models being compared are not nested, in
+  family or in covariates, and wherever the log-likelihood falls despite
+  an increase in `Df`, which signals a fit that has not converged rather
+  than evidence about the data.
 
 The [`print()`](https://rdrr.io/r/base/print.html) method formats the
 table through
@@ -100,9 +100,11 @@ itself, it is comparable down the whole table and requires no nesting.
 
 With more than two fits the table is **sequential**: after sorting by
 dimension, each row is tested against the row immediately above it,
-never against the first row. Nothing verifies that consecutive rows
-really are nested; that remains the analyst's judgment, and the map in
-the next section is the guide.
+never against the first row. Consecutive rows are checked for nesting:
+the families as in the map of the next section, and in every part the
+covariates, links and offsets of the smaller fit within those of the
+larger one. Fits that do not keep their model frame (`model = FALSE`)
+are checked by family only, with a warning.
 
 ## The families are genuinely nested
 
@@ -154,11 +156,10 @@ or
 [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md),
 not here.
 
-A practical corollary of the anchor guard is that `"mc"` admits only the
-`lambda` anchor and `"beta"` only the `gamma` anchor, whereas every
-Kumaraswamy member defaults to `beta`. Those two families therefore
-cannot reach this method in company with a Kumaraswamy member at all,
-even where the nesting exists on paper.
+The anchor guard limits which nested pairs can be tested. `"mc"` admits
+only the `lambda` anchor, so it is comparable with `"gkw"` fitted with
+`anchor = "lambda"`. `"beta"` admits only the `gamma` anchor, which no
+other family has.
 
 ## A caution at the boundary
 
@@ -171,8 +172,11 @@ mixture with an atom at zero (Chernoff 1954; Self and Liang 1987), so
 the p-value reported here is conservative and errs toward keeping the
 smaller model. Its signature in practice is an \\LR\\ of essentially
 zero with a p-value close to one, as in the third row of the example
-below. Restrictions setting \\\gamma\\ or \\\lambda\\ to 1 are interior
-and need no such caveat.
+below. An \\LR\\ between \\-10^{-3}\\ and zero is the tolerance of the
+optimizer and is set to zero.
+[`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+gives a p-value that accounts for the boundary. Restrictions setting
+\\\gamma\\ or \\\lambda\\ to 1 are interior and need no such caveat.
 
 ## What this method refuses, and why
 
@@ -192,6 +196,8 @@ that a generic likelihood-ratio routine written for other model classes
 has no way to know this and will happily report a significant result;
 see
 [`lrtest()`](https://evandeilton.github.io/gkwqreg/reference/lrtest.md).
+
+Fits with different responses or different weights are refused as well.
 
 **Fits with different anchors.** Two anchors on the same data give
 *non-nested models of equal dimension*. Neither is a restriction of the

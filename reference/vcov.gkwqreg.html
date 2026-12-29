@@ -53,7 +53,7 @@ the observed information alone or in sandwich form.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'gkwqreg'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observed"</span>, <span class="st">"expected"</span>, <span class="st">"sandwich"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -65,8 +65,10 @@ the observed information alone or in sandwich form.</p>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Which covariance estimator to return; see the table below.
-Partial matching applies. All three require that the fit carried out the
+<dd><p>Which covariance estimator to return: <code>"observed"</code>, <code>"expected"</code>
+or <code>"sandwich"</code>; see the table. Partial matching applies. <code>NULL</code>, the
+default, is the <code>vcov_type</code> set through <code><a href="gkwq_control.html">gkwq_control()</a></code> in the fit, which
+is <code>"observed"</code> unless changed. All three require that the fit carried out the
 Hessian computation, that is, <code>control = gkwq_control(hessian = TRUE)</code>,
 which is the default; otherwise the function errors with instructions to
 refit. Coefficients on a bound set through
@@ -118,6 +120,9 @@ right, at the cost of a noisier estimate in small samples. A large gap
 between the two is itself informative: under correct specification the
 information equality makes them agree up to sampling error, so a systematic
 discrepancy is evidence against the family.</p>
+<p>With prior weights the score \(s_i\) includes \(w_i\) and each row is one
+unit, so the sandwich form suits sampling weights and not replication
+counts; see the section <em>Weights</em> of <code><a href="gkwqreg.html">gkwqreg()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="why-the-whole-matrix-matters">Why the whole matrix matters<a class="anchor" aria-label="anchor" href="#why-the-whole-matrix-matters"></a></h2>
@@ -162,7 +167,7 @@ table.</p></div>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">V</span><span class="op">)</span>                              <span class="co"># "mu:(Intercept)" ... "alpha:x1"</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "mu:(Intercept)"    "mu:x1"             "mu:x21"           </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [4] "alpha:(Intercept)" "alpha:x1"         </span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">V</span>, <span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># TRUE, by construction</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">V</span>, <span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># TRUE: the default of gkwq_control()</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## -- the quantile block is NOT orthogonal to the nuisance block ----------</span></span></span>

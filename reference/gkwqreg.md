@@ -113,7 +113,7 @@ gkwqreg(
   Optional prior weights \\w_i\\, entering the likelihood as multipliers
   of the per-observation log-density; the reported check loss is
   weighted to match. May name a column of `data`. Negative weights are
-  an error.
+  an error. See the section *Weights* for how each method reads them.
 
 - offset:
 
@@ -529,6 +529,33 @@ evaluated without the `eps_mu` clamp, so a fitted quantile can round to
 `"loglog"` is the parameter-free link \\\log(-\log \mu)\\, available
 with every anchor. Under the `"alpha"` anchor it is the canonical link,
 and the fit is made and reported as `"canonical"`.
+
+## Weights
+
+Prior weights multiply the log-density contributions, and quantities
+derived from the likelihood read them as replication counts: a row of
+weight \\w_i\\ counts as \\w_i\\ equal observations in
+[`logLik()`](https://rdrr.io/r/stats/logLik.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html), the observed information
+and the standard errors based on it, in
+[`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+and in
+[`coverage_table()`](https://evandeilton.github.io/gkwqreg/reference/coverage_table.md).
+The sandwich covariance (see
+[`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md)),
+[`slope_equality_test()`](https://evandeilton.github.io/gkwqreg/reference/slope_equality_test.md)
+and
+[`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md)
+treat each row as one independent unit instead, as the sandwich package
+does. That suits sampling weights, for which the standard errors from
+the observed information are not valid; there use
+`vcov_type = "sandwich"` in
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+which is unchanged when all weights are multiplied by a constant. For
+counts, expand the rows to get the row-wise methods right. Averages over
+the sample, as in
+[`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+and [`summary()`](https://rdrr.io/r/base/summary.html), are weighted.
 
 ## The anchor is a modeling choice
 

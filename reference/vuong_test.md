@@ -92,14 +92,14 @@ Write \\\ell\_{ki}(\hat\theta_k)\\ for the log-density of observation
 = 1, \ldots, n,\$\$
 
 with \\n\\ the number of rows. Prior weights \\w_i\\ are read as
-replication counts, as in the rest of the package: a row of weight
-\\w_i\\ stands for \\w_i\\ equal observations, the sample size is \\N =
-\sum_i w_i\\, and the test is the one the replicated rows would give.
-Without weights \\w_i = 1\\ and \\N = n\\. Multiplying every weight by a
-constant therefore changes the statistic, because it changes the amount
-of data the weights declare; weights that are not counts, such as
-sampling weights, do not give a valid reference here. Rows with zero
-weight are left out.
+replication counts, as in the likelihood: a row of weight \\w_i\\ stands
+for \\w_i\\ equal observations, the sample size is \\N = \sum_i w_i\\,
+and the test is the one the replicated rows would give. Without weights
+\\w_i = 1\\ and \\N = n\\. Multiplying every weight by a constant
+therefore changes the statistic, because it changes the amount of data
+the weights declare; weights that are not counts, such as sampling
+weights, do not give a valid reference here. Rows with zero weight are
+left out.
 
 With `correction = TRUE` these differences are shifted by the
 per-observation share of the dimension penalty,
@@ -174,12 +174,18 @@ so the identity holds with and without weights.
 ## When this test does not apply
 
 The standard normal reference requires the two models to be *strictly*
-non-nested. For a genuinely nested pair, one family restricting another,
-the variance \\s^2\\ tends to zero under the null and the limit of \\Z\\
-is not normal; the correct reference there is chi-squared, which is what
+non-nested. For a genuinely nested pair, one family or one set of
+covariates restricting another, the variance \\s^2\\ tends to zero under
+the null and the limit of \\Z\\ is not normal; the correct reference
+there is chi-squared, which is what
 [`anova.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/anova.gkwqreg.md)
-uses. Use [`anova()`](https://rdrr.io/r/stats/anova.html) for a nested
-pair and this function for everything else.
+uses. The function stops for a nested pair. Two models can also overlap:
+`"ekw"` and `"bkw"` with the same covariates both contain `"kw"`, and
+`y ~ x1` and `y ~ x2` both contain `y ~ 1`. When the truth lies in the
+common part, \\s^2\\ tends to zero again and the test rejects far too
+often. For such a pair, first reject the common submodel with
+[`anova()`](https://rdrr.io/r/stats/anova.html); only then does the
+p-value have its meaning.
 
 The two fits must also share the quantile level and the number of
 observations, both of which are checked. Fits at different levels answer
@@ -187,18 +193,21 @@ different questions and their likelihoods are not commensurable; fits on
 different samples give differences \\m_i\\ that are not paired.
 
 Three further situations stop with an error rather than returning a
-value. Comparing a fit with itself – the same family, anchor,
-covariates, links, link scales and offsets in every part – is refused,
-since there would then be no second model left for the test to weigh
-against the first; differing in any of those (for instance, two link
-functions on the same family and covariates) remains a valid non-nested
-comparison. Separately, if the per-observation differences \\m_i\\
-(\\\tilde m_i\\ under `correction = TRUE`) happen to be numerically
-constant across every observation, their sample variance \\s^2\\ is zero
-and \\Z\\ is `0/0`: an undefined statistic, not a tie, so the function
-stops rather than report one, as it does when a log-likelihood
-contribution is not finite. Finally, weights that sum to one or less are
-refused, since read as counts they hold no sample to test.
+value. Comparing a model with itself – the same family, anchor, links,
+link scales and offsets, and covariates that span the same space in
+every part – is refused, since there would then be no second model left
+for the test to weigh against the first; differing in any of those (for
+instance, two link functions on the same family and covariates) remains
+a valid non-nested comparison, unless the smaller model has a free value
+at each covariate pattern, as with a factor or no covariates, where
+links and anchors only change the parametrization. Separately, if the
+per-observation differences \\m_i\\ (\\\tilde m_i\\ under
+`correction = TRUE`) happen to be numerically constant across every
+observation, their sample variance \\s^2\\ is zero and \\Z\\ is `0/0`:
+an undefined statistic, not a tie, so the function stops rather than
+report one, as it does when a log-likelihood contribution is not finite.
+Finally, weights that sum to one or less are refused, since read as
+counts they hold no sample to test.
 
 A fit that did not report convergence is accepted with a warning.
 

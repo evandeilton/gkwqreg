@@ -102,7 +102,8 @@ ignored when <code>at = "observed"</code>.</p></dd>
 <dd><p>Optional covariance matrix for the full stacked coefficient
 vector, dimensioned and named as <code>vcov(object)</code>. Typical choices are
 <code>vcov(object, type = "sandwich")</code> or a clustered matrix such as
-<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code> the model-based <code>vcov(object)</code> is used,
+<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovCL.html" class="external-link">sandwich::vcovCL()</a></code>. When <code>NULL</code>, <code>vcov(object)</code> is used, whose type
+is the one chosen in <code><a href="gkwq_control.html">gkwq_control()</a></code>,
 and if that is unavailable the standard errors come back as <code>NA</code> rather
 than the function failing. An effect whose variance under this matrix is not
 positive also gets <code>NA</code>, with a warning.</p></dd>

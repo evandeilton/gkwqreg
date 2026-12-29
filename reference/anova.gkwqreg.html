@@ -111,8 +111,8 @@ first row.</p></dd>
 <dt><code>Pr(&gt;Chisq)</code></dt>
 <dd><p>the upper-tail chi-squared probability; <code>NA</code> in the
 first row, wherever <code>Chi Df</code> is not positive (see <em>What this method
-refuses, and why</em>), wherever the two families being compared are not
-nested (see <em>The families are genuinely nested</em>), and wherever the
+refuses, and why</em>), wherever the two models being compared are not
+nested, in family or in covariates, and wherever the
 log-likelihood falls despite an increase in <code>Df</code>, which signals a fit
 that has not converged rather than evidence about the data.</p></dd>
 
@@ -137,9 +137,11 @@ reports \(-2\ell(\hat\theta) + 2p\) for each row; unlike the test itself,
 it is comparable down the whole table and requires no nesting.</p>
 <p>With more than two fits the table is <strong>sequential</strong>: after sorting by
 dimension, each row is tested against the row immediately above it, never
-against the first row. Nothing verifies that consecutive rows really are
-nested; that remains the analyst's judgment, and the map in the next section
-is the guide.</p>
+against the first row. Consecutive rows are checked for nesting: the families
+as in the map of the next section, and in every part the covariates, links
+and offsets of the smaller fit within those of the larger one. Fits that do
+not keep their model frame (<code>model = FALSE</code>) are checked by family only, with
+a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="the-families-are-genuinely-nested">The families are genuinely nested<a class="anchor" aria-label="anchor" href="#the-families-are-genuinely-nested"></a></h2>
@@ -169,11 +171,10 @@ should be refitted or discarded. Second, not every pair of families is
 nested: <code>"kw"</code> and <code>"mc"</code>, for instance, restrict disjoint sets of
 parameters and neither contains the other. Such a pair belongs to
 <code><a href="vuong_test.html">vuong_test()</a></code> or <code><a href="compare_families.html">compare_families()</a></code>, not here.</p>
-<p>A practical corollary of the anchor guard is that <code>"mc"</code> admits only the
-<code>lambda</code> anchor and <code>"beta"</code> only the <code>gamma</code> anchor, whereas every
-Kumaraswamy member defaults to <code>beta</code>. Those two families therefore cannot
-reach this method in company with a Kumaraswamy member at all, even where
-the nesting exists on paper.</p>
+<p>The anchor guard limits which nested pairs can be tested. <code>"mc"</code> admits only
+the <code>lambda</code> anchor, so it is comparable with <code>"gkw"</code> fitted with
+<code>anchor = "lambda"</code>. <code>"beta"</code> admits only the <code>gamma</code> anchor, which no other
+family has.</p>
     </div>
     <div class="section level2">
     <h2 id="a-caution-at-the-boundary">A caution at the boundary<a class="anchor" aria-label="anchor" href="#a-caution-at-the-boundary"></a></h2>
@@ -187,7 +188,10 @@ is not chi-squared on one degree of freedom but a mixture with an atom at
 zero (Chernoff 1954; Self and Liang 1987), so the p-value reported here is
 conservative and errs toward keeping the smaller model. Its signature in
 practice is an \(LR\) of essentially zero with a p-value close to one, as
-in the third row of the example below. Restrictions setting \(\gamma\) or
+in the third row of the example below. An \(LR\) between \(-10^{-3}\) and
+zero is the tolerance of the optimizer and is set to zero. <code><a href="boot_lrtest.html">boot_lrtest()</a></code>
+gives a p-value that accounts for the boundary. Restrictions setting
+\(\gamma\) or
 \(\lambda\) to 1 are interior and need no such caveat.</p>
     </div>
     <div class="section level2">
@@ -207,6 +211,7 @@ is a difference between the fit of one model to one target and another model
 to another target. Note that a generic likelihood-ratio routine written for
 other model classes has no way to know this and will happily report a
 significant result; see <code><a href="lrtest.html">lrtest()</a></code>.</p>
+<p>Fits with different responses or different weights are refused as well.</p>
 <p><strong>Fits with different anchors.</strong> Two anchors on the same data give
 <em>non-nested models of equal dimension</em>. Neither is a restriction of the
 other, so no null hypothesis relates them; and \(p_1 - p_0 = 0\) leaves no

@@ -145,7 +145,7 @@ not estimate them jointly, and it imposes no smoothness or monotonicity across
 <p>The bands are pointwise Wald intervals computed level by level,
 \(\hat{\beta}_j(\tau) \pm z_{1 - (1 - \texttt{level})/2}\,
 \mathrm{se}\{\hat{\beta}_j(\tau)\}\),
-from each fit's own observed information. Three consequences follow and none of
+with the standard errors of each fit's own <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>. Three consequences follow and none of
 them should be glossed over when the picture is presented. The bands are
 pointwise in \(\tau\) and not simultaneous, so a band that excludes zero
 at one level out of the nineteen in the default grid is not evidence at the

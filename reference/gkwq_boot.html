@@ -154,7 +154,9 @@ the formula, and inline covariate transformations such as <code><a href="https:/
 the estimator it actually is, and pairs resamples that lose full column rank
 on the positive-weight rows (for instance by dropping a rare factor level)
 are recorded as failed replicates rather than silently altering the model
-dimension.</p>
+dimension. A row is one unit whatever its weight, in both types: weights that
+are counts understate the information in the sample, so expand the rows first
+(see the section <em>Weights</em> of <code><a href="gkwqreg.html">gkwqreg()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="why-pairs-is-the-default">Why pairs is the default<a class="anchor" aria-label="anchor" href="#why-pairs-is-the-default"></a></h2>

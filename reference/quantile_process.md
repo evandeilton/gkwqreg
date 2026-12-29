@@ -107,15 +107,16 @@ imposes no smoothness or monotonicity across \\\tau\\.
 
 The bands are pointwise Wald intervals computed level by level,
 \\\hat{\beta}\_j(\tau) \pm z\_{1 - (1 - \texttt{level})/2}\\
-\mathrm{se}\\\hat{\beta}\_j(\tau)\\\\, from each fit's own observed
-information. Three consequences follow and none of them should be
-glossed over when the picture is presented. The bands are pointwise in
-\\\tau\\ and not simultaneous, so a band that excludes zero at one level
-out of the nineteen in the default grid is not evidence at the nominal
-level for the process as a whole. They ignore the dependence between
-levels, which is substantial because every fit uses the same rows. And
-they are symmetric on the coefficient scale, which is the scale of the
-linear predictor, not of the quantile; use
+\mathrm{se}\\\hat{\beta}\_j(\tau)\\\\, with the standard errors of each
+fit's own [`vcov()`](https://rdrr.io/r/stats/vcov.html). Three
+consequences follow and none of them should be glossed over when the
+picture is presented. The bands are pointwise in \\\tau\\ and not
+simultaneous, so a band that excludes zero at one level out of the
+nineteen in the default grid is not evidence at the nominal level for
+the process as a whole. They ignore the dependence between levels, which
+is substantial because every fit uses the same rows. And they are
+symmetric on the coefficient scale, which is the scale of the linear
+predictor, not of the quantile; use
 [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
 for statements about the response.
 

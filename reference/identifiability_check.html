@@ -84,7 +84,8 @@ constant over the sample.</p></dd>
 <dd><p>a data frame with one row per stratum: <code>stratum</code>, the
 shapes it <code>confounds</code>, the function <code>through</code> which they enter the law,
 the smallest and largest distance over the sample (<code>min_dist</code>,
-<code>max_dist</code>), the share of observations within <code>tol</code> (<code>share_near</code>), the
+<code>max_dist</code>), the weighted share of observations within <code>tol</code>
+(<code>share_near</code>; rows with zero weight are left out of all three), the
 Wald statistic <code>z</code> (the one of largest absolute value among the
 conditions, <code>NA</code> when one of them has none) and the flag <code>near</code>.</p></dd>
 

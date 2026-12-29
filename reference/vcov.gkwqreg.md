@@ -8,7 +8,7 @@ from the observed information alone or in sandwich form.
 
 ``` r
 # S3 method for class 'gkwqreg'
-vcov(object, type = c("observed", "expected", "sandwich"), ...)
+vcov(object, type = NULL, ...)
 ```
 
 ## Arguments
@@ -20,9 +20,12 @@ vcov(object, type = c("observed", "expected", "sandwich"), ...)
 
 - type:
 
-  Which covariance estimator to return; see the table below. Partial
-  matching applies. All three require that the fit carried out the
-  Hessian computation, that is,
+  Which covariance estimator to return: `"observed"`, `"expected"` or
+  `"sandwich"`; see the table. Partial matching applies. `NULL`, the
+  default, is the `vcov_type` set through
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+  in the fit, which is `"observed"` unless changed. All three require
+  that the fit carried out the Hessian computation, that is,
   `control = gkwq_control(hessian = TRUE)`, which is the default;
   otherwise the function errors with instructions to refit. Coefficients
   on a bound set through
@@ -85,6 +88,11 @@ itself informative: under correct specification the information equality
 makes them agree up to sampling error, so a systematic discrepancy is
 evidence against the family.
 
+With prior weights the score \\s_i\\ includes \\w_i\\ and each row is
+one unit, so the sandwich form suits sampling weights and not
+replication counts; see the section *Weights* of
+[`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md).
+
 ## Why the whole matrix matters
 
 The conditional quantile is **not** orthogonal to the remaining
@@ -132,7 +140,7 @@ dim(V)                                   # 5 x 5: three mu, two alpha
 rownames(V)                              # "mu:(Intercept)" ... "alpha:x1"
 #> [1] "mu:(Intercept)"    "mu:x1"             "mu:x21"           
 #> [4] "alpha:(Intercept)" "alpha:x1"         
-identical(V, vcov(fit, type = "observed"))   # TRUE, by construction
+identical(V, vcov(fit, type = "observed"))   # TRUE: the default of gkwq_control()
 #> [1] TRUE
 
 ## -- the quantile block is NOT orthogonal to the nuisance block ----------

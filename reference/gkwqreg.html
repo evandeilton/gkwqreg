@@ -173,7 +173,7 @@ an expression that cannot be evaluated is an error.</p></dd>
 <dd><p>Optional prior weights \(w_i\), entering the likelihood as
 multipliers of the per-observation log-density; the reported check loss is
 weighted to match. May name a column of <code>data</code>. Negative weights are an
-error.</p></dd>
+error. See the section <em>Weights</em> for how each method reads them.</p></dd>
 
 
 <dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
@@ -502,6 +502,24 @@ implicit <code>"gamma"</code> anchor of the <code>"beta"</code> family has no ca
 <p><code>"loglog"</code> is the parameter-free link \(\log(-\log \mu)\), available with
 every anchor. Under the <code>"alpha"</code> anchor it is the canonical link, and the
 fit is made and reported as <code>"canonical"</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="weights">Weights<a class="anchor" aria-label="anchor" href="#weights"></a></h2>
+
+
+<p>Prior weights multiply the log-density contributions, and quantities derived
+from the likelihood read them as replication counts: a row of weight
+\(w_i\) counts as \(w_i\) equal observations in <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, the
+observed information and the standard errors based on it, in
+<code><a href="vuong_test.html">vuong_test()</a></code> and in <code><a href="coverage_table.html">coverage_table()</a></code>. The sandwich covariance (see
+<code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code>), <code><a href="slope_equality_test.html">slope_equality_test()</a></code> and <code><a href="gkwq_boot.html">gkwq_boot()</a></code> treat each row
+as one independent unit instead, as the <span class="pkg">sandwich</span> package does. That
+suits sampling weights, for which the standard errors from the observed
+information are not valid; there use <code>vcov_type = "sandwich"</code> in
+<code><a href="gkwq_control.html">gkwq_control()</a></code>, which is unchanged when all weights are multiplied by a
+constant. For counts, expand the rows to get the row-wise methods right.
+Averages over the sample, as in <code><a href="marginal_effects.html">marginal_effects()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, are
+weighted.</p>
     </div>
     <div class="section level2">
     <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a></h2>

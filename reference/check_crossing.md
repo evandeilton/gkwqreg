@@ -81,7 +81,8 @@ An object of class `"gkwq_crossing"`, a list with components
 
 - `frac`:
 
-  `n_crossing` divided by the number of rows.
+  share of the rows with a crossing, weighted by the prior weights of
+  the fit when `newdata` is not given.
 
 - `which`:
 

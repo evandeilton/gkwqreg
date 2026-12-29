@@ -45,6 +45,35 @@
 - Rows with zero weight have no effect on the fit, whatever their
   covariates hold. An extreme value there could leave the log-likelihood
   as `NaN`.
+- [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  stops when one model is contained in the other through its covariates,
+  as `y ~ x` in `y ~ x + z`; it returned a p-value that favored the
+  smaller model too often. The help page explains overlapping models.
+- [`anova()`](https://rdrr.io/r/stats/anova.html) checks that
+  covariates, links and offsets are nested, and refuses fits with
+  different responses or weights. A likelihood-ratio statistic that is
+  negative only by optimizer tolerance, common when `delta = 0`, is zero
+  instead of a warning.
+  [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  stops when the models are not nested.
+- [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+  and
+  [`quantile_process()`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md)
+  use the `vcov_type` of
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+  as [`summary()`](https://rdrr.io/r/base/summary.html) did. This
+  changes the results of fits with `vcov_type = "sandwich"`.
+- With unequal weights,
+  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md),
+  the parameter and residual summaries of
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md),
+  [`check_crossing()`](https://evandeilton.github.io/gkwqreg/reference/check_crossing.md)
+  and the starting values use weighted averages.
+  [`?gkwqreg`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+  has a section on weights.
 
 ## gkwqreg 0.2.4
 

@@ -83,18 +83,19 @@ for that.
 |  |  |  |  |
 |----|----|----|----|
 | `method` | Construction | Cost | Use when |
-| `"wald"` (default) | estimate plus or minus `z * se`, from the stored standard errors | free | the sample is large and the log-likelihood is close to quadratic |
+| `"wald"` (default) | estimate plus or minus `z * se`, from the standard errors of `vcov(object)` | free | the sample is large and the log-likelihood is close to quadratic |
 | `"profile"` | inversion of the `TMB` profile likelihood, one coefficient at a time | one profile per coefficient | the Wald approximation is suspect and the sample is small |
 | `"boot"` | percentile interval from [`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md) | `R` refits | the family may be misspecified, or the profile does not resolve |
 
-Wald intervals use `object$se`, the square roots of the diagonal of the
-stored observed-information inverse, and are therefore always symmetric
-about the estimate. This matters more here than in an ordinary
-generalized linear model: the conditional quantile is not orthogonal to
-the remaining parameters in the Cox-Reid sense, so the profile
-log-likelihood in a `mu` coefficient inherits curvature from the
-nuisance parameters and can be visibly asymmetric in small samples.
-Neither `"profile"` nor `"boot"` imposes symmetry.
+Wald intervals use the standard errors of `vcov(object)`, which follow
+the `vcov_type` chosen in
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+and are therefore always symmetric about the estimate. This matters more
+here than in an ordinary generalized linear model: the conditional
+quantile is not orthogonal to the remaining parameters in the Cox-Reid
+sense, so the profile log-likelihood in a `mu` coefficient inherits
+curvature from the nuisance parameters and can be visibly asymmetric in
+small samples. Neither `"profile"` nor `"boot"` imposes symmetry.
 
 `"boot"` passes `...` through to
 [`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md),

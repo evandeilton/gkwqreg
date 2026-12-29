@@ -94,10 +94,9 @@ gkwq_control(
 
 - vcov_type:
 
-  Default covariance reported by
-  [`summary()`](https://rdrr.io/r/base/summary.html): `"observed"`
-  inverts the observed information, `"expected"` is a synonym for it,
-  and `"sandwich"` builds the empirical sandwich from per-observation
+  Default covariance of the fit (see below): `"observed"` inverts the
+  observed information, `"expected"` is a synonym for it, and
+  `"sandwich"` builds the empirical sandwich from per-observation
   scores.
 
 - hessian:
@@ -295,11 +294,18 @@ the optimizer stalls with one shape parameter pinned at zero.
 
 ## The covariance matrix
 
-`vcov_type` sets the estimator that
-[`summary()`](https://rdrr.io/r/base/summary.html) reports by default;
-[`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md)
-can always be asked for another one after the fact. `"observed"`, the
-default, is the inverse observed information, computed by
+`vcov_type` sets the estimator behind the standard errors of the fit:
+the default of [`summary()`](https://rdrr.io/r/base/summary.html),
+[`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md),
+the Wald intervals of
+[`confint.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/confint.gkwqreg.md),
+[`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+and
+[`quantile_process()`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md).
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) can always be asked for
+another one after the fact. The components `se` and `vcov` of the fit
+always hold the observed-information version. `"observed"`, the default,
+is the inverse observed information, computed by
 [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html) on the
 automatic-differentiation gradient; `"expected"` is accepted as a
 synonym and stored as `"observed"`, so that scripts written against
