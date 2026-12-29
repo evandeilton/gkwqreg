@@ -149,9 +149,19 @@ test_that("a fit updated inside a function can be refitted outside it", {
   cut_at <- function(at) update(f, subset = z > at)
   h <- cut_at(0.4)
   expect_equal(nobs(update(h, . ~ . + z)), sum(dat$z > 0.4))
-  ## the expression follows a change of data
-  h <- update(update(f, subset = z > 0.5), data = dat[1:80, ])
-  expect_equal(nobs(h), sum(dat$z[1:80] > 0.5))
+  ## the expression follows a change of data, here the rows in reverse
+  back <- dat[120:1, ]
+  g <- update(h, data = back)
+  expect_equal(g$y, back$y[back$z > 0.4], ignore_attr = TRUE)
+  by_two <- function(k) update(f, weights = z * k)
+  expect_equal(update(by_two(2), data = back)$weights, 2 * back$z)
+  ## an argument of a function in the expression is not a local variable
+  v <- 7
+  g <- update(f, weights = vapply(z, function(v) v + 1, 0))
+  expect_equal(g$weights, dat$z + 1)
+  ## a matrix column, with an empty index
+  dat$M <- cbind(dat$z, dat$x)
+  expect_equal(nobs(update(f, subset = M[, 1] > 0.5)), sum(dat$z > 0.5))
   ## NULL restores the default
   h <- update(f, tau = 0.3, control = gkwq_control(maxit = 77))
   h <- update(h, tau = NULL, control = NULL)

@@ -56,7 +56,7 @@ returns the whole stacked coefficient vector. \code{terms()} and
 \item{...}{For \code{update()}, further named arguments replacing those of the
 original call; \code{NULL} restores a default. Their values are stored in the new
 call. \code{subset}, \code{weights} and \code{offset} are read in \code{data} first, and are
-stored as written when they use only its columns. Unused by the other
+stored as expressions when they name its columns. Unused by the other
 methods.}
 
 \item{k}{The penalty per parameter in \code{AIC()}. The default \code{k = 2} gives the
