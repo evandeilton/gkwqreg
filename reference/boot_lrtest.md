@@ -61,15 +61,20 @@ replicates kept and the bootstrap p-value, and the additional components
 ## Details
 
 Responses are drawn from the fitted null law given the observed
-covariates. Without `starts`, each replicate refits the two models from
-the original estimates, and from the default starting values if that
-fails or leaves the larger model below the smaller one. A larger model
-that is still below the smaller one, in a replicate or in the observed
-statistic, is refitted from the estimates of the smaller one when the
-two share the anchor and the links, and the likelihood that refit
-attains counts even without convergence. A replicate in which a model
-converges from none of its starting values is dropped; the p-value is
-`(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a
+covariates. A draw that rounds to exactly 0 or 1 is moved to `eps_y` or
+`1 - eps_y`, the limits of
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md).
+The replicate is dropped when the value stays at 0 or 1: with
+`eps_y = 0`, or with a draw at 1 and an `eps_y` so small that
+`1 - eps_y` is 1. Without `starts`, each replicate refits the two models
+from the original estimates, and from the default starting values if
+that fails or leaves the larger model below the smaller one. A larger
+model that is still below the smaller one, in a replicate or in the
+observed statistic, is refitted from the estimates of the smaller one
+when the two share the anchor and the links, and the likelihood that
+refit attains counts even without convergence. A replicate in which a
+model converges from none of its starting values is dropped; the p-value
+is `(1 + #{LR* >= LR}) / (B + 1)` over the `B` replicates kept, and a
 warning is issued when more than a tenth is dropped.
 
 The likelihood of the larger families can have several local maxima, one

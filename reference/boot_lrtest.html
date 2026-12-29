@@ -114,6 +114,10 @@ of replicates kept and the bootstrap p-value, and the additional components
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Responses are drawn from the fitted null law given the observed covariates.
+A draw that rounds to exactly 0 or 1 is moved to <code>eps_y</code> or <code>1 - eps_y</code>, the
+limits of <code><a href="gkwq_control.html">gkwq_control()</a></code>. The replicate is dropped when the value stays at
+0 or 1: with <code>eps_y = 0</code>, or with a draw at 1 and an <code>eps_y</code> so small that
+<code>1 - eps_y</code> is 1.
 Without <code>starts</code>, each replicate refits the two models from the original
 estimates, and from the default starting values if that fails or leaves the
 larger model below the smaller one. A larger model that is still below the

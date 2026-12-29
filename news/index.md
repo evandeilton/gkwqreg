@@ -109,6 +109,11 @@
   [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits return a
   table with one row per fit. Before, they returned the value of the
   first fit only.
+- `gkwq_boot(type = "parametric")` and
+  [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  keep a replicate in which a simulated response rounds to exactly 0 or
+  1, as happens when the fitted density is unbounded at that end.
+  Before, the replicate was dropped and counted as not converged.
 - [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
   shows the error message of a family that could not be fitted.
 - The documentation states when two anchors give the same model: when

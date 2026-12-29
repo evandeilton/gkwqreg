@@ -79,6 +79,8 @@
 <li>
 <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits return a table with one row per fit. Before, they returned the value of the first fit only.</li>
 <li>
+<code>gkwq_boot(type = "parametric")</code> and <code><a href="../reference/boot_lrtest.html">boot_lrtest()</a></code> keep a replicate in which a simulated response rounds to exactly 0 or 1, as happens when the fitted density is unbounded at that end. Before, the replicate was dropped and counted as not converged.</li>
+<li>
 <code><a href="../reference/compare_families.html">compare_families()</a></code> shows the error message of a family that could not be fitted.</li>
 <li>The documentation states when two anchors give the same model: when the nuisance parameters have a free value at every distinct covariate pattern. Regressing them on the same continuous covariates as the quantile brings the two models closer but does not make them equal.</li>
 </ul></div>

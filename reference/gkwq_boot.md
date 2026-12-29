@@ -161,6 +161,15 @@ one, so the resulting intervals are optimistic. The function warns if
 fewer than 90% of the replicates converge and stops if fewer than two
 do.
 
+A response drawn by `type = "parametric"` can round to exactly 0 or 1
+when the fitted density is unbounded at that end. Such a value is moved
+to `eps_y` or `1 - eps_y`, the limits of
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+to which a response inside the unit interval and beyond them is moved,
+and the replicate is kept. The replicate is dropped when the value stays
+at 0 or 1: with `eps_y = 0`, or with a draw at 1 and an `eps_y` so small
+that `1 - eps_y` is 1.
+
 ## What the output means
 
 With \\\hat\theta^{(r)}\\ the coefficient vector from replicate \\r\\

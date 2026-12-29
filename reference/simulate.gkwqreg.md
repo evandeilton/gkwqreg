@@ -81,6 +81,16 @@ of the fact that a single `gkwqreg` fit cannot produce crossing
 quantiles: the fitted quantiles are those of one proper distribution
 function, and this function samples from that distribution.
 
+A draw can round to exactly 0 or 1 when the fitted density is unbounded
+at that end, since no double lies between the draw and the boundary. The
+draws are returned as they are;
+[`gkwq_boot()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_boot.md)
+and
+[`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+move such a value to the `eps_y` limits of
+[`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
+before refitting.
+
 ## What the draws do and do not capture
 
 The parameters are held at their estimates and treated as known. The

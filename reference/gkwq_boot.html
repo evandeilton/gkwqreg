@@ -199,6 +199,12 @@ surface is fragile under mild perturbation of the data, and the surviving
 replicates are then a selected sample rather than a random one, so the
 resulting intervals are optimistic. The function warns if fewer than 90% of
 the replicates converge and stops if fewer than two do.</p>
+<p>A response drawn by <code>type = "parametric"</code> can round to exactly 0 or 1 when
+the fitted density is unbounded at that end. Such a value is moved to
+<code>eps_y</code> or <code>1 - eps_y</code>, the limits of <code><a href="gkwq_control.html">gkwq_control()</a></code> to which a response
+inside the unit interval and beyond them is moved, and the replicate is kept.
+The replicate is dropped when the value stays at 0 or 1: with <code>eps_y = 0</code>,
+or with a draw at 1 and an <code>eps_y</code> so small that <code>1 - eps_y</code> is 1.</p>
     </div>
     <div class="section level2">
     <h2 id="what-the-output-means">What the output means<a class="anchor" aria-label="anchor" href="#what-the-output-means"></a></h2>
