@@ -676,19 +676,40 @@ model.matrix.gkwqreg <- function(object, part = "mu", ...) {
 #' @export
 getCall.gkwqreg <- function(x, ...) x$call
 
-## An expression together with the objects of `env` that it uses, as a one-sided
+## The value of an expression read in `data` first and then in `env`, and
+## whether it read a column. Active bindings record the access, since the names
+## in the expression do not tell: with(dd, w) and dd$w use no column `w`.
+.gkwq_read_in_data <- function(e, data, env) {
+  used <- FALSE
+  mask <- new.env(parent = env)
+  for (v in setdiff(names(data), "")) {
+    makeActiveBinding(v, local({
+      name <- v
+      function() {
+        used <<- TRUE
+        data[[name]]
+      }
+    }), mask)
+  }
+  value <- tryCatch(eval(e, mask), error = identity)
+  list(value = value, used = used, ok = !inherits(value, "error"))
+}
+
+## An expression together with the objects of `env` that it names, as a one-sided
 ## formula. Names in `columns` and names that the search path gives are left to
 ## be looked up; without other objects the expression itself is returned.
 .gkwq_carry <- function(e, columns, env) {
   path <- parent.env(globalenv())
-  own <- Filter(function(v) {
-    exists(v, envir = env) &&
-      !(exists(v, envir = path) && identical(get(v, env), get(v, path)))
-  }, setdiff(all.names(e, unique = TRUE), columns))
-  if (!length(own)) return(e)
-  stats::as.formula(call("~", e),
-                    env = list2env(mget(own, envir = env, inherits = TRUE),
-                                   parent = globalenv()))
+  own <- new.env(parent = globalenv())
+  for (v in setdiff(all.names(e, unique = TRUE), c(columns, ""))) {
+    ## a missing argument of the calling function has no value to carry
+    x <- tryCatch(list(get(v, envir = env)), error = function(err) NULL)
+    if (is.null(x)) next
+    if (exists(v, envir = path) && identical(x[[1L]], get(v, envir = path))) next
+    assign(v, x[[1L]], envir = own)
+  }
+  if (!length(ls(own, all.names = TRUE))) return(e)
+  stats::as.formula(call("~", e), env = own)
 }
 
 #' @rdname gkwqreg-extractors
@@ -703,7 +724,7 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
   }
   ## The call keeps the value of each argument, so that a fit updated inside a
   ## function can be refitted outside it. `subset`, `weights` and `offset` are
-  ## read in `data` first: an expression that names its columns stays, with the
+  ## read in `data` first: an expression that reads a column stays, with the
   ## other objects it uses, and follows a later change of `data`.
   env <- parent.frame()
   extras <- as.list(substitute(list(...)))[-1L]
@@ -725,17 +746,29 @@ update.gkwqreg <- function(object, formula., ..., evaluate = TRUE) {
     for (k in seq_along(extras)) {
       e <- extras[[k]]
       vars <- all.vars(e)
-      in_data <- nms[k] %in% c("subset", "weights", "offset") &
-        vars %in% names(data)
-      value <- if (any(in_data) && nms[k] %in% written) {
-        .gkwq_carry(e, names(data), env)
-      } else if (any(in_data) && all(in_data)) {
+      value <- if (!nms[k] %in% c("subset", "weights", "offset") ||
+                   !any(vars %in% names(data))) {
+        ...elt(k)
+      } else if (nms[k] %in% written) {
+        read <- .gkwq_read_in_data(e, data, env)
+        if (read$used) {
+          .gkwq_carry(e, names(data), env)
+        } else if (read$ok) {
+          read$value
+        } else {
+          stop(read$value)
+        }
+      } else if (all(vars %in% names(data))) {
         e
       } else {
         ...elt(k)
       }
       ## NULL removes the argument, which restores its default
-      if (is.null(value)) call[[nms[k]]] <- NULL else call[nms[k]] <- list(value)
+      if (!is.null(value)) {
+        call[nms[k]] <- list(value)
+      } else if (nms[k] %in% names(call)) {
+        call[[nms[k]]] <- NULL
+      }
     }
   }
   if (evaluate) eval(call, parent.frame()) else call

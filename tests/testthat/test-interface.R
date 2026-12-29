@@ -170,6 +170,17 @@ test_that("a fit updated inside a function can be refitted outside it", {
     update(f, subset = big(z))
   }
   expect_equal(nobs(update(above(), . ~ . + z)), sum(dat$z > 0.5))
+  ## random weights that read no column are drawn once
+  drawn <- (function() {
+    n <- 120
+    update(f, weights = dd$z * rexp(n))
+  })()
+  expect_identical(update(drawn, . ~ . + z)$weights, drawn$weights)
+  ## a missing argument with the name of a column of another data set
+  absent <- function(q) update(f, weights = with(dd, z^q))
+  expect_equal(absent()$weights, rep(c(1, 4), 60))
+  ## removing an argument that the fit does not have
+  expect_equal(coef(update(f, weights = NULL)), coef(f))
   ## each fit of a loop keeps the value it was made with
   fits <- list()
   for (k in 1:2) fits[[k]] <- update(f, weights = z * k)
