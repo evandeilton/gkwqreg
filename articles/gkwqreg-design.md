@@ -418,7 +418,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 5.487684e+00 8.873321e+01 8.150809e+10
+#> 5.487684e+00 8.873321e+01 9.185169e+10
 ```
 
 ------------------------------------------------------------------------

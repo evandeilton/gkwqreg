@@ -1,11 +1,64 @@
 # Changelog
 
-## gkwqreg (development version)
+## gkwqreg 1.0.0
 
-- [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
-  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits return a
-  table with one row per fit. Before, they returned the value of the
-  first fit only.
+### Changes that can affect existing code
+
+- A rank-deficient design is an error that names the columns to remove.
+  Before, the fit was returned with a warning and without usable
+  standard errors. This includes a factor level found only in rows with
+  zero weight.
+- [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
+  and
+  [`quantile_process()`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md)
+  use the `vcov_type` of
+  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
+  as [`summary()`](https://rdrr.io/r/base/summary.html) did. Results
+  change for fits with `vcov_type = "sandwich"`.
+- [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
+  stops when one model is contained in the other through its covariates,
+  as `y ~ x` in `y ~ x + z`; it returned a p-value that favored the
+  smaller model too often. It also stops when two anchors give the same
+  model or nested ones. The help page explains overlapping models.
+- [`anova()`](https://rdrr.io/r/stats/anova.html) checks that
+  covariates, links and offsets are nested, and gives `NA` with a
+  warning when they are not. It refuses fits with different responses or
+  weights.
+  [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
+  stops when the models are not nested.
+- [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) return `NA` in the
+  rows left out by `na.action = na.exclude`, so that they line up with
+  the data.
+- With unequal weights,
+  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md),
+  the parameter and residual summaries of
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md),
+  [`check_crossing()`](https://evandeilton.github.io/gkwqreg/reference/check_crossing.md)
+  and the starting values of the quantile part use weighted averages.
+  [`?gkwqreg`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+  has a section on weights.
+- [`formula()`](https://rdrr.io/r/stats/formula.html) returns the
+  formula as it was given. For `y ~ x`, it returned `y ~ x | 1`.
+- [`update()`](https://rdrr.io/r/stats/update.html) reads `subset`,
+  `weights` and `offset` in `data` first, as
+  [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
+  does, so a column comes before a local variable of the same name. An
+  extra argument without a name is an error.
+- [`terms()`](https://rdrr.io/r/stats/terms.html) of the quantile part
+  includes the response, so
+  [`lmtest::waldtest()`](https://rdrr.io/pkg/lmtest/man/waldtest.html)
+  works. A response that is also a term of that part is dropped with a
+  warning.
+- All weights equal to zero, infinite weights, and values of `maxit`,
+  `reltol`, `eps_y`, `eps_mu` and `tiny` out of range are errors.
+
+### Fixes
+
 - [`predict()`](https://rdrr.io/r/stats/predict.html) and every function
   that takes `newdata` evaluate the terms
   [`poly()`](https://rdrr.io/r/stats/poly.html),
@@ -16,85 +69,48 @@
 - [`predict()`](https://rdrr.io/r/stats/predict.html) works with
   `factor(k)` in the formula when `newdata` has only some of the levels,
   and stops at a level that the fit has not seen.
-- [`terms()`](https://rdrr.io/r/stats/terms.html) of the quantile part
-  includes the response, so
-  [`lmtest::waldtest()`](https://rdrr.io/pkg/lmtest/man/waldtest.html)
-  works. A response that is also a term of that part is dropped with a
-  warning.
 - The likelihood is right when `y^alpha` or `mu^alpha` is below the
   smallest double, which happens for a response concentrated around its
   quantile (a coefficient of variation well below 1%) or for a large
-  `alpha`. The search stopped at that point, below the maximum and with
-  convergence code 0, in every family but `beta` and `mc`. A constant
-  response is now reported as not converged.
-- Fits of `mc`, `gkw` and `bkw` with a small `gamma`, typical of
-  U-shaped responses, use the right quantile of the beta generator when
-  it is below the smallest double. Before, the fitted values of such a
-  fit were not the `tau`-quantile. The log-likelihood of an affected fit
-  can be lower than before.
-- Standard errors of narrow likelihoods are computed with a smaller
-  step, and a failure to compute the information matrix gives a warning.
+  `alpha`. The search stopped at that point, below the maximum, in every
+  family but `beta` and `mc`, and `kw` usually reported convergence.
+  With a constant response, `kw` now reports that it did not converge,
+  as the other families did.
+- Fits of `mc` and `gkw` with a small `gamma`, typical of U-shaped
+  responses, use the right quantile of the beta generator when it is
+  below the smallest double. Before, the fitted values of such a fit
+  were not the `tau`-quantile. The log-likelihood of an affected fit can
+  be lower than before.
 - Residuals, [`simulate()`](https://rdrr.io/r/stats/simulate.html) and
   predictions use `log(beta)`, so they stay finite when `beta` is too
   large for a double. Upper-tail probabilities below 1e-308 are no
   longer cut off.
-- Fits no longer depend on the origin of the covariates: a covariate far
-  from zero, such as a calendar year or a time stamp, gives the same
-  log-likelihood, slopes, standard errors and profile intervals as the
-  centered one, and no longer raises a warning about the information
-  matrix. `cond_number` is smaller for such designs.
-- A rank-deficient design is an error that names the columns to remove.
-  Before, the fit was returned with a warning and without standard
-  errors.
-- Rows with zero weight have no effect on the fit, whatever their
-  covariates hold. An extreme value there could leave the log-likelihood
-  as `NaN`.
-- [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md)
-  stops when one model is contained in the other through its covariates,
-  as `y ~ x` in `y ~ x + z`; it returned a p-value that favored the
-  smaller model too often. The help page explains overlapping models.
-- [`anova()`](https://rdrr.io/r/stats/anova.html) checks that
-  covariates, links and offsets are nested, and refuses fits with
-  different responses or weights. A likelihood-ratio statistic that is
-  negative only by optimizer tolerance, common when `delta = 0`, is zero
-  instead of a warning.
-  [`boot_lrtest()`](https://evandeilton.github.io/gkwqreg/reference/boot_lrtest.md)
-  stops when the models are not nested.
-- [`vcov()`](https://rdrr.io/r/stats/vcov.html),
-  [`confint()`](https://rdrr.io/r/stats/confint.html),
-  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md)
-  and
-  [`quantile_process()`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md)
-  use the `vcov_type` of
-  [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
-  as [`summary()`](https://rdrr.io/r/base/summary.html) did. This
-  changes the results of fits with `vcov_type = "sandwich"`.
-- With unequal weights,
-  [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md),
-  the parameter and residual summaries of
-  [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`identifiability_check()`](https://evandeilton.github.io/gkwqreg/reference/identifiability_check.md),
-  [`check_crossing()`](https://evandeilton.github.io/gkwqreg/reference/check_crossing.md)
-  and the starting values use weighted averages.
-  [`?gkwqreg`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
-  has a section on weights.
-- [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
-  [`residuals()`](https://rdrr.io/r/stats/residuals.html) and
-  [`predict()`](https://rdrr.io/r/stats/predict.html) return `NA` in the
-  rows left out by `na.action = na.exclude`, so that they line up with
-  the data.
+- A covariate far from zero, such as a calendar year or a time stamp,
+  gives the same log-likelihood, slopes, standard errors and profile
+  intervals as the centered one, without a warning about the information
+  matrix. `cond_number` is smaller for such designs. An origin more than
+  about 1e7 times the spread of the covariate can still give a false
+  warning of non-convergence.
+- Standard errors of narrow likelihoods are computed with a smaller
+  step, and a failure to compute the information matrix gives a warning.
+- The covariate values of rows with zero weight, if finite, have no
+  effect on the fit. An extreme value there could leave the
+  log-likelihood as `NaN`.
+- A likelihood-ratio statistic that is negative only by optimizer
+  tolerance, common when `delta = 0`, is zero instead of a warning.
 - [`update()`](https://rdrr.io/r/stats/update.html) accepts `subset` and
-  `weights` that name columns of `data`, and can move to a smaller
-  family after a fit of a larger one. The fits inside a multi-level
-  object carry their own level in the call, so
+  `weights` that name columns of `data`, and can change the formula and
+  move to a smaller family in the same call. The fits inside a
+  multi-level object carry their own level in the call, so
   [`update()`](https://rdrr.io/r/stats/update.html) and
   [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
   work on each of them.
+- [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits return a
+  table with one row per fit. Before, they returned the value of the
+  first fit only.
 - [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
   shows the error message of a family that could not be fitted.
-- All weights equal to zero, weights that are not finite, and values of
-  `maxit`, `reltol`, `eps_y`, `eps_mu` and `tiny` out of range are
-  errors.
 - The documentation states when two anchors give the same model: when
   the nuisance parameters have a free value at every distinct covariate
   pattern. Regressing them on the same continuous covariates as the

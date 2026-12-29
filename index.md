@@ -29,12 +29,15 @@ closes exactly that gap.
 
 ``` r
 
+install.packages("gkwqreg")
+
+# development version, with vignettes (needs a C++ toolchain)
 # install.packages("remotes")
-remotes::install_github("evandeilton/gkwqreg")
+remotes::install_github("evandeilton/gkwqreg", build_vignettes = TRUE)
 ```
 
-The TMB template is compiled at install time, so no C++ toolchain is
-needed at run time.
+The TMB template is compiled when the package is built, so fitting a
+model needs no C++ toolchain.
 
 ## Five minutes to your first model
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,49 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="gkwqreg-development-version">gkwqreg (development version)<a class="anchor" aria-label="anchor" href="#gkwqreg-development-version"></a></h2>
-<ul><li>
-<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits return a table with one row per fit. Before, they returned the value of the first fit only.</li>
+<h2 class="pkg-version" data-toc-text="1.0.0" id="gkwqreg-100">gkwqreg 1.0.0<a class="anchor" aria-label="anchor" href="#gkwqreg-100"></a></h2>
+<div class="section level3">
+<h3 id="changes-that-can-affect-existing-code-1-0-0">Changes that can affect existing code<a class="anchor" aria-label="anchor" href="#changes-that-can-affect-existing-code-1-0-0"></a></h3>
+<ul><li>A rank-deficient design is an error that names the columns to remove. Before, the fit was returned with a warning and without usable standard errors. This includes a factor level found only in rows with zero weight.</li>
 <li>
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> and <code><a href="../reference/quantile_process.html">quantile_process()</a></code> use the <code>vcov_type</code> of <code><a href="../reference/gkwq_control.html">gkwq_control()</a></code>, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> did. Results change for fits with <code>vcov_type = "sandwich"</code>.</li>
+<li>
+<code><a href="../reference/vuong_test.html">vuong_test()</a></code> stops when one model is contained in the other through its covariates, as <code>y ~ x</code> in <code>y ~ x + z</code>; it returned a p-value that favored the smaller model too often. It also stops when two anchors give the same model or nested ones. The help page explains overlapping models.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> checks that covariates, links and offsets are nested, and gives <code>NA</code> with a warning when they are not. It refuses fits with different responses or weights. <code><a href="../reference/boot_lrtest.html">boot_lrtest()</a></code> stops when the models are not nested.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> return <code>NA</code> in the rows left out by <code>na.action = na.exclude</code>, so that they line up with the data.</li>
+<li>With unequal weights, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code>, the parameter and residual summaries of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="../reference/identifiability_check.html">identifiability_check()</a></code>, <code><a href="../reference/check_crossing.html">check_crossing()</a></code> and the starting values of the quantile part use weighted averages. <code><a href="../reference/gkwqreg.html">?gkwqreg</a></code> has a section on weights.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> returns the formula as it was given. For <code>y ~ x</code>, it returned <code>y ~ x | 1</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> reads <code>subset</code>, <code>weights</code> and <code>offset</code> in <code>data</code> first, as <code><a href="../reference/gkwqreg.html">gkwqreg()</a></code> does, so a column comes before a local variable of the same name. An extra argument without a name is an error.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms()</a></code> of the quantile part includes the response, so <code><a href="https://rdrr.io/pkg/lmtest/man/waldtest.html" class="external-link">lmtest::waldtest()</a></code> works. A response that is also a term of that part is dropped with a warning.</li>
+<li>All weights equal to zero, infinite weights, and values of <code>maxit</code>, <code>reltol</code>, <code>eps_y</code>, <code>eps_mu</code> and <code>tiny</code> out of range are errors.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-1-0-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-1-0-0"></a></h3>
+<ul><li>
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and every function that takes <code>newdata</code> evaluate the terms <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, <code>ns()</code> and <code>bs()</code> with the basis of the fit. Before, the basis was computed again from the new rows and the predictions were wrong, mostly without a warning. Coefficients and in-sample results are unaffected.</li>
 <li>
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> works with <code>factor(k)</code> in the formula when <code>newdata</code> has only some of the levels, and stops at a level that the fit has not seen.</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms()</a></code> of the quantile part includes the response, so <code><a href="https://rdrr.io/pkg/lmtest/man/waldtest.html" class="external-link">lmtest::waldtest()</a></code> works. A response that is also a term of that part is dropped with a warning.</li>
-<li>The likelihood is right when <code>y^alpha</code> or <code>mu^alpha</code> is below the smallest double, which happens for a response concentrated around its quantile (a coefficient of variation well below 1%) or for a large <code>alpha</code>. The search stopped at that point, below the maximum and with convergence code 0, in every family but <code>beta</code> and <code>mc</code>. A constant response is now reported as not converged.</li>
-<li>Fits of <code>mc</code>, <code>gkw</code> and <code>bkw</code> with a small <code>gamma</code>, typical of U-shaped responses, use the right quantile of the beta generator when it is below the smallest double. Before, the fitted values of such a fit were not the <code>tau</code>-quantile. The log-likelihood of an affected fit can be lower than before.</li>
-<li>Standard errors of narrow likelihoods are computed with a smaller step, and a failure to compute the information matrix gives a warning.</li>
+<li>The likelihood is right when <code>y^alpha</code> or <code>mu^alpha</code> is below the smallest double, which happens for a response concentrated around its quantile (a coefficient of variation well below 1%) or for a large <code>alpha</code>. The search stopped at that point, below the maximum, in every family but <code>beta</code> and <code>mc</code>, and <code>kw</code> usually reported convergence. With a constant response, <code>kw</code> now reports that it did not converge, as the other families did.</li>
+<li>Fits of <code>mc</code> and <code>gkw</code> with a small <code>gamma</code>, typical of U-shaped responses, use the right quantile of the beta generator when it is below the smallest double. Before, the fitted values of such a fit were not the <code>tau</code>-quantile. The log-likelihood of an affected fit can be lower than before.</li>
 <li>Residuals, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and predictions use <code>log(beta)</code>, so they stay finite when <code>beta</code> is too large for a double. Upper-tail probabilities below 1e-308 are no longer cut off.</li>
-<li>Fits no longer depend on the origin of the covariates: a covariate far from zero, such as a calendar year or a time stamp, gives the same log-likelihood, slopes, standard errors and profile intervals as the centered one, and no longer raises a warning about the information matrix. <code>cond_number</code> is smaller for such designs.</li>
-<li>A rank-deficient design is an error that names the columns to remove. Before, the fit was returned with a warning and without standard errors.</li>
-<li>Rows with zero weight have no effect on the fit, whatever their covariates hold. An extreme value there could leave the log-likelihood as <code>NaN</code>.</li>
+<li>A covariate far from zero, such as a calendar year or a time stamp, gives the same log-likelihood, slopes, standard errors and profile intervals as the centered one, without a warning about the information matrix. <code>cond_number</code> is smaller for such designs. An origin more than about 1e7 times the spread of the covariate can still give a false warning of non-convergence.</li>
+<li>Standard errors of narrow likelihoods are computed with a smaller step, and a failure to compute the information matrix gives a warning.</li>
+<li>The covariate values of rows with zero weight, if finite, have no effect on the fit. An extreme value there could leave the log-likelihood as <code>NaN</code>.</li>
+<li>A likelihood-ratio statistic that is negative only by optimizer tolerance, common when <code>delta = 0</code>, is zero instead of a warning.</li>
 <li>
-<code><a href="../reference/vuong_test.html">vuong_test()</a></code> stops when one model is contained in the other through its covariates, as <code>y ~ x</code> in <code>y ~ x + z</code>; it returned a p-value that favored the smaller model too often. The help page explains overlapping models.</li>
+<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> accepts <code>subset</code> and <code>weights</code> that name columns of <code>data</code>, and can change the formula and move to a smaller family in the same call. The fits inside a multi-level object carry their own level in the call, so <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> and <code><a href="../reference/compare_families.html">compare_families()</a></code> work on each of them.</li>
 <li>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> checks that covariates, links and offsets are nested, and refuses fits with different responses or weights. A likelihood-ratio statistic that is negative only by optimizer tolerance, common when <code>delta = 0</code>, is zero instead of a warning. <code><a href="../reference/boot_lrtest.html">boot_lrtest()</a></code> stops when the models are not nested.</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> and <code><a href="../reference/quantile_process.html">quantile_process()</a></code> use the <code>vcov_type</code> of <code><a href="../reference/gkwq_control.html">gkwq_control()</a></code>, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> did. This changes the results of fits with <code>vcov_type = "sandwich"</code>.</li>
-<li>With unequal weights, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code>, the parameter and residual summaries of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="../reference/identifiability_check.html">identifiability_check()</a></code>, <code><a href="../reference/check_crossing.html">check_crossing()</a></code> and the starting values use weighted averages. <code><a href="../reference/gkwqreg.html">?gkwqreg</a></code> has a section on weights.</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> return <code>NA</code> in the rows left out by <code>na.action = na.exclude</code>, so that they line up with the data.</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> accepts <code>subset</code> and <code>weights</code> that name columns of <code>data</code>, and can move to a smaller family after a fit of a larger one. The fits inside a multi-level object carry their own level in the call, so <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> and <code><a href="../reference/compare_families.html">compare_families()</a></code> work on each of them.</li>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits return a table with one row per fit. Before, they returned the value of the first fit only.</li>
 <li>
 <code><a href="../reference/compare_families.html">compare_families()</a></code> shows the error message of a family that could not be fitted.</li>
-<li>All weights equal to zero, weights that are not finite, and values of <code>maxit</code>, <code>reltol</code>, <code>eps_y</code>, <code>eps_mu</code> and <code>tiny</code> out of range are errors.</li>
 <li>The documentation states when two anchors give the same model: when the nuisance parameters have a free value at every distinct covariate pattern. Regressing them on the same continuous covariates as the quantile brings the two models closer but does not make them equal.</li>
 </ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>
 <ul><li>The log-likelihood keeps its precision when <code>delta</code> is very large, and so do its derivatives, although they can still be non-finite at extreme values, above all in the <code>beta</code> and <code>bkw</code> families. The error in the value was about 0.001 per observation at <code>delta = 1e11</code> and several units above 1e14, so a search that ran off to such values could report a likelihood it did not have. Fits with moderate parameter values are unaffected.</li>
