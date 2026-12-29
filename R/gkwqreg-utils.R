@@ -531,6 +531,19 @@
   pmin(pmax(y, eps_y), 1 - eps_y)
 }
 
+## A simulated response on the scale of the fit. A draw beyond the last double
+## next to 0 or 1 arrives as exactly 0 or 1, so it goes to the eps_y limit as
+## every other draw outside it does. NULL when a draw is missing or outside
+## [0,1], or when a value stays at 0 or 1, where there is no density: eps_y = 0,
+## or an eps_y of 2^-54 or less, for which 1 - eps_y is 1.
+.gkwq_sim_y <- function(y, eps_y) {
+  if (!is.numeric(y) || !length(y) || anyNA(y) || any(y < 0 | y > 1)) {
+    return(NULL)
+  }
+  y <- pmin(pmax(y, eps_y), 1 - eps_y)
+  if (any(y <= 0 | y >= 1)) NULL else y
+}
+
 ## Coefficient names are "part:term", and the order here IS the order the tape
 ## stacks its ADREPORTs, so sdreport's covariance needs no reordering.
 .gkwq_coef_names <- function(X, parts) {

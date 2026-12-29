@@ -198,3 +198,112 @@ test_that("a larger model below the null one restarts from it", {
   expect_equal(unname(b$statistic), max(0, 2 * (f1$loglik - f0$loglik)),
                tolerance = 1e-3)
 })
+
+## A fit whose density is unbounded at 1, so that draws round to exactly 1.
+fit_at_one <- function(family = "kw", n = 200, eps_y = NULL) {
+  set.seed(4)
+  d <- data.frame(x = runif(n, -1, 1))
+  d$y <- pmin(gkwdist::rkw(n, alpha = 2, beta = 0.15), 1 - 1e-16)
+  ctrl <- if (is.null(eps_y)) gkwq_control() else gkwq_control(eps_y = eps_y)
+  suppressWarnings(gkwqreg(y ~ x, data = d, family = family, control = ctrl))
+}
+
+## Replaces the generator by one that puts `lo` and `hi` in the first two draws.
+local_draw <- function(lo, hi, env = parent.frame()) {
+  draw <- gkwqreg:::.gkwq_draw
+  testthat::local_mocked_bindings(
+    .gkwq_draw = function(pv) {
+      y <- draw(pv)
+      y[1:2] <- c(lo, hi)
+      y
+    },
+    .package = "gkwqreg", .env = env
+  )
+}
+
+test_that("the parametric bootstrap keeps a sample with a draw at exactly 0 or 1", {
+  f <- fit_at_one()
+  eps <- f$control$eps_y
+  expect_gt(eps, 0)
+
+  ## the draws of the fit itself reach 1, and those replicates are refitted
+  R <- 30L
+  hit <- vapply(simulate(f, nsim = R, seed = 11), function(v) any(v == 1), NA)
+  expect_gte(sum(hit), 3L)
+  b <- suppressWarnings(gkwq_boot(f, R = R, type = "parametric", seed = 11))
+  expect_gte(sum(stats::complete.cases(b$replicates)[hit]), 3L)
+
+  ## an exact 0 and an exact 1 count as the limits they are moved to
+  at_bound <- local({
+    local_draw(0, 1)
+    suppressWarnings(gkwq_boot(f, R = 6L, type = "parametric", seed = 2))
+  })
+  at_limit <- local({
+    local_draw(eps, 1 - eps)
+    suppressWarnings(gkwq_boot(f, R = 6L, type = "parametric", seed = 2))
+  })
+  expect_gte(at_bound$n_ok, 5L)
+  expect_identical(at_bound$replicates, at_limit$replicates)
+  ## and the limits are those of the fit: values just inside them stay apart
+  inside <- local({
+    local_draw(1.5 * eps, 1 - 1.5 * eps)
+    suppressWarnings(gkwq_boot(f, R = 6L, type = "parametric", seed = 2))
+  })
+  expect_gt(max(abs(at_bound$replicates - inside$replicates), na.rm = TRUE), 1e-6)
+
+  ## a missing draw drops the replicate, and so does a boundary value that
+  ## eps_y = 0 has no limit for
+  expect_error(local({
+    local_draw(NA_real_, 0.5)
+    suppressWarnings(gkwq_boot(f, R = 4L, type = "parametric", seed = 2))
+  }), "fewer than two")
+  f0 <- fit_at_one(eps_y = 0)
+  expect_error(local({
+    local_draw(0.5, 1)
+    suppressWarnings(gkwq_boot(f0, R = 4L, type = "parametric", seed = 2))
+  }), "fewer than two")
+})
+
+test_that("the bootstrap LR test keeps a sample with a draw at exactly 0 or 1", {
+  skip_on_cran()
+  f0 <- fit_at_one()
+  f1 <- fit_at_one("ekw")
+  eps <- f0$control$eps_y
+  at_bound <- local({
+    local_draw(0, 1)
+    suppressWarnings(boot_lrtest(f0, f1, R = 6L, seed = 2))
+  })
+  at_limit <- local({
+    local_draw(eps, 1 - eps)
+    suppressWarnings(boot_lrtest(f0, f1, R = 6L, seed = 2))
+  })
+  expect_gte(unname(at_bound$parameter), 5)
+  expect_identical(at_bound$replicates, at_limit$replicates)
+  expect_identical(at_bound$p.value, at_limit$p.value)
+  ## the limits are those of the fit: values just inside them stay apart
+  inside <- local({
+    local_draw(1.5 * eps, 1 - 1.5 * eps)
+    suppressWarnings(boot_lrtest(f0, f1, R = 6L, seed = 2))
+  })
+  expect_gt(max(abs(at_bound$replicates - inside$replicates), na.rm = TRUE), 1e-6)
+})
+
+test_that("a simulated response goes to the limits and bad draws are refused", {
+  sim_y <- gkwqreg:::.gkwq_sim_y
+  expect_identical(sim_y(c(0, 1e-300, 0.3, 1 - 1e-12, 1), 1e-10),
+                   c(1e-10, 1e-10, 0.3, 1 - 1e-10, 1 - 1e-10))
+  expect_identical(sim_y(c(0, 0.5, 1), 1e-6), c(1e-6, 0.5, 1 - 1e-6))
+  expect_identical(sim_y(c(0.2, 0.7), 0), c(0.2, 0.7))
+  ## an eps_y of 2^-54 or less moves a draw away from 0 but not from 1
+  expect_identical(sim_y(c(0, 0.5), 1e-17), c(1e-17, 0.5))
+  expect_null(sim_y(c(0.5, 1), 1e-17))
+  expect_null(sim_y(c(0.5, 1), 2^-54))
+  expect_identical(sim_y(c(0.5, 1), 2^-53), c(0.5, 1 - 2^-53))
+  expect_null(sim_y(c(0.2, 1), 0))
+  expect_null(sim_y(c(0, 0.2), 0))
+  expect_null(sim_y(c(0.2, NA), 1e-10))
+  expect_null(sim_y(c(0.2, NaN), 1e-10))
+  expect_null(sim_y(c(0.2, 1.5), 1e-10))
+  expect_null(sim_y(c(-0.1, 0.2), 1e-10))
+  expect_null(sim_y(numeric(0), 1e-10))
+})

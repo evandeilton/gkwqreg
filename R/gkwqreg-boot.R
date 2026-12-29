@@ -51,6 +51,11 @@
 #' quantiles are those of one proper distribution function, and this function
 #' samples from that distribution.
 #'
+#' A draw can round to exactly 0 or 1 when the fitted density is unbounded at
+#' that end, since no double lies between the draw and the boundary. The draws
+#' are returned as they are; [gkwq_boot()] and [boot_lrtest()] move such a value
+#' to the `eps_y` limits of [gkwq_control()] before refitting.
+#'
 #' @section What the draws do and do not capture:
 #' The parameters are held at their estimates and treated as known. The draws
 #' therefore reproduce the sampling variation of the *response* around a fixed
@@ -204,6 +209,13 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
 #' resulting intervals are optimistic. The function warns if fewer than 90% of
 #' the replicates converge and stops if fewer than two do.
 #'
+#' A response drawn by `type = "parametric"` can round to exactly 0 or 1 when
+#' the fitted density is unbounded at that end. Such a value is moved to
+#' `eps_y` or `1 - eps_y`, the limits of [gkwq_control()] to which a response
+#' inside the unit interval and beyond them is moved, and the replicate is kept.
+#' The replicate is dropped when the value stays at 0 or 1: with `eps_y = 0`,
+#' or with a draw at 1 and an `eps_y` so small that `1 - eps_y` is 1.
+#'
 #' @section What the output means:
 #' With \eqn{\hat\theta^{(r)}} the coefficient vector from replicate \eqn{r} and
 #' \eqn{B} the number that converged, the reported covariance is the ordinary
@@ -343,7 +355,7 @@ gkwq_boot <- function(object, R = 200L, type = c("pairs", "parametric"),
     y_r <- if (type == "pairs") {
       y_obs[idx]
     } else {
-      tryCatch(.gkwq_validate_y(sims[[r]], ctrl_r$eps_y), error = function(e) NULL)
+      .gkwq_sim_y(sims[[r]], ctrl_r$eps_y)
     }
     if (is.null(y_r)) next
 
