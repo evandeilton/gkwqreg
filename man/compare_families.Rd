@@ -125,10 +125,9 @@ quantile is determined by a region of the support that contributes little to
 the likelihood.
 
 This is not hypothetical. In the case study shipped with the package,
-\code{vignette("gkwqreg-case-study")}, AIC ranks the \code{"beta"} family first while
-out-of-sample check loss ranks it last, behind every Kumaraswamy member. The
-example below reproduces a milder version of the same reversal on simulated
-data.
+\code{vignette("gkwqreg-case-study")}, AIC places the \code{"beta"} family ahead of
+\code{"kw"}, \code{"ekw"} and \code{"bkw"}, although its in-sample check loss is larger than
+theirs. The example below shows the holdout computation on simulated data.
 
 The resolution is to let the question decide. If the object of inference is
 the conditional quantile, the check loss is the criterion that matches the
@@ -144,8 +143,8 @@ always drive it down a little by tracking noise. It is reported because it is
 free and because it exposes gross failures, not because it settles anything.
 
 A check loss used to \emph{choose} a family must be evaluated on data the fit has
-not seen -- a holdout sample or a cross-validation, both shown in the example
-below -- via \code{\link[=pinball]{pinball()}} with its \code{newdata} argument. The out-of-sample check
+not seen -- a holdout sample, as in the example below, or cross-validation --
+via \code{\link[=pinball]{pinball()}} with its \code{newdata} argument. The out-of-sample check
 loss is the number to act on for a quantile question.
 }
 

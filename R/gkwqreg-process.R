@@ -72,8 +72,8 @@
 #' that fits the bulk less well. **The two criteria can rank families
 #' differently, and when they do it is not a symptom of anything having gone
 #' wrong.** In the case study shipped with this package
-#' (`vignette("gkwqreg-case-study")`) AIC ranks family `"beta"` first while
-#' out-of-sample check loss ranks it last, behind every Kumaraswamy member. When
+#' (`vignette("gkwqreg-case-study")`) AIC places family `"beta"` ahead of `"kw"`,
+#' `"ekw"` and `"bkw"`, although its in-sample check loss is larger than theirs. When
 #' the inferential target is a quantile, act on the check loss; when it is the
 #' conditional distribution as a whole, AIC is the relevant criterion. Deciding
 #' which of the two applies is a modeling decision, not a computational one.
@@ -90,10 +90,12 @@
 #' -- but it should not be the basis for choosing between families.
 #'
 #' @references
-#' Koenker, R. and Bassett, G. (1978). Regression quantiles. *Econometrica*.
+#' Koenker, R. and Bassett, G. (1978). Regression quantiles. *Econometrica*
+#' **46**(1), 33-50. \doi{10.2307/1913643}
 #'
 #' Gneiting, T. (2011). Making and evaluating point forecasts.
-#' *Journal of the American Statistical Association*.
+#' *Journal of the American Statistical Association* **106**(494), 746-762.
+#' \doi{10.1198/jasa.2011.r10138}
 #'
 #' @seealso [compare_families()], which tabulates AIC, BIC and the in-sample
 #'   check loss for every family at once; [residuals.gkwqreg()] with
@@ -127,7 +129,7 @@
 #' #> 0.1034218 0.1034218
 #'
 #' ## AIC and out-of-sample check loss need not agree.
-#' tab <- t(sapply(c("kw", "ekw", "bkw", "beta", "mc"), function(f) {
+#' tab <- t(sapply(c("kw", "ekw", "beta", "mc"), function(f) {
 #'   m <- suppressWarnings(gkwqreg(y ~ x, data = train, tau = 0.5, family = f))
 #'   c(AIC = AIC(m), in_sample = pinball(m), out_of_sample = pinball(m, newdata = test))
 #' }))
@@ -135,14 +137,13 @@
 #' #>            AIC in_sample out_of_sample
 #' #> kw   -291.5234    0.1117        0.1034
 #' #> ekw  -480.8364    0.1003        0.0934
-#' #> bkw  -417.9420    0.1010        0.0938
 #' #> beta -484.7745    0.1012        0.0940
 #' #> mc   -482.7745    0.1012        0.0940
 #'
 #' rownames(tab)[which.min(tab[, "AIC"])]            # "beta"
 #' rownames(tab)[which.min(tab[, "out_of_sample"])]  # "ekw"
 #'
-#' ## AIC prefers "beta"; the median it delivers is the fourth best of five.
+#' ## AIC prefers "beta"; out of sample, "ekw" predicts the median better.
 #' ## For a question about the median, "ekw" is the fit to report.
 #'
 #' ## One value per level from a container of independent fits.
@@ -251,14 +252,13 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #' quantile regression over the check-function kind: the guarantee holds at every
 #' covariate value, in sample and out, at every level, without any post-hoc repair.
 #' The printed output says so explicitly rather than letting a reader mistake it
-#' for good luck. Verified in this package, ten levels on the same data: `0` of
-#' the rows cross within a single `gkwqreg` fit, against `4.3` percent of rows for
-#' `quantreg::rq` fitted level by level.
+#' for good luck.
 #'
 #' The price of the guarantee is that it is bought with a distributional
 #' assumption. Under misspecification the single fitted distribution can be
-#' monotone and wrong, whereas independently fitted levels remain consistent for
-#' each quantile separately. Monotonicity is a property worth having, not a
+#' monotone and wrong, whereas check-function fits at separate levels remain
+#' consistent for each quantile, provided the form of the quantile equation is
+#' correct. Monotonicity is a property worth having, not a
 #' certificate of correctness; check it alongside [plot.gkwqreg()] panel 5 and
 #' [pinball()], not instead of them.
 #'
@@ -288,7 +288,8 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #'
 #' @references
 #' Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-#' probability curves without crossing. *Econometrica* **78**, 1093-1125.
+#' probability curves without crossing. *Econometrica* **78**(3), 1093-1125.
+#' \doi{10.3982/ECTA7880}
 #'
 #' @seealso [rearrange()] for the post-hoc monotonicity fix; [predict.gkwqreg()]
 #'   with a `tau` argument for reading other levels off one fitted distribution.
@@ -320,7 +321,7 @@ pinball <- function(object, newdata = NULL, y = NULL) {
 #' cr <- check_crossing(fits, newdata = grid)
 #' cr
 #' #>   rows with a crossing: 44 of 201 (21.89%)
-#' #>   worst violation     : 6.146e-03
+#' #>   worst violation     : 6.147e-03
 #'
 #' ## Where, in tau: the upper levels, which are the least well determined.
 #' cr$pairs[cr$pairs$n > 0, ]
@@ -493,7 +494,12 @@ print.gkwq_crossing <- function(x, ...) {
 #'
 #' @references
 #' Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-#' probability curves without crossing. *Econometrica* **78**, 1093-1125.
+#' probability curves without crossing. *Econometrica* **78**(3), 1093-1125.
+#' \doi{10.3982/ECTA7880}
+#'
+#' @section Name shared with quantreg:
+#' **quantreg** also exports a `rearrange()`. With both packages attached, call
+#' `gkwqreg::rearrange()`.
 #'
 #' @seealso [check_crossing()] for the diagnostic that motivates this repair.
 #'
@@ -517,7 +523,7 @@ print.gkwq_crossing <- function(x, ...) {
 #' cr <- attr(R, "crossing")
 #' c(rows_repaired = cr$n_crossing, of = nrow(R), worst = cr$worst)
 #' #> rows_repaired            of         worst
-#' #>  4.400000e+01  2.010000e+02  6.146179e-03
+#' #>  4.400000e+01  2.010000e+02  6.146870e-03
 #'
 #' ## Monotone in tau afterward, row by row, by construction.
 #' all(apply(R, 1, function(r) all(diff(r) >= 0)))
@@ -530,7 +536,7 @@ print.gkwq_crossing <- function(x, ...) {
 #'
 #' ## And it is small -- the largest fitted value moved by sorting.
 #' max(abs(R - Q))
-#' #> 0.0100315
+#' #> 0.0100311
 #'
 #' ## A single fit has nothing to rearrange and says so.
 #' fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")

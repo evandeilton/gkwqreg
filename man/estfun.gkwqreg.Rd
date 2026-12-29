@@ -72,7 +72,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 
 S <- estfun.gkwqreg(fit)
 dim(S)                          # 300 x 5: one row per observation
-round(colSums(S), 6)            # all zero to 1e-4: a stationary point
+round(colSums(S), 6)            # close to zero: a stationary point
 
 ## -- the sandwich, assembled by hand -------------------------------------
 B <- bread.gkwqreg(fit)                       # n * H^{-1}

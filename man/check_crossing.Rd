@@ -105,14 +105,13 @@ tautology dressed up as a result. It is precisely the argument for parametric
 quantile regression over the check-function kind: the guarantee holds at every
 covariate value, in sample and out, at every level, without any post-hoc repair.
 The printed output says so explicitly rather than letting a reader mistake it
-for good luck. Verified in this package, ten levels on the same data: \code{0} of
-the rows cross within a single \code{gkwqreg} fit, against \code{4.3} percent of rows for
-\code{quantreg::rq} fitted level by level.
+for good luck.
 
 The price of the guarantee is that it is bought with a distributional
 assumption. Under misspecification the single fitted distribution can be
-monotone and wrong, whereas independently fitted levels remain consistent for
-each quantile separately. Monotonicity is a property worth having, not a
+monotone and wrong, whereas check-function fits at separate levels remain
+consistent for each quantile, provided the form of the quantile equation is
+correct. Monotonicity is a property worth having, not a
 certificate of correctness; check it alongside \code{\link[=plot.gkwqreg]{plot.gkwqreg()}} panel 5 and
 \code{\link[=pinball]{pinball()}}, not instead of them.
 }
@@ -144,7 +143,7 @@ grid <- data.frame(x = seq(-3, 3, length.out = 201))
 cr <- check_crossing(fits, newdata = grid)
 cr
 #>   rows with a crossing: 44 of 201 (21.89\%)
-#>   worst violation     : 6.146e-03
+#>   worst violation     : 6.147e-03
 
 ## Where, in tau: the upper levels, which are the least well determined.
 cr$pairs[cr$pairs$n > 0, ]
@@ -164,7 +163,8 @@ check_crossing(fit, newdata = grid, taus = seq(0.05, 0.95, by = 0.05))$n_crossin
 }
 \references{
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-probability curves without crossing. \emph{Econometrica} \strong{78}, 1093-1125.
+probability curves without crossing. \emph{Econometrica} \strong{78}(3), 1093-1125.
+\doi{10.3982/ECTA7880}
 }
 \seealso{
 \code{\link[=rearrange]{rearrange()}} for the post-hoc monotonicity fix; \code{\link[=predict.gkwqreg]{predict.gkwqreg()}}

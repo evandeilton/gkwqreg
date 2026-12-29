@@ -75,11 +75,10 @@
 #'     Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
 #'     the observation, is not equivalent: the density is generally
 #'     maximized at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall *below*
-#'     the fitted value and the residual is then floored to zero. On a
-#'     400-observation `kw` fit that silently zeroed 93 residuals; taking the
-#'     supremum leaves none. There is still no exact null distribution: use
-#'     `"quantile"` for distributional checking and `"deviance"` for ranking
-#'     observations by how badly the fitted quantile explains them.}
+#'     the fitted value and the residual is then floored to zero.
+#'     The deviance residual has no exact null distribution: use `"quantile"`
+#'     for distributional checking and `"deviance"` for ranking observations by
+#'     how badly the fitted quantile explains them.}
 #'   \item{`"response"`}{**The reference point is the fitted quantile, not the
 #'     fitted mean.** In mean-regression packages `type = "response"` returns
 #'     \eqn{y_i - E(Y \mid x_i)}; here it returns \eqn{y_i - Q(\tau \mid x_i)}.
@@ -144,7 +143,8 @@
 #'
 #' @references
 #' Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-#' *Journal of Computational and Graphical Statistics* **5**, 236-244.
+#' *Journal of Computational and Graphical Statistics* **5**(3), 236-244.
+#' \doi{10.1080/10618600.1996.10474708}
 #'
 #' @seealso [pinball()] for the loss whose mean the `"check"` residual
 #'   decomposes; [plot.gkwqreg()] for the standard diagnostic panels;

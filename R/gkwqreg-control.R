@@ -152,7 +152,8 @@
 #' `hessian = FALSE` skips the [stats::optimHess()] call altogether. The fit then
 #' carries point estimates, the log-likelihood and fitted quantiles, but no
 #' `vcov`, no standard errors and no condition number: `summary()` prints `NA`
-#' in those columns and [vcov.gkwqreg()] and [confint.gkwqreg()] raise an error.
+#' in those columns, [vcov.gkwqreg()] raises an error and the Wald limits from
+#' [confint.gkwqreg()] are `NA`.
 #' Worth it inside a simulation or bootstrap loop where only the point estimates
 #' are used.
 #'

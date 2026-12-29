@@ -250,3 +250,21 @@ test_that("impossible weights and control values are refused", {
   expect_error(gkwq_control(tiny = 0), "tiny")
   expect_s3_class(gkwq_control(reltol = 0, eps_y = 0), "gkwq_control")
 })
+
+test_that("AIC() and BIC() tabulate several fits", {
+  dat <- sim_kw(n = 120)
+  w <- rep(1:2, 60)
+  a <- gkwqreg(y ~ x, data = dat, family = "kw", weights = w)
+  b <- suppressWarnings(update(a, family = "ekw"))
+  tab <- AIC(a, b)
+  expect_identical(rownames(tab), c("a", "b"))
+  expect_equal(tab$df, c(a$npar, b$npar))
+  expect_equal(tab$AIC, c(AIC(a), AIC(b)))
+  expect_equal(AIC(a, b, k = 5)$AIC, c(AIC(a, k = 5), AIC(b, k = 5)))
+  ## the penalty of a weighted fit uses the sum of the weights
+  expect_equal(BIC(a, b)$BIC, c(BIC(a), BIC(b)))
+  expect_equal(BIC(a), -2 * a$loglik + log(sum(w)) * a$npar)
+  other <- update(a, tau = 0.9)
+  expect_error(AIC(a, other), "different quantile levels")
+  expect_error(BIC(a, other), "different quantile levels")
+})

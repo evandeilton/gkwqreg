@@ -53,7 +53,8 @@ and returns a named list in that case, and \code{part = NULL} (its default)
 returns the whole stacked coefficient vector. \code{terms()} and
 \code{model.matrix()} take exactly one part and default to \code{"mu"}.}
 
-\item{...}{For \code{update()}, further named arguments replacing those of the
+\item{...}{For \code{AIC()} and \code{BIC()}, further fits at the same quantile level.
+For \code{update()}, further named arguments replacing those of the
 original call; \code{NULL} restores a default. Their values are stored in the new
 call. \code{subset}, \code{weights} and \code{offset} are read in \code{data} first, and are
 stored as expressions when they name its columns; one that also uses local
@@ -96,7 +97,9 @@ several are given.
 adjustment described for the \code{k} argument's BIC penalty -- so it can
 differ from \code{nobs(object)}, which always counts rows.
 \item \code{nobs()}: a single integer, the number of observations used in the fit.
-\item \code{AIC()}, \code{BIC()}: a single number.
+\item \code{AIC()}, \code{BIC()}: a single number; with several fits, a data frame with one
+row per fit, as in \code{\link[stats:AIC]{stats::AIC()}}. Fits at different quantile levels are an
+error when the first one is a \code{"gkwqreg"} fit.
 \item \code{family()}: an object of class \code{"gkwq_family"}, a list with components
 \code{family}, \code{anchor}, \code{tau}, \code{parts} and \code{link}, with a \code{print} method.
 \item \code{formula()}: the multi-part model formula as supplied.

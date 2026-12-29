@@ -232,7 +232,8 @@ vuong_test(f_beta, f_bet)
 }
 \references{
 Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
-non-nested hypotheses. \emph{Econometrica} \strong{57}, 307-333.
+non-nested hypotheses. \emph{Econometrica} \strong{57}(2), 307-333.
+\doi{10.2307/1912557}
 }
 \seealso{
 \code{\link[=anova.gkwqreg]{anova.gkwqreg()}} for the nested case; \code{\link[=compare_families]{compare_families()}} for a

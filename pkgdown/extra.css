@@ -1,31 +1,29 @@
 /*
- * gkwqreg pkgdown — refinamentos UX
- * Mesma tipografia do gkwreg (Ubuntu). A paleta sai do logo do pacote:
- * os stops do gradiente da densidade, a cauda apagada e a borda do hexagono.
+ * gkwqreg site styles.
+ * Ubuntu type; the palette is taken from the package logo.
  */
 
 :root {
-  --gkwq-ink:     #0c0a1d;              /* fundo do hexagono */
-  --gkwq-deep:    #4c1d95;              /* 1o stop do gradiente */
-  --gkwq-violet:  #7e22ce;              /* 2o stop */
-  --gkwq-fuchsia: #a21caf;              /* 3o stop */
-  --gkwq-mauve:   #544b85;              /* a cauda 1-tau apagada */
-  --gkwq-amber:   #fbbf24;              /* borda do hexagono e o pino */
-  --gkwq-pale:    #f4effb;              /* derivado, so para fundos */
+  --gkwq-ink:     #0c0a1d;              /* background of the hexagon */
+  --gkwq-deep:    #4c1d95;              /* 1st gradient stop */
+  --gkwq-violet:  #7e22ce;              /* 2nd gradient stop */
+  --gkwq-fuchsia: #a21caf;              /* 3rd gradient stop */
+  --gkwq-mauve:   #544b85;              /* the muted 1-tau tail */
+  --gkwq-amber:   #fbbf24;              /* border of the hexagon and the pin */
+  --gkwq-pale:    #f4effb;              /* for backgrounds only */
   --gkwq-hair:    rgba(76, 29, 149, .18);
 }
 
-/* ----- Tipografia e ritmo vertical ----- *
- * O seletor e `main`, nao `.main-content`: pkgdown 2.x renderiza o corpo em
- * <main id="main" class="col-md-9"> e a classe .main-content nao existe no
- * HTML gerado. Com ela, todo este bloco ficava inerte.
+/* ----- Type and vertical rhythm ----- *
+ * The selector is `main`: pkgdown 2.x renders the body in
+ * <main id="main" class="col-md-9">.
  */
 main {
   line-height: 1.7;
   max-width: 75ch;
 }
 
-/* Títulos de seção sem caixa alta (override do tema) */
+/* Section titles without all caps (theme override) */
 main h1,
 main h2,
 main h3,
@@ -80,7 +78,7 @@ main td > code {
   background-color: var(--gkwq-pale);
 }
 
-/* ----- Tabelas legíveis ----- */
+/* ----- Tables ----- */
 main table {
   font-size: 0.95rem;
 }
@@ -91,7 +89,7 @@ main thead th {
   border-bottom: 2px solid var(--gkwq-hair);
 }
 
-/* ----- Links e foco (acessibilidade) ----- */
+/* ----- Links and focus (accessibility) ----- */
 main a {
   text-underline-offset: 2px;
 }
@@ -103,10 +101,9 @@ footer a:focus-visible {
   outline-offset: 2px;
 }
 
-/* ----- Navbar: o proprio hexagono ----- *
- * Campo escuro com moldura ambar, que e como o ambar aparece no logo. Em
- * fundo claro ele daria 1.67:1 e seria inutilizavel; sobre #0c0a1d da 11.7:1.
- * O logo escuro tambem para de flutuar sobre uma faixa clara.
+/* ----- Navbar ----- *
+ * Amber is used on the dark navbar only: its contrast is 11.7:1 on #0c0a1d
+ * and 1.67:1 on a light background.
  */
 .navbar {
   font-size: 0.95rem;
@@ -133,12 +130,12 @@ footer a:focus-visible {
   font-weight: 600;
 }
 
-/* O foco sobre a navbar escura precisa do ambar, nao do roxo. */
+/* Focus on the dark navbar uses amber, not purple. */
 .navbar a:focus-visible {
   outline-color: var(--gkwq-amber) !important;
 }
 
-/* ----- Footer discreto ----- */
+/* ----- Footer ----- */
 footer {
   font-size: 0.9rem;
   margin-top: 3rem;
@@ -146,7 +143,7 @@ footer {
   border-top: 1px solid var(--gkwq-hair);
 }
 
-/* ----- Referência: lista de funções ----- */
+/* ----- Reference: list of functions ----- */
 .ref-list .ref-name {
   font-family: "Ubuntu Mono", monospace;
   font-weight: 500;
@@ -161,7 +158,7 @@ footer {
   opacity: .9;
 }
 
-/* ----- Cabeçalho de seção do índice de referência ----- */
+/* ----- Section headings of the reference index ----- */
 .section-title,
 .template-reference-index h2 {
   color: var(--gkwq-deep);

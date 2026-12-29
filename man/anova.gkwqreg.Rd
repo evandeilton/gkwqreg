@@ -41,11 +41,10 @@ prepends the heading.
 \description{
 Compares two or more fitted quantile regressions that stand in a nesting
 relation, by the classical likelihood-ratio test, and tabulates the result in
-the idiom of \code{\link[stats:anova]{stats::anova()}}. Because the seven Generalized Kumaraswamy
-families are genuine parameter restrictions of one another, choosing among
-them is here an ordinary hypothesis test. It does not require the Vuong
-machinery that a collection of mutually non-nested families would force upon
-it, and which packages built on such a collection have no way to avoid.
+the idiom of \code{\link[stats:anova]{stats::anova()}}. The Generalized Kumaraswamy families form a
+nesting lattice: when one family contains the other and both fits use the same
+anchor, choosing between them is an ordinary hypothesis test. Other pairs need
+\code{\link[=vuong_test]{vuong_test()}}.
 }
 \details{
 Write \eqn{\ell(\hat\theta)} for the maximized log-likelihood of a fit and
@@ -73,7 +72,7 @@ and offsets of the smaller fit within those of the larger one. Fits that do
 not keep their model frame (\code{model = FALSE}) are checked by family only, with
 a warning.
 }
-\section{The families are genuinely nested}{
+\section{The nesting lattice}{
 
 Every family is the five-parameter \code{gkw} distribution with some of its
 parameters held at neutral values, so each is a restriction of the ones
@@ -109,7 +108,7 @@ the same quantity it always was.
 Two consequences are worth stating. First, a larger family cannot attain a
 smaller maximum log-likelihood than a family nested inside it, so the
 \code{logLik} column is non-decreasing down the table as a matter of mathematics,
-not of luck; the package's test suite checks that invariant. A \code{logLik} that
+not of luck. A \code{logLik} that
 \emph{falls} as \code{Df} rises is therefore not evidence about the data but evidence
 that one of the fits has not reached its maximum, and the offending fit
 should be refitted or discarded. Second, not every pair of families is
@@ -222,6 +221,15 @@ try(anova(m_kw, m_alpha))      # different anchors: non-nested, equal dimension
 vuong_test(m_kw, m_alpha)
 ##   z = 7.642, p-value = 2.137e-14 -- model 1, the beta anchor, is favored.
 
+}
+\references{
+Chernoff, H. (1954). On the distribution of the likelihood ratio. \emph{The Annals
+of Mathematical Statistics} \strong{25}(3), 573-578. \doi{10.1214/aoms/1177728725}
+
+Self, S. G. and Liang, K.-Y. (1987). Asymptotic properties of maximum
+likelihood estimators and likelihood ratio tests under nonstandard
+conditions. \emph{Journal of the American Statistical Association} \strong{82}(398),
+605-610. \doi{10.1080/01621459.1987.10478472}
 }
 \seealso{
 \code{\link[=lrtest]{lrtest()}} for the same test under the name \code{lmtest} users expect;

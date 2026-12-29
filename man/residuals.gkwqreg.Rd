@@ -109,11 +109,10 @@ maximum, so the difference is non-negative by construction.
 Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
 the observation, is not equivalent: the density is generally
 maximized at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall \emph{below}
-the fitted value and the residual is then floored to zero. On a
-400-observation \code{kw} fit that silently zeroed 93 residuals; taking the
-supremum leaves none. There is still no exact null distribution: use
-\code{"quantile"} for distributional checking and \code{"deviance"} for ranking
-observations by how badly the fitted quantile explains them.}
+the fitted value and the residual is then floored to zero.
+The deviance residual has no exact null distribution: use \code{"quantile"}
+for distributional checking and \code{"deviance"} for ranking observations by
+how badly the fitted quantile explains them.}
 \item{\code{"response"}}{\strong{The reference point is the fitted quantile, not the
 fitted mean.} In mean-regression packages \code{type = "response"} returns
 \eqn{y_i - E(Y \mid x_i)}; here it returns \eqn{y_i - Q(\tau \mid x_i)}.
@@ -234,7 +233,8 @@ round(c(wrong = mean(residuals(wrong, "check")),
 }
 \references{
 Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-\emph{Journal of Computational and Graphical Statistics} \strong{5}, 236-244.
+\emph{Journal of Computational and Graphical Statistics} \strong{5}(3), 236-244.
+\doi{10.1080/10618600.1996.10474708}
 }
 \seealso{
 \code{\link[=pinball]{pinball()}} for the loss whose mean the \code{"check"} residual

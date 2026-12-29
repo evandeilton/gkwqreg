@@ -76,7 +76,8 @@
 #' @param evaluate If `TRUE` (the default) `update()` evaluates the modified
 #'   call and returns the new fit; if `FALSE` it returns the unevaluated call,
 #'   which is useful for inspection or for deferred evaluation.
-#' @param ... For `update()`, further named arguments replacing those of the
+#' @param ... For `AIC()` and `BIC()`, further fits at the same quantile level.
+#'   For `update()`, further named arguments replacing those of the
 #'   original call; `NULL` restores a default. Their values are stored in the new
 #'   call. `subset`, `weights` and `offset` are read in `data` first, and are
 #'   stored as expressions when they name its columns; one that also uses local
@@ -94,7 +95,9 @@
 #'   adjustment described for the `k` argument's BIC penalty -- so it can
 #'   differ from `nobs(object)`, which always counts rows.
 #' * `nobs()`: a single integer, the number of observations used in the fit.
-#' * `AIC()`, `BIC()`: a single number.
+#' * `AIC()`, `BIC()`: a single number; with several fits, a data frame with one
+#'   row per fit, as in [stats::AIC()]. Fits at different quantile levels are an
+#'   error when the first one is a `"gkwqreg"` fit.
 #' * `family()`: an object of class `"gkwq_family"`, a list with components
 #'   `family`, `anchor`, `tau`, `parts` and `link`, with a `print` method.
 #' * `formula()`: the multi-part model formula as supplied.
@@ -398,7 +401,7 @@ vcov.gkwqreg <- function(object, type = NULL, ...) {
 #'
 #' S <- estfun.gkwqreg(fit)
 #' dim(S)                          # 300 x 5: one row per observation
-#' round(colSums(S), 6)            # all zero to 1e-4: a stationary point
+#' round(colSums(S), 6)            # close to zero: a stationary point
 #'
 #' ## -- the sandwich, assembled by hand -------------------------------------
 #' B <- bread.gkwqreg(fit)                       # n * H^{-1}
@@ -511,12 +514,34 @@ nobs.gkwqreg <- function(object, ...) object$nobs
 #' @rdname gkwqreg-extractors
 #' @export
 AIC.gkwqreg <- function(object, ..., k = 2) {
+  if (...length()) {
+    .gkwq_check_levels(object, ...)
+    return(NextMethod())
+  }
   -2 * object$loglik + k * object$npar
 }
 
 #' @rdname gkwqreg-extractors
 #' @export
-BIC.gkwqreg <- function(object, ...) object$bic
+BIC.gkwqreg <- function(object, ...) {
+  if (...length()) {
+    .gkwq_check_levels(object, ...)
+    return(NextMethod())
+  }
+  object$bic
+}
+
+## Likelihoods at different quantile levels are not on a common scale.
+.gkwq_check_levels <- function(...) {
+  taus <- unlist(lapply(list(...), function(m) {
+    if (inherits(m, "gkwqreg")) m$tau
+  }))
+  if (diff(range(taus)) > 1e-12) {
+    stop("the fits are at different quantile levels, so their likelihoods ",
+         "cannot be compared.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
 
 #' Fitted conditional quantiles
 #'

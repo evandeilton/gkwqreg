@@ -153,7 +153,8 @@
 #'
 #' @references
 #' Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-#' *Journal of Computational and Graphical Statistics* **5**, 236-244.
+#' *Journal of Computational and Graphical Statistics* **5**(3), 236-244.
+#' \doi{10.1080/10618600.1996.10474708}
 #'
 #' @seealso [residuals.gkwqreg()] for the residual types used here, including
 #'   `type = "tau-sign"` behind panel 5; [pinball()] for an out-of-sample

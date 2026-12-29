@@ -113,8 +113,8 @@ quantile is not saturated.
 ## The family
 
 **Family.** One of the seven members of the Generalized Kumaraswamy lattice: `gkw`, `bkw`,
-`kkw`, `ekw`, `mc`, `kw`, `beta`. Members are genuinely nested, so likelihood-ratio tests
-compare them.
+`kkw`, `ekw`, `mc`, `kw`, `beta`. The members form a nesting lattice: a likelihood-ratio
+test applies when one family contains the other and both fits use the same anchor.
 *Avoid*: distribution, model, link family, sub-model.
 
 The nesting is a real containment, not a family resemblance, so a larger family can never
@@ -129,11 +129,9 @@ round(ll[c("kw", "ekw", "kkw", "gkw")], 4)   # one chain
 round(ll[c("kw", "bkw", "gkw")], 4)          # the other
 ```
 
-What is printed are optimizer outputs, not maxima, and the distinction is visible here:
-`gkw` lands below `kkw`, which containment forbids. That is not evidence against the
-lattice — it is the diagnostic that the five-parameter fit stopped short, which is
-exactly what the package warns about when it reports `gkw` as weakly identified. Read a
-violation of monotonicity as a message about the optimizer, never about the data.
+What is printed are optimizer outputs, not maxima. Along each chain the log-likelihood
+should not decrease, as containment requires; a decrease is a message about the optimizer,
+never about the data.
 
 **Part.** One component of the multi-part formula, naming a parameter that carries its own
 linear predictor. Part one is always the conditional quantile; the rest follow family
@@ -169,8 +167,7 @@ proper distribution function.
 
 # Part II — The four decisions
 
-Each of these was a genuine fork with a defensible alternative. They are recorded because
-a future reader will otherwise reasonably assume the opposite was intended.
+Each of these decisions has a defensible alternative, which is stated with the reasons.
 
 ## Decision 1 — The anchor is a public modeling argument
 
@@ -225,32 +222,18 @@ anova(fb, fa)
 above is the evidence for: regress the nuisance parameters on the same covariates as the
 quantile, and the answer depends much less on a choice you have no grounds to make.
 
-**The alternative we rejected** was hiding the anchor as an implementation detail and
-choosing it for the user. That would have been defensible if it were a reparametrization.
-It is not.
+**The alternative.** Hiding the anchor and choosing it for the user would be defensible if
+it were a reparametrization. It is not.
 
 ## Decision 2 — The package ships its own incomplete-beta atomic
 
 Four of the seven families need `z_tau = qbeta(tau, gamma, delta + 1)` inside the
 automatic-differentiation tape, differentiated with respect to its **shape** arguments.
-TMB ships exactly that, with reverse-mode derivatives via the implicit function theorem.
-It is silently wrong.
-
-At `TMB/include/tiny_ad/beta/toms708.cpp:337-342` the second shape argument is reduced by
-its integer part:
-
-```c
-n = (int) trunc(b0);
-b0 -= n;
-if (b0 == 0.) { --n; b0 = 1.; }
-```
-
-That last statement assigns a **literal** to an AD variable, severing the derivative
-chain. TMB's `qbeta` atomic obtains its shape partials from that same `pbeta`, so it
-inherits the defect. Reproduced against `numDeriv` at `p = 0.37` during development:
-`d/ddelta` comes back as **exactly 0** whenever `delta + 1` is a whole number at or above a
-branch-dependent threshold — 2 for `gamma = 3`, 3 for `gamma = 1.6` — while `d/dgamma` is
-correct throughout.
+TMB provides such a `qbeta`, with reverse-mode derivatives via the implicit function
+theorem. In TMB before 1.9.27, its derivative with respect to `delta` was exactly 0 at some
+whole-number values of `delta + 1`, without a warning. The second shape was reduced by its
+integer part and, when the remainder was zero, a literal was assigned to an AD variable,
+which cut the derivative chain.
 
 The consequence is not a crash. An optimizer reading a zero gradient concludes it is at an
 optimum in that coordinate, leaves `delta` at its starting value, and reports convergence.
@@ -258,15 +241,13 @@ The fit looks clean and is wrong.
 
 So `inst/include/gkwq_atomic.hpp` supplies `dI/dp` and `dI/dq` from a series expansion of
 the regularized incomplete beta, with the standard reflection rule and a branch-free
-digamma, wrapped in two `TMB_ATOMIC_STATIC_FUNCTION` atomics. Validated against `numDeriv`
-over 720 shape and argument combinations: maximum error `7.5e-11` on the derivatives,
-`7.4e-15` on the value, median 17 iterations.
+digamma, wrapped in two `TMB_ATOMIC_STATIC_FUNCTION` atomics. It gives the same derivatives
+with any version of TMB.
 
 Here is the check, run live, through the public interface. A fitted `bkw` model carries
 its TMB object, whose gradient can be evaluated at **any** parameter value. The fit itself
 is incidental here — it exists only to build the tape. The derivative is then evaluated at
-a fixed, well-conditioned point of our choosing, with `delta + 1` placed exactly on the
-whole numbers that break TMB's own version:
+a fixed, well-conditioned point, with `delta + 1` placed exactly on whole numbers:
 
 ```{r atomic}
 dg <- data.frame(y = gkwdist::rgkw(300, 1.5, 2.0, 1.3, 1.0, 1.0),
@@ -292,14 +273,12 @@ out <- t(vapply(c(1, 2, 3, 4), function(delta) {
 knitr::kable(out, digits = c(0, 6, 6, 10))
 ```
 
-The `AD` column is non-zero and agrees with `numDeriv` to nine or ten digits. With TMB's
-built-in `qbeta` supplying the shape partials it would read `0.000000` in every row, and
-nothing would announce it.
+The `AD` column is non-zero and agrees with `numDeriv`; the last column gives the relative
+error.
 
-**The alternatives.** Nudging whole-number shapes by `1e-8` in the starting values is
-verified to restore correct derivatives and is far less code — but it protects only the
-starting point, and nothing stops the optimizer from landing on a whole number later, where
-the failure is silent again. Boik and Robison-Cox (1998) is the reference algorithm and
+**The alternatives.** Requiring TMB 1.9.27 or later would be less code, but it would leave
+the derivatives dependent on the installed version. Nudging whole-number shapes in the
+starting values protects only the starting point. Boik and Robison-Cox (1998) is the reference algorithm and
 additionally yields second derivatives, but it is an order of magnitude more code and
 Decision 4 means second-order AD is never needed. The series is the smallest thing that is
 actually correct everywhere.
@@ -308,7 +287,7 @@ actually correct everywhere.
 `tau` itself or the elementary `1 - (1-tau)^(1/(delta+1))`, which is why those three carry
 no differentiation risk at all.
 
-## Decision 3 — Depend on `gkwdist`, suggest `gkwreg`, and do not inherit
+## Decision 3 — Depend on `gkwdist`, and do not inherit from `gkwreg`
 
 `gkwreg` fits the same seven families and owns roughly 400 to 600 lines of formula, link
 and model-frame plumbing that this package would otherwise rewrite. Every line of it is a
@@ -329,15 +308,12 @@ c(quantile_0.9 = mean(fitted(fit)),
 Those are different quantities. A missing method must error, not guess.
 
 **The cost, stated plainly.** The plumbing is reimplemented rather than shared, so the two
-packages can drift. That is accepted: cross-validation tests under
-`skip_if_not_installed("gkwreg")` catch drift where it matters, and promoting the shared
-layer into `gkwdist` remains open as a later move.
+packages can drift. That is the accepted cost.
 
 ## Decision 4 — One template compiled at install time, and `optimHess` for observed information
 
-`gkwreg` ships seven TMB templates and compiles them at **run** time. That needs a C++
-toolchain on the user's machine — which CRAN Windows and macOS binary users do not have —
-and costs 40 to 90 seconds per family inside `R CMD check`.
+Compiling templates at run time needs a C++ toolchain on the user's machine, which users of
+binary packages often do not have.
 
 This package ships a single generic template taking `DATA_INTEGER` codes for the family and
 the anchor, compiled into `src/` at install time. A family branch is free at run time
@@ -374,7 +350,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
 
 # What these decisions cost
 
-Being explicit about the wins is easy; the trade-offs are the part worth writing down.
+Each decision has a cost, listed below.
 
 | Decision | What it costs |
 |---|---|
@@ -383,17 +359,10 @@ Being explicit about the wins is easy; the trade-offs are the part worth writing
 | No inheritance from `gkwreg` | Plumbing duplicated across two packages, which can drift |
 | One precompiled template | Install-time compilation, and a template driven by data rather than readable per-family code |
 
-Each is a deliberate trade, and the tests that hold them in place are `V6`/`V7` for the
-anchor, `V10` for the atomic, the `fitted()` semantics tests for inheritance, and the
-nesting-lattice test for the shared template.
-
 # References
 
 - Boik, R. J. and Robison-Cox, J. F. (1998). Derivatives of the incomplete beta function.
   *Journal of Statistical Software* **3**(1), 1-20. [doi:10.18637/jss.v003.i01](https://doi.org/10.18637/jss.v003.i01)
-  (The journal's own article page misspells the second author as "Robinson-Cox".
-  "Robison-Cox" is the spelling in Crossref's deposit and on the author's own
-  faculty page at Montana State University; it is the one used here.)
 - Cox, D. R. and Reid, N. (1987). Parameter orthogonality and approximate conditional
   inference. *JRSS-B* **49**(1), 1-18.
 - Mitnik, P. A. and Baek, S. (2013). The Kumaraswamy distribution: median-dispersion

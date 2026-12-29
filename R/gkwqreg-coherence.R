@@ -188,9 +188,10 @@
 #'
 #' @return An object of class `"gkwq_incoherence"`: a list with components
 #' `iota` (the index), `iota2` (its square), `se` and `conf.int` (for
-#' \eqn{\iota}), `profile` (a data frame with one row per level: `tau`, `omega`
+#' \eqn{\iota}), `level` (the confidence level of `conf.int`), `profile` (a data frame with one row per level: `tau`, `omega`
 #' and the level index `iota_k`, the same ratio computed at that level alone),
-#' `taus`, `link`, `anchor`, `tau` (the level of the fit) and `single_law`.
+#' `taus`, `link`, `family`, `anchor`, `tau` (the level of the fit) and
+#' `single_law`.
 #'
 #' @seealso [slope_equality_test()], [heterogeneity_test()], [gkwqreg()].
 #'
