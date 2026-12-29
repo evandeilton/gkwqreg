@@ -1,0 +1,146 @@
+## Extractors, updates and argument checks seen from the caller's side.
+
+test_that("AIC() is minus twice the log-likelihood plus k per coefficient", {
+  d <- sim_kw(n = 150)
+  f <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
+  ll <- as.numeric(logLik(f))
+  expect_equal(AIC(f), -2 * ll + 2 * length(coef(f)), tolerance = 1e-12)
+  expect_equal(AIC(f, k = 3), -2 * ll + 3 * length(coef(f)), tolerance = 1e-12)
+  expect_equal(AIC(f), f$aic, tolerance = 1e-12)
+})
+
+test_that("pinball() weights the check loss", {
+  d <- sim_kw(n = 150)
+  d$w <- rep(1:3, length.out = 150)
+  f <- gkwqreg(y ~ x, data = d, tau = 0.7, family = "kw", weights = w)
+  e <- d$y - fitted(f)
+  expect_equal(pinball(f), stats::weighted.mean(e * (0.7 - (e < 0)), d$w),
+               tolerance = 1e-12)
+  expect_equal(pinball(f), f$pinball, tolerance = 1e-10)
+})
+
+test_that("Cox-Snell residuals are minus the log of the fitted survival function", {
+  d <- sim_kw(n = 150)
+  f <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
+  r <- residuals(f, type = "cox-snell")
+  p <- predict(f, type = "parameter")
+  expect_equal(unname(r), -p$beta * log1p(-d$y^p$alpha), tolerance = 1e-10)
+  expect_true(all(r > 0))
+})
+
+test_that("gkwq_boot() warns when many replicates are dropped", {
+  ## A level with one row is absent from about a third of the resamples, and
+  ## those lose rank, whatever the optimizer does.
+  d <- sim_kw(n = 80)
+  d$g <- factor(c("b", rep("a", 79)))
+  f <- suppressWarnings(gkwqreg(y ~ x + g, data = d, tau = 0.5, family = "kw"))
+  expect_warning(b <- gkwq_boot(f, R = 40, seed = 1), "failed to converge")
+  expect_lt(b$n_ok, 36L)
+})
+
+test_that("na.exclude keeps the rows of the data", {
+  d <- sim_kw(n = 80)
+  d$g <- factor(rep(c("a", "b"), 40))
+  d$y[c(2, 9)] <- NA
+  d$x[80] <- NA
+  out <- c(2, 9, 80)
+  fo <- gkwqreg(y ~ x + g | x, data = d, family = "kw")
+  fe <- update(fo, na.action = na.exclude)
+  pad <- function(v) replace(rep(NA_real_, 80), -out, v)
+  expect_length(fitted(fo), 77L)
+  expect_equal(fitted(fe), pad(fitted(fo)))
+  expect_equal(fitted(fe, type = "mean"), pad(fitted(fo, type = "mean")))
+  for (type in c("quantile", "deviance", "response")) {
+    expect_equal(residuals(fe, type), pad(residuals(fo, type)),
+                 ignore_attr = TRUE, info = type)
+  }
+  expect_equal(predict(fe), pad(predict(fo)))
+  for (type in c("parameter", "link")) {
+    p <- predict(fe, type = type)
+    expect_equal(dim(p), c(80L, ncol(predict(fo, type = type))))
+    expect_equal(as.matrix(p)[-out, ], as.matrix(predict(fo, type = type)),
+                 ignore_attr = TRUE)
+    expect_true(all(is.na(p[out, ])))
+  }
+  expect_equal(dim(predict(fe, tau = c(0.2, 0.8))), c(80L, 2L))
+  expect_equal(nrow(predict(fe, type = "terms")$mu), 80L)
+  ## `at` by row of the data or by row of the fit
+  p <- predict(fe, type = "probability", at = d$y)
+  expect_equal(p, pad(predict(fo, type = "probability", at = d$y[-out])))
+  expect_equal(p, predict(fe, type = "probability", at = d$y[-out]))
+  ## the rest of the package works on the rows of the fit
+  expect_equal(nobs(fe), 77L)
+  expect_equal(summary(fe)$residual_summary, summary(fo)$residual_summary)
+  expect_equal(coverage_table(fe), coverage_table(fo), ignore_attr = TRUE)
+  expect_equal(check_crossing(fe, taus = c(0.2, 0.8))$Q,
+               check_crossing(fo, taus = c(0.2, 0.8))$Q)
+  expect_equal(nrow(predict(fe, newdata = d[1:5, ], type = "parameter")), 5L)
+  m <- gkwqreg(y ~ x, data = d, tau = c(0.3, 0.6), family = "kw",
+               na.action = na.exclude)
+  expect_equal(dim(fitted(m)), c(80L, 2L))
+  expect_equal(dim(residuals(m)), c(80L, 2L))
+})
+
+test_that("update() evaluates its arguments like the original call", {
+  dat <- sim_kw(n = 120)
+  dat$only_here <- stats::runif(120)
+  f <- gkwqreg(y ~ x, data = dat, family = "kw")
+  f1 <- update(f, subset = only_here > 0.5)
+  expect_equal(nobs(f1), sum(dat$only_here > 0.5))
+  f2 <- update(f, weights = only_here)
+  expect_equal(f2$weights, dat$only_here)
+  ## a variable of the calling function
+  g <- function(fit, level) update(fit, tau = level)
+  expect_equal(g(f, 0.3)$tau, 0.3)
+  ## an argument can be removed
+  expect_null(update(f2, weights = NULL, evaluate = FALSE)$weights)
+  ## from a larger family to a smaller one
+  k <- suppressWarnings(gkwqreg(y ~ x, data = dat, family = "ekw"))
+  s <- update(k, . ~ . + only_here, family = "kw")
+  expect_identical(s$family, "kw")
+  expect_identical(names(coef(s, part = "mu")),
+                   c("(Intercept)", "x", "only_here"))
+  expect_equal(formula(k), Formula::as.Formula(y ~ x), ignore_attr = TRUE)
+  ## `.` in a part that the fit left out is a constant
+  p <- update(f, . ~ . | . + only_here)
+  expect_identical(names(coef(p)), c("mu:(Intercept)", "mu:x",
+                                     "alpha:(Intercept)", "alpha:only_here"))
+})
+
+test_that("a fit taken from a multi-level object stands on its own", {
+  dat <- sim_kw(n = 120)
+  m <- gkwqreg(y ~ x, data = dat, tau = c(0.2, 0.5, 0.8), family = "kw")
+  f <- m$fits[[1L]]
+  u <- update(f, . ~ 1)
+  expect_s3_class(u, "gkwqreg")
+  expect_equal(u$tau, 0.2)
+  cmp <- suppressWarnings(compare_families(f, c("kw", "ekw")))
+  expect_equal(cmp$logLik[cmp$family == "kw"], as.numeric(logLik(f)),
+               tolerance = 1e-6)
+  expect_equal(length(m$call$tau), 4L)
+})
+
+test_that("compare_families() reports why a refit stopped", {
+  mk <- function() {
+    hidden <- sim_kw(n = 60)
+    gkwqreg(y ~ x, data = hidden, family = "kw")
+  }
+  expect_warning(out <- compare_families(mk(), "kw"),
+                 "stopped with an error for .kw. \\(.*hidden")
+  expect_true(is.na(out$logLik))
+})
+
+test_that("impossible weights and control values are refused", {
+  d <- sim_kw(n = 40)
+  d$w <- 0
+  expect_error(gkwqreg(y ~ x, data = d, family = "kw", weights = w),
+               "all weights are zero")
+  d$w <- c(Inf, rep(1, 39))
+  expect_error(gkwqreg(y ~ x, data = d, family = "kw", weights = w), "finite")
+  expect_error(gkwq_control(eps_y = 0.6), "eps_y")
+  expect_error(gkwq_control(eps_mu = -1), "eps_mu")
+  expect_error(gkwq_control(maxit = 0), "maxit")
+  expect_error(gkwq_control(reltol = NA), "reltol")
+  expect_error(gkwq_control(tiny = 0), "tiny")
+  expect_s3_class(gkwq_control(reltol = 0, eps_y = 0), "gkwq_control")
+})

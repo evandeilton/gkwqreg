@@ -161,7 +161,7 @@
 #'   automatic-differentiation gradient.
 #' @param maxit Maximum optimizer iterations. Raise it when the fit reports a
 #'   non-zero convergence code.
-#' @param reltol Relative convergence tolerance on the objective.
+#' @param reltol Relative convergence tolerance on the objective, not negative.
 #' @param start_method How starting values are built: `"auto"` (the default) runs
 #'   two further searches for `kkw`, `gkw` and `mc`, `"ols"` and `"gkwdist"` run
 #'   a single one, `"intercept"` adds an intercept-only pre-fit as a second
@@ -185,7 +185,7 @@
 #'   guarantee of the canonical link. Infinite values leave a side open.
 #' @param eps_y Response values are clamped into `[eps_y, 1 - eps_y]`. Values at
 #'   exactly 0 or 1 lie outside the family's support and are an error, not a
-#'   clamping target.
+#'   clamping target. Both `eps_y` and `eps_mu` lie in `[0, 0.5)`.
 #' @param eps_mu Clamp applied to the fitted conditional quantile inside
 #'   the tape. The anchor solves overflow in opposite tails (the beta solve as
 #'   `mu -> 0`, the alpha solve as `mu -> 1`), so this bound is what keeps either
@@ -337,6 +337,22 @@ gkwq_control <- function(method = c("nlminb", "BFGS", "L-BFGS-B", "CG", "Nelder-
   if (vcov_type == "expected") vcov_type <- "observed"
   if (start_method == "user" && is.null(start)) {
     stop("start_method = \"user\" requires `start`.", call. = FALSE)
+  }
+  one <- function(v) is.numeric(v) && length(v) == 1L && is.finite(v)
+  if (!one(maxit) || maxit < 1) {
+    stop("`maxit` must be a single number, 1 or more.", call. = FALSE)
+  }
+  if (!one(reltol) || reltol < 0) {
+    stop("`reltol` must be a single non-negative number.", call. = FALSE)
+  }
+  for (nm in c("eps_y", "eps_mu")) {
+    v <- get(nm)
+    if (!one(v) || v < 0 || v >= 0.5) {
+      stop("`", nm, "` must be a single number in [0, 0.5).", call. = FALSE)
+    }
+  }
+  if (!one(tiny) || tiny <= 0) {
+    stop("`tiny` must be a single positive number.", call. = FALSE)
   }
   lower <- .gkwq_check_bound(lower, "lower")
   upper <- .gkwq_check_bound(upper, "upper")

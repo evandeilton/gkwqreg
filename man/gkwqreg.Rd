@@ -82,7 +82,9 @@ Offsets for another part are written as an \code{offset()} term inside that part
 of \code{formula}, and the two add.}
 
 \item{na.action}{How to treat missing values in the model frame; defaults to
-\code{\link[stats:na.omit]{stats::na.omit()}}. Responses at exactly 0 or 1 lie outside the support and
+\code{\link[stats:na.omit]{stats::na.omit()}}. With \code{\link[stats:na.exclude]{stats::na.exclude()}}, \code{fitted()}, \code{residuals()}
+and \code{predict()} without \code{newdata} return \code{NA} in the rows left out, so that
+they line up with \code{data}. Responses at exactly 0 or 1 lie outside the support and
 are an error, never silently clamped; that is separate from the \code{eps_y}
 guard of \code{\link[=gkwq_control]{gkwq_control()}}, which nudges values that are merely \emph{close} to
 0 or 1 (but not exactly there) a hair inward for numerical safety.}
@@ -162,6 +164,7 @@ full internal family specification.}
 the multi-part formula, per-part terms objects, the factor levels and the
 contrasts recorded at fit time, all used by \code{predict(newdata =)}.}
 \item{\code{weights}, \code{offsets}}{the prior weights and the per-part offsets.}
+\item{\code{na.action}}{the rows left out because of missing values, if any.}
 \item{\code{convergence}, \code{message}, \code{iterations}}{the optimizer's exit code
 and message, and the iteration count of its \code{nlminb} runs -- but the last
 of these is only ever populated under \code{control$method = "nlminb"}; \code{\link[stats:optim]{stats::optim()}} (any

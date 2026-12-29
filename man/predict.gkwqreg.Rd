@@ -33,7 +33,8 @@ scale" prediction is a quantile, not a mean.}
 
 \item{at}{Numeric vector of points in \verb{(0,1)} at which the density or the
 distribution function is evaluated. Required for \code{type = "density"} and
-\code{type = "probability"}, and ignored otherwise.}
+\code{type = "probability"}, and ignored otherwise. For a fit with
+\code{na.action = na.exclude} it can have one value per row of the data.}
 
 \item{tau}{Optional numeric vector of quantile levels in \verb{(0,1)}, used only
 by \code{type = "quantile"} and \code{type = "response"}. \strong{These are further

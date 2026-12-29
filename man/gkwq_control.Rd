@@ -30,7 +30,7 @@ automatic-differentiation gradient.}
 \item{maxit}{Maximum optimizer iterations. Raise it when the fit reports a
 non-zero convergence code.}
 
-\item{reltol}{Relative convergence tolerance on the objective.}
+\item{reltol}{Relative convergence tolerance on the objective, not negative.}
 
 \item{start_method}{How starting values are built: \code{"auto"} (the default) runs
 two further searches for \code{kkw}, \code{gkw} and \code{mc}, \code{"ols"} and \code{"gkwdist"} run
@@ -44,7 +44,7 @@ exactly this shape.}
 
 \item{eps_y}{Response values are clamped into \verb{[eps_y, 1 - eps_y]}. Values at
 exactly 0 or 1 lie outside the family's support and are an error, not a
-clamping target.}
+clamping target. Both \code{eps_y} and \code{eps_mu} lie in \verb{[0, 0.5)}.}
 
 \item{eps_mu}{Clamp applied to the fitted conditional quantile inside
 the tape. The anchor solves overflow in opposite tails (the beta solve as

@@ -232,7 +232,7 @@ plot.gkwqreg <- function(x, which = 1:6, nsim = 100L, nbins = 10L, ...) {
     on.exit(graphics::par(op), add = TRUE)
   }
 
-  rq <- residuals(x, type = "quantile")
+  rq <- .gkwq_residuals(x, "quantile")
   rq[!is.finite(rq)] <- NA_real_
   fitv <- x$fitted.values
   y <- x$y

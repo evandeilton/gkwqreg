@@ -973,10 +973,12 @@ compare_families <- function(object,
          "under the same family while the `family` column kept reporting ",
          "the one that was intended.", call. = FALSE)
   }
+  errors <- character(0)
   rows <- lapply(families, function(fm) {
     cl <- object$call
     cl$family <- fm
     cl$anchor <- NULL          # each family gets its own default anchor
+    cl$tau <- object$tau
     ## Anything else in `...` overrides the original call, so a single
     ## compare_families(fit, tau = 0.9) refits every family at that level.
     for (nm in names(extra)) cl[nm] <- list(extra[[nm]])
@@ -1002,6 +1004,7 @@ compare_families <- function(object,
     }, silent = TRUE)
     f <- suppressWarnings(try(eval(cl, env), silent = TRUE))
     if (inherits(f, "try-error")) {
+      errors[[fm]] <<- conditionMessage(attr(f, "condition"))
       return(data.frame(family = fm, anchor = NA_character_, df = NA_integer_,
                         logLik = NA_real_, AIC = NA_real_, BIC = NA_real_,
                         pinball = NA_real_, converged = FALSE))
@@ -1018,6 +1021,10 @@ compare_families <- function(object,
     warning("no converged fit for ",
             paste(sQuote(out$family[!out$converged]), collapse = ", "),
             "; listed last and not comparable with the other rows.",
+            if (length(errors)) paste0(
+              " The refit stopped with an error for ",
+              paste0(sQuote(names(errors)), " (", errors, ")", collapse = ", "),
+              "."),
             call. = FALSE)
   }
   rownames(out) <- NULL
