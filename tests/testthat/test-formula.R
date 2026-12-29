@@ -297,3 +297,60 @@ test_that("a misspelled subset, weights or offset stops the fit", {
   expect_error(gkwqreg(y ~ x, data = d, tau = c(0.25, 0.75), family = "kw",
                        weights = no_such_w), "weights")
 })
+
+test_that("newdata uses the basis of the fit", {
+  d <- sim_kw(n = 200)
+  d$z <- d$x^2 + seq(0, 1, length.out = 200)
+  i <- c(3L, 50L, 120L, 7L)
+  ns <- splines::ns; bs <- splines::bs
+  for (fml in list(y ~ poly(x, 2), y ~ scale(x), y ~ ns(x, 3), y ~ bs(x, 3),
+                   y ~ poly(x, 2):z, y ~ x | poly(x, 2), y ~ x | scale(z) + x,
+                   y ~ poly(x, 2) + offset(z / 10) | offset(log(z + 1)),
+                   I(y / 1.01) ~ scale(log(z + 1)))) {
+    f <- suppressWarnings(gkwqreg(fml, data = d, family = "kw"))
+    new <- predict(f, newdata = d[i, ], type = "parameter")
+    fit <- predict(f, type = "parameter")[i, ]
+    expect_equal(as.matrix(new), as.matrix(fit), tolerance = 1e-10,
+                 ignore_attr = TRUE, info = deparse(fml))
+  }
+  ## a single row has no spread of its own to scale by
+  f <- gkwqreg(y ~ scale(x), data = d, family = "kw")
+  expect_equal(unname(predict(f, newdata = d[9L, ])), unname(fitted(f)[9L]),
+               tolerance = 1e-10)
+  expect_equal(pinball(f, newdata = d), pinball(f), tolerance = 1e-10)
+})
+
+test_that("factor() in the formula keeps its levels in newdata", {
+  d <- sim_kw(n = 200)
+  d$k <- rep(1:4, 50L)
+  d$`a b` <- rep(c("u", "v"), each = 100L)
+  f <- gkwqreg(y ~ factor(k) + `a b` | factor(k), data = d, family = "kw")
+  for (type in c("quantile", "mean")) {
+    expect_equal(unname(predict(f, newdata = d[5:6, ], type = type)),
+                 unname(predict(f, type = type)[5:6]), tolerance = 1e-10)
+  }
+  expect_error(predict(f, newdata = data.frame(k = 4:7, `a b` = "u",
+                                               check.names = FALSE)),
+               "new levels")
+})
+
+test_that("terms() of the quantile part carries the response", {
+  d <- sim_kw(n = 200)
+  d$z <- rep(0:1, 100L)
+  f0 <- gkwqreg(y ~ x, data = d, family = "kw")
+  f1 <- gkwqreg(y ~ x + z | x, data = d, family = "kw")
+  expect_equal(attr(terms(f1), "response"), 1L)
+  expect_equal(attr(terms(f1, part = "alpha"), "response"), 0L)
+  expect_equal(colnames(model.matrix(f1)), c("(Intercept)", "x", "z"))
+  ## "." leaves the response out
+  expect_named(coef(gkwqreg(y ~ ., data = d, family = "kw"), part = "mu"),
+               c("(Intercept)", "x", "z"), ignore.order = TRUE)
+
+  skip_if_not_installed("lmtest")
+  fz <- gkwqreg(y ~ x + z, data = d, family = "kw")
+  w <- lmtest::waldtest(f0, fz, test = "Chisq")
+  expect_equal(w$Chisq[2L], unname(coef(fz)["mu:z"]^2 / vcov(fz)["mu:z", "mu:z"]),
+               tolerance = 1e-8)
+  ## Wald statistics keep the normal reference of summary()
+  expect_match(attr(lmtest::coeftest(f1), "method"), "z test")
+})

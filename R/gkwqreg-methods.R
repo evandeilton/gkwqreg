@@ -94,7 +94,8 @@
 #' * `family()`: an object of class `"gkwq_family"`, a list with components
 #'   `family`, `anchor`, `tau`, `parts` and `link`, with a `print` method.
 #' * `formula()`: the multi-part model formula as supplied.
-#' * `terms()`: the `"terms"` object of one part.
+#' * `terms()`: the `"terms"` object of one part. That of the quantile part
+#'   includes the response.
 #' * `model.frame()`: the stored model frame.
 #' * `model.matrix()`: the design matrix of one part, with an `"assign"`
 #'   attribute and contrasts as recorded at fit time.
