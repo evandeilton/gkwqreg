@@ -150,11 +150,9 @@
 #'
 #' Compares two or more fitted quantile regressions that stand in a nesting
 #' relation, by the classical likelihood-ratio test, and tabulates the result in
-#' the idiom of [stats::anova()]. Because the seven Generalized Kumaraswamy
-#' families are genuine parameter restrictions of one another, choosing among
-#' them is here an ordinary hypothesis test. It does not require the Vuong
-#' machinery that a collection of mutually non-nested families would force upon
-#' it, and which packages built on such a collection have no way to avoid.
+#' the idiom of [stats::anova()]. The Generalized Kumaraswamy families form a
+#' nesting lattice: when one family contains the other, choosing between them is
+#' an ordinary hypothesis test. Other pairs need [vuong_test()].
 #'
 #' @param object A `"gkwqreg"` fit.
 #' @param ... One or more further `"gkwqreg"` fits. Every fit must use the same
@@ -223,7 +221,7 @@
 #' Two consequences are worth stating. First, a larger family cannot attain a
 #' smaller maximum log-likelihood than a family nested inside it, so the
 #' `logLik` column is non-decreasing down the table as a matter of mathematics,
-#' not of luck; the package's test suite checks that invariant. A `logLik` that
+#' not of luck. A `logLik` that
 #' *falls* as `Df` rises is therefore not evidence about the data but evidence
 #' that one of the fits has not reached its maximum, and the offending fit
 #' should be refitted or discarded. Second, not every pair of families is
@@ -312,6 +310,15 @@
 #' }
 #' The `print()` method formats the table through [stats::printCoefmat()] and
 #' prepends the heading.
+#'
+#' @references
+#' Chernoff, H. (1954). On the distribution of the likelihood ratio. *The Annals
+#' of Mathematical Statistics* **25**(3), 573-578. \doi{10.1214/aoms/1177728725}
+#'
+#' Self, S. G. and Liang, K.-Y. (1987). Asymptotic properties of maximum
+#' likelihood estimators and likelihood ratio tests under nonstandard
+#' conditions. *Journal of the American Statistical Association* **82**(398),
+#' 605-610. \doi{10.1080/01621459.1987.10478472}
 #'
 #' @examples
 #' ## A response generated from an EKW distribution: the true lambda is 4, so
@@ -674,7 +681,8 @@ print.anova.gkwqreg <- function(x, ...) {
 #'   why two anchors are two models.
 #' @references
 #' Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
-#' non-nested hypotheses. *Econometrica* **57**, 307-333.
+#' non-nested hypotheses. *Econometrica* **57**(2), 307-333.
+#' \doi{10.2307/1912557}
 #' @export
 vuong_test <- function(object, object2, correction = TRUE) {
   stopifnot(inherits(object, "gkwqreg"), inherits(object2, "gkwqreg"))
@@ -876,10 +884,9 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' the likelihood.
 #'
 #' This is not hypothetical. In the case study shipped with the package,
-#' `vignette("gkwqreg-case-study")`, AIC ranks the `"beta"` family first while
-#' out-of-sample check loss ranks it last, behind every Kumaraswamy member. The
-#' example below reproduces a milder version of the same reversal on simulated
-#' data.
+#' `vignette("gkwqreg-case-study")`, AIC places the `"beta"` family ahead of
+#' `"kw"`, `"ekw"` and `"bkw"`, although its in-sample check loss is larger than
+#' theirs. The example below shows the holdout computation on simulated data.
 #'
 #' The resolution is to let the question decide. If the object of inference is
 #' the conditional quantile, the check loss is the criterion that matches the
@@ -893,8 +900,8 @@ print.gkwq_vuong <- function(x, digits = 4, ...) {
 #' free and because it exposes gross failures, not because it settles anything.
 #'
 #' A check loss used to *choose* a family must be evaluated on data the fit has
-#' not seen -- a holdout sample or a cross-validation, both shown in the example
-#' below -- via [pinball()] with its `newdata` argument. The out-of-sample check
+#' not seen -- a holdout sample, as in the example below, or cross-validation --
+#' via [pinball()] with its `newdata` argument. The out-of-sample check
 #' loss is the number to act on for a quantile question.
 #'
 #' @return

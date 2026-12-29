@@ -5,7 +5,7 @@ Authors@R: person(given = "José Evandeilton", family = "Lopes",
                   role = c("aut", "cre"), email = "evandeilton@gmail.com",
                   comment = c(ORCID = "0009-0007-5887-4084"))
 Description: Fixed-level parametric quantile regression for bounded responses in
-    the open interval (0,1), using the five-parameter Generalized 'Kumaraswamy'
+    the open interval (0,1), using the five-parameter Generalized Kumaraswamy
     distribution and its six nested sub-families. For a quantile level fixed in
     advance the distribution is reparametrized so that one parameter is the
     conditional quantile at that level, which is then modeled directly through a
@@ -22,8 +22,8 @@ BugReports: https://github.com/evandeilton/gkwqreg/issues
 Depends: R (>= 4.1)
 Imports: Formula, TMB, gkwdist, graphics, grDevices, numDeriv, stats, utils
 LinkingTo: TMB, RcppEigen
-Suggests: gkwreg, betareg, quantreg, unitquantreg, sandwich, lmtest,
-        knitr, rmarkdown, testthat (>= 3.0.0), ggplot2
+Suggests: betareg, quantreg, unitquantreg, sandwich, lmtest, knitr,
+        rmarkdown, testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8

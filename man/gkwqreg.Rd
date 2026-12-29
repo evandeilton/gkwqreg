@@ -133,10 +133,10 @@ identified fit. With coefficients on a bound (see \code{at_bound}), \code{vcov}
 and \code{cond_number} refer to the information of the other coefficients,
 while \code{hessian} stays complete and \code{npar}, \code{aic} and \code{bic} still count
 every coefficient. All four are attempted only when \code{control$hessian} is
-\code{TRUE} (the default); with \code{control$hessian = FALSE}, or if
-\code{\link[stats:optimHess]{stats::optimHess()}}, \code{solve()} or \code{kappa()} fails, the fit still
-returns -- \code{hessian} and \code{vcov} come back \code{NULL}, and \code{se} and
-\code{cond_number} come back \code{NA}, instead of stopping it.}
+\code{TRUE} (the default). With \code{control$hessian = FALSE}, or if the
+information matrix cannot be computed, \code{hessian} and \code{vcov} are \code{NULL}
+and \code{se} and \code{cond_number} are \code{NA}. If it is singular, \code{hessian} is
+kept, \code{vcov} is \code{NULL} and \code{se} is \code{NA}.}
 \item{\code{fitted.values}}{the fitted conditional \eqn{\tau}-quantiles
 \eqn{\mu_{\tau i}} -- \strong{quantiles, not means}.}
 \item{\code{linear.predictors}}{a named list of linear predictors, one per part,
@@ -176,13 +176,12 @@ warning at fit time and a note in \code{summary()}.}
 \item{\code{control}, \code{start}, \code{obj}}{the control object, the starting values
 actually used, and the TMB object. \code{obj} is what makes
 \code{\link[=estfun.gkwqreg]{estfun.gkwqreg()}} and profile-likelihood intervals possible; it holds
-external pointers, so it is valid only in the session that built it.}
+external pointers, which TMB rebuilds when a saved fit is reloaded.}
 \item{\code{model}, \code{x}, \code{y}}{present only when the matching argument was \code{TRUE}:
 the model frame, the list of design matrices, and the response after the
 \code{eps_y} guard of \code{\link[=gkwq_control]{gkwq_control()}} -- values strictly inside \verb{(0,1)} but
 closer than \code{eps_y} to an endpoint are nudged to \verb{[eps_y, 1 - eps_y]};
-values exactly at 0 or 1 never reach this step, because \code{na.action}
-above already turns those into an error.}
+values exactly at 0 or 1 are an error before this step.}
 }
 
 For a vector \code{tau}, an object of class \code{"gkwqregs"} with components \code{fits} (a
@@ -365,10 +364,10 @@ leaving \eqn{\gamma} as the only admissible anchor and the only one solved
 numerically. \code{\link[=gkwq_anchors]{gkwq_anchors()}} lists the admissible anchors for a family, the
 default first.
 
-Two identifiability facts are enforced rather than left to the user. When
+Two identifiability facts matter. When
 \eqn{\delta=0} with \eqn{\gamma} free, \eqn{I_u(\gamma,1)=u^{\gamma}}{I_u(gamma,1) = u^gamma} and only
-the product \eqn{\gamma\lambda}{gamma*lambda} is identified, so a \eqn{\lambda}-anchor there
-is refused with an error. And \code{family = "gkw"} is weakly identified in \emph{any}
+the product \eqn{\gamma\lambda}{gamma*lambda} is identified; no available family has that
+combination. And \code{family = "gkw"} is weakly identified in \emph{any}
 parametrization, with information-matrix condition numbers of order
 \eqn{10^{8}}{1e8} to \eqn{10^{11}}{1e11}; it warns, and \code{summary()} prints the condition
 number so the warning can be checked.
@@ -599,8 +598,9 @@ c(beta = coef(fbs)[["mu:x1"]], alpha = coef(fas)[["mu:x1"]])
 fits <- gkwqreg(y ~ x1, data = dat, tau = c(0.1, 0.25, 0.5, 0.75, 0.9),
                 family = "kw")
 round(coef(fits), 3)   # one column per level: the estimated quantile process
-## The slope on x1 growing with tau is heteroskedasticity that a mean
-## regression would average away.
+## The slope on x1 changes with tau although alpha is constant: on the logit
+## scale this is not by itself evidence of heteroskedasticity. See
+## ?quantile_process.
 ## Independently fitted levels are not ordered by construction; here none
 ## cross, but nothing guaranteed that, which is exactly what this reports:
 check_crossing(fits)
@@ -619,17 +619,19 @@ compare_families(fit, families = c("kw", "ekw", "kkw", "beta"))
 }
 \references{
 Carrasco, J. M. F., Ferrari, S. L. P. and Cordeiro, G. M. (2010).
-A generalized Kumaraswamy distribution.
+A new generalized Kumaraswamy distribution. arXiv:1004.0911.
+\doi{10.48550/arXiv.1004.0911}
 
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-probability curves without crossing. \emph{Econometrica} \strong{78}, 1093-1125.
+probability curves without crossing. \emph{Econometrica} \strong{78}(3), 1093-1125.
+\doi{10.3982/ECTA7880}
 
 Cox, D. R. and Reid, N. (1987). Parameter orthogonality and approximate
-conditional inference. \emph{Journal of the Royal Statistical Society B} \strong{49},
-1-39.
+conditional inference. \emph{Journal of the Royal Statistical Society B}
+\strong{49}(1), 1-18. \doi{10.1111/j.2517-6161.1987.tb01422.x}
 
 Koenker, R. and Bassett, G. (1978). Regression quantiles. \emph{Econometrica}
-\strong{46}, 33-50.
+\strong{46}(1), 33-50. \doi{10.2307/1913643}
 
 Mitnik, P. A. and Baek, S. (2013). The Kumaraswamy distribution:
 median-dispersion re-parameterizations. \emph{Statistical Papers} \strong{54}, 177-192.

@@ -92,7 +92,7 @@ Anchored parameter: beta (computed from the quantile, not estimated)
 Log-likelihood: 230.6 on 4 Df   AIC: -453.2   BIC: -435.7
 Pinball loss: 0.02995   Pseudo-R1: 0.1603
 Empirical coverage: 0.895 (target 0.9)
-Covariance: observed   Information condition number: 19.45
+Covariance: observed   Information condition number: 2.862
 ```
 
 The true values were `0.20`, `1.60`, `-0.50`; every estimate is within about one standard
@@ -104,7 +104,7 @@ error. Line by line:
 | `alpha:` block | A nuisance parameter. It controls the spread of the conditional distribution, not the quantile you are modeling |
 | `Anchored parameter` | Which parameter was eliminated to make room for the quantile. A **modeling choice** — see below |
 | `Empirical coverage` | Share of observations below the fitted quantile. Should sit at `tau`. **0.895 vs 0.900 — the model is doing its job** |
-| `Information condition number` | Conditioning. Small (here 19) is healthy; above `1e8` means the standard errors are unreliable |
+| `Information condition number` | Conditioning. Small (here 2.9) is healthy; above `1e8` means the standard errors are unreliable |
 
 ### 4. Turn a coefficient into a sentence
 
@@ -138,7 +138,7 @@ Three numbers, all in the summary above, plus one plot:
 
 ```r
 mean(dat$access <= fitted(fit))        # 0.8950  -- should be ~ tau
-fit$cond_number                        # 19.5    -- small is good
+fit$cond_number                        # 2.86    -- small is good
 mean(residuals(fit, type = "tau-sign"))# -0.0050 -- should be ~ 0
 
 plot(fit, which = c(3, 4, 5))          # Q-Q, observed-vs-fitted, calibration
@@ -211,8 +211,8 @@ vignette("gkwqreg-design")     # the vocabulary and the design decisions
 
 They form a nesting **lattice**, not a single chain, so a likelihood-ratio test applies
 along a chain of containments. `kw` sits inside all of `ekw`, `kkw`, `bkw` and `gkw`;
-`ekw` inside `kkw` and `gkw`; `beta` inside `mc`, `bkw` and `gkw`. But `ekw` and `bkw`
-contain neither each other, and `anova()` returns `NA` with a warning for any such pair
+`ekw` inside `kkw` and `gkw`; `beta` inside `mc`, `bkw` and `gkw`. But neither of
+`ekw` and `bkw` contains the other, and `anova()` returns `NA` with a warning for any such pair
 rather than reporting a test that does not apply.
 
 | family | free parameters | constraints | default anchor |
@@ -233,8 +233,8 @@ compare_families(fit, families = c("kw", "ekw", "beta"))
 #> 3   beta  gamma  4 210.5077 -413.0155 -395.4278 0.03196525      TRUE
 ```
 
-Compare on `pinball` when choosing out of sample: the pinball loss is what a quantile estimate
-actually targets.
+The `pinball` column is computed in sample. To choose a family for a quantile question,
+compare `pinball(fit, newdata = )` on held-out data.
 
 ## The anchor is a modeling choice
 
@@ -254,7 +254,8 @@ Two anchors give non-nested models of equal dimension. Compare them with `vuong_
 never with `anova()` — which refuses:
 
 ```r
-fa <- gkwqreg(y ~ x, data = d, tau = 0.9, family = "kw", anchor = "alpha")
+fa <- gkwqreg(access ~ income + region, data = dat, tau = 0.9, family = "kw",
+              anchor = "alpha")
 anova(fit, fa)
 #> Error: models with different anchors cannot be compared by a likelihood-ratio
 #> test: they are non-nested models of equal dimension. Compare them by AIC, BIC
@@ -269,30 +270,32 @@ the anchor.
 ## Across quantile levels
 
 ```r
-fits <- gkwqreg(y ~ x, data = d, tau = seq(0.1, 0.9, by = 0.1), family = "kw")
+fits <- gkwqreg(access ~ income + region, data = dat,
+                tau = seq(0.1, 0.9, by = 0.1), family = "kw")
 plot(quantile_process(fits))     # coefficient paths, in the idiom of plot.rqs
 check_crossing(fits)             # crossing across independent fits
+check_crossing(fit)              # levels read off a single fit
 rearrange(fits)                  # Chernozhukov et al. (2010) monotonization
 ```
 
 A single fit cannot cross, and the printed output says why:
 
 ```
-  rows with a crossing: 0 of 300 (0.00%)
+  rows with a crossing: 0 of 600 (0.00%)
   Zero crossings is guaranteed here, not luck: these are quantiles of
   a single proper distribution function.
 ```
 
 That guarantee is what a parametric fit buys over independently fitted levels — and the
 price is paid under misspecification, where check-function quantile regression stays
-consistent and this does not.
+consistent, provided the form of its quantile equation is correct, and this does not.
 
 ## Prior art, stated plainly
 
 The `kw` slice of this package **is** the Kumaraswamy quantile reparametrization of
 **Mitnik and Baek (2013)**, which the [`unitquantreg`](https://cran.r-project.org/package=unitquantreg)
 package implements as its `kum` family. The general formula here contains that result
-exactly as its two-parameter slice, and the test suite checks the identity.
+exactly as its two-parameter slice.
 
 What is new is the extension to the four- and five-parameter members, and the fact that
 they are **nested**: `unitquantreg`'s thirteen families are mutually non-nested and need
@@ -302,7 +305,8 @@ tests.
 ## Where this is not the right tool
 
 - Under **misspecification** of the family, `quantreg::rq` stays consistent for the
-  conditional quantile and this does not. That is the central trade-off of parametric
+  conditional quantile, provided the form of the quantile equation is correct, and this
+  does not. That is the central trade-off of parametric
   quantile regression.
 - For a **single quantile** from a wide catalog of two-parameter families, with no need
   for nested family selection or regressions on the shape, `unitquantreg` is simpler and
@@ -325,12 +329,10 @@ vignette("gkwqreg-design")        # the vocabulary and the four design decisions
 The last one is worth knowing about. It defines the terms this package commits to
 (*anchor*, *saturated*, *part*, *quantile level*) and records the four decisions a reader
 is most likely to question — including why the package ships its own incomplete-beta
-derivatives instead of using TMB's `qbeta`, whose shape derivatives are silently **zero**
-at whole-number shapes. It demonstrates that failure, and this package's fix, live.
+derivatives instead of using TMB's `qbeta`, whose shape derivatives were zero at some
+whole-number shapes before TMB 1.9.27. It checks the package's derivatives live.
 
 ## References
-
-Every DOI below was resolved against the registration agency's own record.
 
 **The distribution**
 

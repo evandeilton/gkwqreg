@@ -235,7 +235,8 @@ round(cbind(bin_mean = tapply(rs, g, mean),
 }
 \references{
 Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-\emph{Journal of Computational and Graphical Statistics} \strong{5}, 236-244.
+\emph{Journal of Computational and Graphical Statistics} \strong{5}(3), 236-244.
+\doi{10.1080/10618600.1996.10474708}
 }
 \seealso{
 \code{\link[=residuals.gkwqreg]{residuals.gkwqreg()}} for the residual types used here, including

@@ -40,9 +40,10 @@ warning.}
 \value{
 An object of class \code{"gkwq_incoherence"}: a list with components
 \code{iota} (the index), \code{iota2} (its square), \code{se} and \code{conf.int} (for
-\eqn{\iota}), \code{profile} (a data frame with one row per level: \code{tau}, \code{omega}
+\eqn{\iota}), \code{level} (the confidence level of \code{conf.int}), \code{profile} (a data frame with one row per level: \code{tau}, \code{omega}
 and the level index \code{iota_k}, the same ratio computed at that level alone),
-\code{taus}, \code{link}, \code{anchor}, \code{tau} (the level of the fit) and \code{single_law}.
+\code{taus}, \code{link}, \code{family}, \code{anchor}, \code{tau} (the level of the fit) and
+\code{single_law}.
 }
 \description{
 Measures how much the slopes of a fitted quantile regression would depend on

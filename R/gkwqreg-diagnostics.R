@@ -417,6 +417,8 @@ print.gkwq_identifiability <- function(x, digits = 3L, ...) {
 #'   \item{`ks`}{the Kolmogorov--Smirnov distance between the \eqn{u_i} and
 #'     the uniform law (unweighted, over the rows with positive weight).}
 #'   \item{`taus`, `by`}{the levels and the label of the grouping.}
+#'   \item{`n_dropped`}{the number of observations with positive weight and no
+#'     finite \eqn{u_i}, left out.}
 #' }
 #'
 #' @seealso [residuals.gkwqreg()] for quantile residuals, which carry the same

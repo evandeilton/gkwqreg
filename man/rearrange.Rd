@@ -82,6 +82,12 @@ model, and a single parametric fit whose implied quantiles cannot cross at all
 (see \code{\link[=check_crossing]{check_crossing()}}) is usually the better answer than a large correction.
 }
 
+\section{Name shared with quantreg}{
+
+\strong{quantreg} also exports a \code{rearrange()}. With both packages attached, call
+\code{gkwqreg::rearrange()}.
+}
+
 \examples{
 set.seed(1)
 n <- 120
@@ -102,7 +108,7 @@ R <- rearrange(fits, newdata = grid)
 cr <- attr(R, "crossing")
 c(rows_repaired = cr$n_crossing, of = nrow(R), worst = cr$worst)
 #> rows_repaired            of         worst
-#>  4.400000e+01  2.010000e+02  6.146179e-03
+#>  4.400000e+01  2.010000e+02  6.146870e-03
 
 ## Monotone in tau afterward, row by row, by construction.
 all(apply(R, 1, function(r) all(diff(r) >= 0)))
@@ -115,7 +121,7 @@ identical(which(rowSums(abs(R - Q)) > 0), cr$which)
 
 ## And it is small -- the largest fitted value moved by sorting.
 max(abs(R - Q))
-#> 0.0100315
+#> 0.0100311
 
 ## A single fit has nothing to rearrange and says so.
 fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")
@@ -126,7 +132,8 @@ head(round(Q1, 4), 3)
 }
 \references{
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-probability curves without crossing. \emph{Econometrica} \strong{78}, 1093-1125.
+probability curves without crossing. \emph{Econometrica} \strong{78}(3), 1093-1125.
+\doi{10.3982/ECTA7880}
 }
 \seealso{
 \code{\link[=check_crossing]{check_crossing()}} for the diagnostic that motivates this repair.

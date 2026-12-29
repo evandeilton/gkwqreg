@@ -41,6 +41,8 @@ An object of class \code{"gkwq_coverage"}, a list with
 \item{\code{ks}}{the Kolmogorov--Smirnov distance between the \eqn{u_i} and
 the uniform law (unweighted, over the rows with positive weight).}
 \item{\code{taus}, \code{by}}{the levels and the label of the grouping.}
+\item{\code{n_dropped}}{the number of observations with positive weight and no
+finite \eqn{u_i}, left out.}
 }
 }
 \description{

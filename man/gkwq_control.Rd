@@ -256,7 +256,8 @@ the full matrix should be reported rather than per-part standard errors alone.
 \code{hessian = FALSE} skips the \code{\link[stats:optimHess]{stats::optimHess()}} call altogether. The fit then
 carries point estimates, the log-likelihood and fitted quantiles, but no
 \code{vcov}, no standard errors and no condition number: \code{summary()} prints \code{NA}
-in those columns and \code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}} and \code{\link[=confint.gkwqreg]{confint.gkwqreg()}} raise an error.
+in those columns, \code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}} raises an error and the Wald limits from
+\code{\link[=confint.gkwqreg]{confint.gkwqreg()}} are \code{NA}.
 Worth it inside a simulation or bootstrap loop where only the point estimates
 are used.
 }

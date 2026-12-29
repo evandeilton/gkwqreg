@@ -1,5 +1,7 @@
 # gkwqreg (development version)
 
+* `AIC()` and `BIC()` of several fits return a table with one row per fit.
+  Before, they returned the value of the first fit only.
 * `predict()` and every function that takes `newdata` evaluate the terms
   `poly()`, `scale()`, `ns()` and `bs()` with the basis of the fit. Before, the
   basis was computed again from the new rows and the predictions were wrong,
