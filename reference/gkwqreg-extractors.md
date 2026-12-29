@@ -154,7 +154,7 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
   model formula as supplied.
 
 - [`terms()`](https://rdrr.io/r/stats/terms.html): the `"terms"` object
-  of one part.
+  of one part. That of the quantile part includes the response.
 
 - [`model.frame()`](https://rdrr.io/r/stats/model.frame.html): the
   stored model frame.
@@ -274,7 +274,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x55ab56e232c0>
+#> <environment: 0x5622f4e92788>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),

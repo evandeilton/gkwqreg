@@ -1,5 +1,23 @@
 # Changelog
 
+## gkwqreg (development version)
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) and every function
+  that takes `newdata` evaluate the terms
+  [`poly()`](https://rdrr.io/r/stats/poly.html),
+  [`scale()`](https://rdrr.io/r/base/scale.html), `ns()` and `bs()` with
+  the basis of the fit. Before, the basis was computed again from the
+  new rows and the predictions were wrong, mostly without a warning.
+  Coefficients and in-sample results are unaffected.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) works with
+  `factor(k)` in the formula when `newdata` has only some of the levels,
+  and stops at a level that the fit has not seen.
+- [`terms()`](https://rdrr.io/r/stats/terms.html) of the quantile part
+  includes the response, so
+  [`lmtest::waldtest()`](https://rdrr.io/pkg/lmtest/man/waldtest.html)
+  works. A response that is also a term of that part is dropped with a
+  warning.
+
 ## gkwqreg 0.2.4
 
 - The log-likelihood keeps its precision when `delta` is very large, and

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gkwqreg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,9 +36,18 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/v0.2.4/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/evandeilton/gkwqreg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="gkwqreg-development-version">gkwqreg (development version)<a class="anchor" aria-label="anchor" href="#gkwqreg-development-version"></a></h2>
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and every function that takes <code>newdata</code> evaluate the terms <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, <code>ns()</code> and <code>bs()</code> with the basis of the fit. Before, the basis was computed again from the new rows and the predictions were wrong, mostly without a warning. Coefficients and in-sample results are unaffected.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> works with <code>factor(k)</code> in the formula when <code>newdata</code> has only some of the levels, and stops at a level that the fit has not seen.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms()</a></code> of the quantile part includes the response, so <code><a href="https://rdrr.io/pkg/lmtest/man/waldtest.html" class="external-link">lmtest::waldtest()</a></code> works. A response that is also a term of that part is dropped with a warning.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>
 <ul><li>The log-likelihood keeps its precision when <code>delta</code> is very large, and so do its derivatives, except in the <code>beta</code> family, where they can still be non-finite. The error in the value was about 0.001 per observation at <code>delta = 1e11</code> and several units above 1e14, so a search that ran off to such values could report a likelihood it did not have. Fits with moderate parameter values are unaffected.</li>
