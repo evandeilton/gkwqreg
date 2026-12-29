@@ -96,7 +96,8 @@ differ from \code{nobs(object)}, which always counts rows.
 \item \code{family()}: an object of class \code{"gkwq_family"}, a list with components
 \code{family}, \code{anchor}, \code{tau}, \code{parts} and \code{link}, with a \code{print} method.
 \item \code{formula()}: the multi-part model formula as supplied.
-\item \code{terms()}: the \code{"terms"} object of one part.
+\item \code{terms()}: the \code{"terms"} object of one part. That of the quantile part
+includes the response.
 \item \code{model.frame()}: the stored model frame.
 \item \code{model.matrix()}: the design matrix of one part, with an \code{"assign"}
 attribute and contrasts as recorded at fit time.

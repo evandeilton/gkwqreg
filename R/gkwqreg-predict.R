@@ -15,7 +15,8 @@
     ## Passing the whole xlev list makes it warn "variable 'x' is not a factor"
     ## for every factor that appears in some other part -- noise on essentially
     ## every predict(newdata=) call with a factor in the model.
-    xl <- object$levels[intersect(names(object$levels), all.vars(mt))]
+    ## Levels are stored under the variable's label, "factor(k)" and not "k".
+    xl <- object$levels[intersect(names(object$levels), .gkwq_term_vars(mt))]
     ## The offset argument goes through model.frame() for every part, so that
     ## na.action drops the same rows everywhere; it is added to mu only.
     mf_args <- list(mt, newdata, na.action = na.action, xlev = xl)

@@ -351,7 +351,7 @@
   names(X) <- names(terms_list) <- names(offs) <- parts
 
   for (k in seq_along(parts)) {
-    mtk <- stats::terms(fobj, data = data, rhs = k, lhs = 0)
+    mtk <- .gkwq_part_terms(fobj, data, k, mf)
     X[[k]] <- stats::model.matrix(mtk, mf, contrasts.arg = contrasts)
     terms_list[[k]] <- mtk
     ## Read this part's offset BY NAME out of the model frame that already
@@ -384,6 +384,26 @@
        terms = terms_list, mf = mf, formula = fobj,
        levels = .getXlevels(stats::terms(fobj, data = data), mf),
        contrasts = lapply(X, function(m) attr(m, "contrasts")))
+}
+
+## Names of the variables of a terms object as model.frame() labels them:
+## "x", "log(x)", "factor(k)".
+.gkwq_term_vars <- function(tt) {
+  vapply(as.list(attr(tt, "variables"))[-1L], deparse1, character(1))
+}
+
+## Terms of one part. The quantile part carries the response, as terms() does
+## for other models. `predvars` comes from the model frame, so that poly(),
+## scale() and splines keep the basis of the fit when evaluated in new data.
+.gkwq_part_terms <- function(fobj, data, k, mf) {
+  mtk <- stats::terms(fobj, data = data, rhs = k, lhs = as.integer(k == 1L))
+  full <- attr(mf, "terms")
+  idx <- match(.gkwq_term_vars(mtk), .gkwq_term_vars(full))
+  pv <- as.list(attr(full, "predvars"))[-1L]
+  if (length(pv) && !anyNA(idx)) {
+    attr(mtk, "predvars") <- as.call(c(quote(list), pv[idx]))
+  }
+  mtk
 }
 
 .getXlevels <- function(Terms, m) stats::.getXlevels(Terms, m)
