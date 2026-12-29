@@ -225,6 +225,11 @@ components include
   an `n` by 5 data frame of the reconstructed `alpha`, `beta`, `gamma`,
   `delta`, `lambda` per observation, the anchored column included.
 
+- `log_beta`:
+
+  the logarithm of `beta` per observation, finite also where `beta` is
+  too large for a double and `parameter_vectors` holds `Inf`.
+
 - `loglik`, `loglik_i`, `npar`, `nobs`, `nobs_eff`, `aic`, `bic`:
 
   the maximized log-likelihood (re-evaluated at the reported

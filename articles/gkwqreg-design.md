@@ -335,10 +335,10 @@ knitr::kable(out, digits = c(0, 6, 6, 10))
 
 | delta+1 |        AD |  numDeriv | rel_err |
 |--------:|----------:|----------:|--------:|
-|       2 | -0.048891 | -0.048890 | 4.5e-09 |
-|       3 | -0.034781 | -0.034781 | 1.6e-09 |
-|       4 | -0.023812 | -0.023812 | 3.6e-09 |
-|       5 | -0.016961 | -0.016961 | 8.3e-09 |
+|       2 | -0.048891 | -0.048890 | 5.4e-09 |
+|       3 | -0.034781 | -0.034781 | 1.3e-09 |
+|       4 | -0.023812 | -0.023812 | 5.5e-09 |
+|       5 | -0.016961 | -0.016961 | 9.3e-09 |
 
 The `AD` column is non-zero and agrees with `numDeriv` to nine or ten
 digits. With TMB’s built-in `qbeta` supplying the shape partials it
@@ -435,7 +435,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 5.794936e+00 9.048799e+01 9.852238e+10
+#> 5.794936e+00 9.048799e+01 1.025142e+11
 ```
 
 ------------------------------------------------------------------------

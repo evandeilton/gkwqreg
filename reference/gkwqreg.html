@@ -268,6 +268,10 @@ offsets included.</p></dd>
 <code>alpha</code>, <code>beta</code>, <code>gamma</code>, <code>delta</code>, <code>lambda</code> per observation, the anchored
 column included.</p></dd>
 
+<dt><code>log_beta</code></dt>
+<dd><p>the logarithm of <code>beta</code> per observation, finite also where
+<code>beta</code> is too large for a double and <code>parameter_vectors</code> holds <code>Inf</code>.</p></dd>
+
 <dt><code>loglik</code>, <code>loglik_i</code>, <code>npar</code>, <code>nobs</code>, <code>nobs_eff</code>, <code>aic</code>, <code>bic</code></dt>
 <dd><p>the
 maximized log-likelihood (re-evaluated at the reported coefficients,

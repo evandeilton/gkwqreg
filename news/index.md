@@ -17,6 +17,23 @@
   [`lmtest::waldtest()`](https://rdrr.io/pkg/lmtest/man/waldtest.html)
   works. A response that is also a term of that part is dropped with a
   warning.
+- The likelihood is right when `y^alpha` or `mu^alpha` is below the
+  smallest double, which happens for a response concentrated around its
+  quantile (a coefficient of variation well below 1%) or for a large
+  `alpha`. The search stopped at that point, below the maximum and with
+  convergence code 0, in every family but `beta` and `mc`. A constant
+  response is now reported as not converged.
+- Fits of `mc`, `gkw` and `bkw` with a small `gamma`, typical of
+  U-shaped responses, use the right quantile of the beta generator when
+  it is below the smallest double. Before, the fitted values of such a
+  fit were not the `tau`-quantile. The log-likelihood of an affected fit
+  can be lower than before.
+- Standard errors of narrow likelihoods are computed with a smaller
+  step, and a failure to compute the information matrix gives a warning.
+- Residuals, [`simulate()`](https://rdrr.io/r/stats/simulate.html) and
+  predictions use `log(beta)`, so they stay finite when `beta` is too
+  large for a double. Upper-tail probabilities below 1e-308 are no
+  longer cut off.
 
 ## gkwqreg 0.2.4
 
@@ -186,12 +203,12 @@ Generalized Kumaraswamy families.
 - Wald, likelihood-ratio, profile, bootstrap and sandwich inference.
   `estfun()` and `bread()` are registered when `sandwich` is installed,
   so
-  [`sandwich::sandwich()`](https://rdrr.io/pkg/sandwich/man/sandwich.html),
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
+  [`sandwich::sandwich()`](https://zeileis.codeberg.page/sandwich/reference/sandwich.html),
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
   and
   [`lmtest::coeftest()`](https://rdrr.io/pkg/lmtest/man/coeftest.html)
   work directly.
-  [`sandwich::vcovHC()`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)
+  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
   is not supported: it needs working residuals and a single design
   matrix aligned with the scores, which a multi-part model does not
   have. Use `vcov(type = "sandwich")` instead.
