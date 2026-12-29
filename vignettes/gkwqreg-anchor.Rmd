@@ -149,19 +149,26 @@ knitr::kable(rows, row.names = FALSE)
 Read the `gap` column.
 
 - **Row 1**: the quantile is intercept-only and the nuisance parameter is constant. The
-  nuisance is *saturated relative to the quantile's predictor*, and the two anchors give
+  nuisance is *saturated*: the data have a single covariate pattern. The two anchors give
   the same likelihood to numerical precision. Here the anchor genuinely is a
   reparametrization.
 - **Row 2**: the quantile varies with `x` while `alpha` is held constant. The likelihoods
   now differ by a large margin, and so does the coefficient of interest. These are
   **different models**, not different parametrizations of one model.
-- **Row 3**: the nuisance is regressed on the same covariate. The gap collapses and the
-  coefficient of interest agrees closely.
+- **Row 3**: the nuisance is regressed on the same covariate. The gap is much smaller and
+  the coefficient of interest agrees closely, but these are still two models: with a
+  continuous `x`, a log-linear $\alpha$ and a logit-linear quantile imply a $\beta$ that
+  is not log-linear.
 
 ### The rule
 
-The anchor is a pure reparametrization — a bijection with identical likelihood — **if and
-only if the nuisance parameters are saturated relative to the predictor of the quantile.**
+The anchor is a pure reparametrization — a bijection with identical likelihood — **when
+the nuisance parameters are saturated, that is, free to take their own value at every
+distinct covariate pattern**, as with a factor or a full interaction of factors. With the
+`"canonical"` link, which depends on the anchor, the quantile needs its own value at every
+pattern too. Regressing the nuisance parameters on the same continuous covariates brings
+the two models closer but does not make them equal, and the difference in log-likelihood
+that remains generally grows with the sample size.
 
 Anchoring on $\beta$ asserts "$\alpha$ constant, $\beta_i = f(\mu_i,\alpha)$". Anchoring
 on $\alpha$ asserts the reverse. Those trace different paths through $(\alpha_i,\beta_i)$
@@ -186,7 +193,7 @@ vuong_test(fb, fa)
 
 **The practical recommendation**: unless theory dictates an anchor, regress the remaining
 parameters on the same covariates as the quantile. Row 3 above is the evidence — it makes
-the answer largely independent of a choice you have no strong grounds to make.
+the answer much less dependent on a choice you have no strong grounds to make.
 
 ## Identifiability
 

@@ -103,9 +103,11 @@ conditional quantile. Modelable in its own right; *nuisance* names its role in t
 parametrization, not its importance.
 *Avoid*: shape parameter, dispersion, precision, ancillary.
 
-**Saturated.** Said of the nuisance parameters when each is regressed on at least the
-covariates used for the conditional quantile. Under saturation, and only then, the anchor
-choice is a pure reparametrization with identical likelihood.
+**Saturated.** Said of the nuisance parameters when their designs give every distinct
+covariate pattern of the model its own value, as a factor or a full interaction of factors
+does. Under saturation the anchor choice is a pure reparametrization with identical
+likelihood. A nuisance parameter regressed on the same *continuous* covariates as the
+quantile is not saturated.
 *Avoid*: full model, unrestricted, fully specified.
 
 ## The family
@@ -184,7 +186,7 @@ data can tell them apart:
 ```{r anchor}
 rows <- lapply(list(`y ~ 1     (nuisance constant)`  = y ~ 1,
                     `y ~ x     (nuisance constant)`  = y ~ x,
-                    `y ~ x | x (nuisance saturated)` = y ~ x | x),
+                    `y ~ x | x (nuisance on x)`      = y ~ x | x),
   function(f) {
     b <- gkwqreg(f, data = d, tau = 0.5, family = "kw", anchor = "beta")
     a <- gkwqreg(f, data = d, tau = 0.5, family = "kw", anchor = "alpha")
@@ -197,14 +199,17 @@ knitr::kable(do.call(rbind, rows))
 
 Read the `gap` column. It is zero in the first row, where the quantile has no covariates
 and the nuisance is trivially saturated. It is enormous in the second, where the quantile
-varies with `x` while `alpha` is held constant. It collapses again in the third, once
-`alpha` is regressed on the same covariate — not to exactly zero, because the two fits
-still stop at slightly different points on a very flat surface, but to a difference of no
-practical consequence.
+varies with `x` while `alpha` is held constant. It is much smaller in the third, once
+`alpha` is regressed on the same covariate, but it is not zero: when `alpha` is log-linear
+in a continuous `x` and the quantile is logit-linear in it, the implied `beta` is not
+log-linear, so the two anchors remain different models, close to each other here.
 
 **The rule.** The anchor is a pure reparametrization — a bijection with identical
-likelihood — *if and only if* the nuisance parameters are saturated relative to the
-predictor of the conditional quantile.
+likelihood — when the nuisance parameters are saturated: given the conditional quantile,
+each value of one shape then corresponds to exactly one value of the other, pattern by
+pattern. Regressing the nuisance parameters on the same continuous covariates brings the
+two models closer but does not make them equal, and the difference in log-likelihood that
+remains generally grows with the sample size.
 
 **Consequences the package enforces.** `anchor` is an argument of `gkwqreg()`, defaulted
 per family and printed by `summary()`. Two anchors give non-nested models of *equal
@@ -218,7 +223,7 @@ anova(fb, fa)
 
 `vuong_test(fb, fa)` is the right tool. And the practical advice, which the third row
 above is the evidence for: regress the nuisance parameters on the same covariates as the
-quantile, and the answer stops depending on a choice you have no grounds to make.
+quantile, and the answer depends much less on a choice you have no grounds to make.
 
 **The alternative we rejected** was hiding the anchor as an implementation detail and
 choosing it for the user. That would have been defensible if it were a reparametrization.

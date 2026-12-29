@@ -1,4 +1,4 @@
-## Shared fixtures. The design study's own pilot: Kumaraswamy, beta anchor,
+## Shared fixtures. Kumaraswamy, beta anchor,
 ## logit(mu) = 0.4 + 1.1 x, alpha = 2, so the truth is known exactly.
 sim_kw <- function(n = 300, tau = 0.5, b0 = 0.4, b1 = 1.1, alpha = 2,
                    seed = 42) {

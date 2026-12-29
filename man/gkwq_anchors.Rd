@@ -110,8 +110,8 @@ range restriction recurs.
 
 \section{The anchor is a modeling choice}{
 
-When every free parameter is regressed on the same covariates as \eqn{\mu},
-the choice of anchor leaves the likelihood unchanged and is a genuine
+When the free parameters take their own value at every distinct covariate
+pattern, as with a factor, the choice of anchor leaves the likelihood unchanged and is a genuine
 reparametrization. It ceases to be innocuous as soon as \eqn{\mu} varies with
 covariates while a free parameter is held constant, because the anchor then
 decides which parameter absorbs that variation. Two anchors applied to the
