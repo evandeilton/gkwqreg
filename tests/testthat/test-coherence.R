@@ -243,6 +243,9 @@ test_that("the heterogeneity test counts dimension and sees designs without inte
   lk <- c(mu = "canonical")
   f1 <- gkwqreg(y ~ x | x, data = d, family = "kw", anchor = "beta", link = lk)
   expect_equal(unname(heterogeneity_test(f1)$parameter), 1)
+  f2 <- gkwqreg(y ~ x + w | x + w, data = d, family = "kw", anchor = "beta",
+                link = lk)
+  expect_equal(unname(heterogeneity_test(f2)$parameter), 2)
   f3 <- gkwqreg(y ~ x | 0 + x, data = d, family = "kw", anchor = "beta", link = lk)
   expect_error(heterogeneity_test(f3), "does not span a constant")
 })

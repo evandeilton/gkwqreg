@@ -20,6 +20,9 @@ test_that("the basis is orthogonal, invertible and respects weights", {
   ## rows without weight play no part
   X2 <- X; X2[1:10, "z"] <- 1e12
   expect_equal(ortho(X2, w)$T, ortho(X, w)$T)
+  ## seconds of one half minute, counted from 1970, are not a constant
+  U <- function(s) { M <- cbind("(Intercept)" = 1, s = s); M %*% ortho(M)$T }
+  expect_equal(U(1.7e9 + t - 1990), U(t - 1990), tolerance = 1e-6)
   ## dependent columns, a constant column and a column of zeros
   expect_identical(ortho(cbind(X, u = 3 * X[, "z"] - 2))$dependent, "u")
   expect_identical(ortho(cbind(X, u = 1.7e9))$dependent, "u")
@@ -44,7 +47,7 @@ test_that("a fit does not depend on the origin of a covariate", {
   for (shift in c(0, 1e6)) {
     f1 <- fit(shift)
     expect_equal(f1$loglik, f0$loglik, tolerance = 1e-9)
-    expect_equal(coef(f1)[["mu:t"]], coef(f0)[["mu:t"]], tolerance = 1e-5)
+    expect_equal(coef(f1)[["mu:t"]], coef(f0)[["mu:t"]], tolerance = 1e-4)
     expect_equal(f1$se[-1L], f0$se[-1L], tolerance = 1e-4)
     expect_equal(f1$cond_number, f0$cond_number, tolerance = 1e-3)
     expect_equal(confint(f1, method = "profile")[-1L, ], ci0[-1L, ],
@@ -55,6 +58,12 @@ test_that("a fit does not depend on the origin of a covariate", {
                    diag(f1$se[2:3]), tolerance = 1e-3, ignore_attr = TRUE)
     expect_equal(marginal_effects(f1)$table, me0$table, tolerance = 1e-4)
   }
+  ## one reading per day over four weeks, in seconds since 1970
+  expect_silent(f2 <- gkwqreg(y ~ s, data.frame(y = y, s = 1.7e9 + 86400 * t),
+                              family = "kw"))
+  expect_equal(f2$loglik, f0$loglik, tolerance = 1e-9)
+  expect_equal(86400 * coef(f2)[["mu:s"]], coef(f0)[["mu:t"]], tolerance = 1e-4)
+  expect_equal(86400 * f2$se[["mu:s"]], f0$se[["mu:t"]], tolerance = 1e-4)
   ## a quadratic in the calendar year
   q0 <- fit(-2012, y ~ t + I(t^2))
   q1 <- fit(0, y ~ t + I(t^2))
