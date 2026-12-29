@@ -117,11 +117,8 @@ simulate.gkwqreg <- function(object, nsim = 1L, seed = NULL, ...) {
     on.exit(assign(".Random.seed", old, envir = .GlobalEnv), add = TRUE)
     set.seed(seed)
   }
-  pv <- object$parameter_vectors
-  n <- nrow(pv)
-  out <- as.data.frame(lapply(seq_len(nsim), function(i) {
-    gkwdist::rgkw(n, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
-  }))
+  pv <- .gkwq_shapes(object)
+  out <- as.data.frame(lapply(seq_len(nsim), function(i) .gkwq_draw(pv)))
   names(out) <- paste0("sim_", seq_len(nsim))
   out
 }

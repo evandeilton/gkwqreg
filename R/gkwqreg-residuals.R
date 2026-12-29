@@ -232,7 +232,7 @@ residuals.gkwqreg <- function(object,
     stop("the response was not retained; refit with y = TRUE.", call. = FALSE)
   }
   q <- object$fitted.values
-  pv <- object$parameter_vectors
+  pv <- .gkwq_shapes(object)
   tau <- object$tau
 
   switch(type,
@@ -240,9 +240,10 @@ residuals.gkwqreg <- function(object,
     check = (y - q) * (tau - (y < q)),
     `tau-sign` = as.numeric(y <= q) - tau,
     quantile = {
-      lp <- .gkwq_logcdf(y, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
+      lp <- .gkwq_logcdf(y, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda,
+                         log_beta = pv$log_beta)
       lq <- .gkwq_logcdf(y, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda,
-                         lower.tail = FALSE)
+                         lower.tail = FALSE, log_beta = pv$log_beta)
       ## Take whichever tail is better conditioned, so extreme observations do
       ## not collapse onto +/-Inf.
       ifelse(lp < lq,
@@ -250,7 +251,8 @@ residuals.gkwqreg <- function(object,
              stats::qnorm(lq, log.p = TRUE, lower.tail = FALSE))
     },
     `cox-snell` = -.gkwq_logcdf(y, pv$alpha, pv$beta, pv$gamma, pv$delta,
-                                pv$lambda, lower.tail = FALSE),
+                                pv$lambda, lower.tail = FALSE,
+                                log_beta = pv$log_beta),
     pearson = {
       m <- .gkwq_moment(pv, 1L)
       s <- sqrt(.gkwq_variance(pv))
@@ -259,7 +261,8 @@ residuals.gkwqreg <- function(object,
     deviance = {
       dz <- object$spec$delta_is_zero == 1L
       l_hat <- .gkwq_logdens(y, pv$alpha, pv$beta, pv$gamma, pv$delta,
-                             pv$lambda, delta_is_zero = dz)
+                             pv$lambda, delta_is_zero = dz,
+                             log_beta = pv$log_beta)
       ## The reference is the SUPREMUM of the observation's own log-density
       ## over the conditional quantile, holding the nuisance parameters at
       ## their fitted values. Relocating the quantile onto the observation --
@@ -291,7 +294,8 @@ residuals.gkwqregs <- function(object, ...) {
 ## Per-observation supremum of the log-density over the conditional quantile,
 ## with the nuisance parameters held at their fitted values. One bounded 1-D
 ## maximization per observation; the objective is smooth and unimodal in mu on
-## (0,1), so optimize() is adequate and no starting value is needed.
+## (0,1), so optimize() is adequate and no starting value is needed. A second
+## search next to the first result resolves a density much narrower than (0,1).
 .gkwq_saturated_loglik <- function(object, y, delta_is_zero) {
   theta <- .gkwq_theta_from_fit(object)
   eps <- object$control$eps_mu
@@ -301,12 +305,16 @@ residuals.gkwqregs <- function(object, ...) {
     th_i <- lapply(theta, function(v) v[i])
     f <- function(m) {
       P <- .gkwq_reconstruct(m, tau, spec, th_i)
-      .gkwq_logdens(y[i], P[1], P[2], P[3], P[4], P[5],
-                    delta_is_zero = delta_is_zero)
+      max(.gkwq_logdens(y[i], P[1], P[2], P[3], P[4], P[5],
+                        delta_is_zero = delta_is_zero, log_beta = P[6L]),
+          -.Machine$double.xmax)
     }
-    out <- tryCatch(
-      stats::optimize(f, c(eps, 1 - eps), maximum = TRUE)$objective,
-      error = function(e) NA_real_)
+    out <- tryCatch({
+      m1 <- stats::optimize(f, c(eps, 1 - eps), maximum = TRUE)
+      near <- c(max(eps, m1$maximum - 1e-3), min(1 - eps, m1$maximum + 1e-3))
+      m2 <- stats::optimize(f, near, maximum = TRUE, tol = 1e-9)
+      max(m1$objective, m2$objective)
+    }, error = function(e) NA_real_)
     if (is.finite(out)) out else f(min(max(y[i], eps), 1 - eps))
   }, numeric(1))
 }

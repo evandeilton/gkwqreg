@@ -593,7 +593,7 @@ fitted.gkwqreg <- function(object, type = c("quantile", "mean", "parameter"),
   type <- match.arg(type)
   switch(type,
     quantile = object$fitted.values,
-    mean = .gkwq_moment(object$parameter_vectors, order = 1L),
+    mean = .gkwq_moment(.gkwq_shapes(object), order = 1L),
     parameter = object$parameter_vectors
   )
 }
@@ -865,8 +865,8 @@ confint.gkwqreg <- function(object, parm, level = 0.95,
   n <- nrow(pv)
   out <- numeric(n)
   for (i in seq_len(n)) {
-    q <- gkwq_quantile(gl$nodes, pv$alpha[i], pv$beta[i], pv$gamma[i],
-                       pv$delta[i], pv$lambda[i])
+    q <- .gkwq_q(gl$nodes, pv$alpha[i], pv$gamma[i], pv$delta[i],
+                 pv$lambda[i], pv$log_beta[i])
     out[i] <- sum(gl$weights * q^order)
   }
   out

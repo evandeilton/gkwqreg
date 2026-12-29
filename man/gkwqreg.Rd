@@ -141,6 +141,8 @@ offsets included.}
 \item{\code{parameter_vectors}}{an \code{n} by 5 data frame of the reconstructed
 \code{alpha}, \code{beta}, \code{gamma}, \code{delta}, \code{lambda} per observation, the anchored
 column included.}
+\item{\code{log_beta}}{the logarithm of \code{beta} per observation, finite also where
+\code{beta} is too large for a double and \code{parameter_vectors} holds \code{Inf}.}
 \item{\code{loglik}, \code{loglik_i}, \code{npar}, \code{nobs}, \code{nobs_eff}, \code{aic}, \code{bic}}{the
 maximized log-likelihood (re-evaluated at the reported coefficients,
 never taken from the optimizer's own record), its per-observation

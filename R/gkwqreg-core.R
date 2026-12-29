@@ -383,6 +383,8 @@
 #'   \item{`parameter_vectors`}{an `n` by 5 data frame of the reconstructed
 #'     `alpha`, `beta`, `gamma`, `delta`, `lambda` per observation, the anchored
 #'     column included.}
+#'   \item{`log_beta`}{the logarithm of `beta` per observation, finite also where
+#'     `beta` is too large for a double and `parameter_vectors` holds `Inf`.}
 #'   \item{`loglik`, `loglik_i`, `npar`, `nobs`, `nobs_eff`, `aic`, `bic`}{the
 #'     maximized log-likelihood (re-evaluated at the reported coefficients,
 #'     never taken from the optimizer's own record), its per-observation
@@ -873,7 +875,8 @@ gkwqreg <- function(formula, data, tau = 0.5,
   anc <- P[, match(spec$anchor, c("alpha", "beta", "gamma", "delta", "lambda"))]
   all(is.finite(anc)) && all(anc > 0) && all(anc < 1e8) &&
     all(is.finite(.gkwq_logdens(yv, P[, 1], P[, 2], P[, 3], P[, 4], P[, 5],
-                                delta_is_zero = spec$delta_is_zero == 1L)))
+                                delta_is_zero = spec$delta_is_zero == 1L,
+                                log_beta = P[, "log_beta"])))
 }
 
 ## Linear predictors -> conditional quantile and nuisance parameters, in R.
@@ -1236,6 +1239,23 @@ gkwqreg <- function(formula, data, tau = 0.5,
   !any(varies)
 }
 
+## Hessian from differences of the gradient. The default step of optimHess() is
+## 1e-3; where the likelihood is narrower than that, the step follows its width,
+## the standard error of a coefficient with the others held fixed. A step far too
+## wide gives a width far too small, so one pass divides it by 10 at most.
+.gkwq_hessian <- function(par, fn, gr) {
+  step <- rep(1e-3, length(par))
+  for (k in 1:30) {
+    hs <- stats::optimHess(par, fn, gr, control = list(ndeps = step))
+    d <- diag(hs)
+    width <- ifelse(is.finite(d) & d > 0, 1 / sqrt(abs(d)),
+                    ifelse(is.finite(d), step, step / 10))
+    if (all(width >= step / 2)) break
+    step <- pmin(step, pmax(width, step / 10))
+  }
+  hs
+}
+
 .gkwq_build <- function(fit, cl, formula, md, spec, tau, links, scales, control,
                         model, x, y, yv) {
   obj <- fit$obj
@@ -1266,11 +1286,14 @@ gkwqreg <- function(formula, data, tau = 0.5,
   if (control$hessian && length(cf)) {
     ## Steps, inversion and checks use coefficients in units of their columns,
     ## so that none of them depends on the units of the covariates.
-    hs <- tryCatch(stats::optimHess(opt$par * sc,
-                                    function(u) as.numeric(obj$fn(u / sc)),
-                                    function(u) as.numeric(obj$gr(u / sc)) / sc),
+    hs <- tryCatch(.gkwq_hessian(opt$par * sc,
+                                 function(u) as.numeric(obj$fn(u / sc)),
+                                 function(u) as.numeric(obj$gr(u / sc)) / sc),
                    error = function(e) NULL)
-    if (!is.null(hs)) {
+    if (is.null(hs)) {
+      warning("the information matrix could not be computed, so no standard ",
+              "error is available.", call. = FALSE)
+    } else {
       hs <- (hs + t(hs)) / 2
       hess <- hs * outer(sc, sc)
       ## A coefficient on a bound is held fixed: the covariance is the inverse
@@ -1376,7 +1399,7 @@ gkwqreg <- function(formula, data, tau = 0.5,
         if (ncol(Xp) > 0L) as.numeric(Xp %*% coef_list[[p]]) + md$offsets[[p]]
         else md$offsets[[p]]
       }), spec$parts),
-    parameter_vectors = pv,
+    parameter_vectors = pv, log_beta = as.numeric(rep$logbetaVec),
     loglik_i = as.numeric(rep$loglik_i),
     pinball = as.numeric(rep$pinball),
     weights = md$weights, offsets = md$offsets,

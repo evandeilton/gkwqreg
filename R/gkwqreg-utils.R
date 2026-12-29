@@ -172,8 +172,8 @@
 .gkwq_canon_logmu <- function(eta, anchor, a = 1, b = 1) {
   switch(anchor,
     alpha  = -exp(eta),
-    beta   = .log1mexp(-exp(eta)) / a,
-    lambda = .log1mexp(.log1mexp(-exp(eta)) / b) / a,
+    beta   = .log1mexpexp(eta) / a,
+    lambda = .log1mexpexp(.cloglogexp(-exp(eta)) - log(b)) / a,
     stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
   )
 }
@@ -185,8 +185,8 @@
 .gkwq_canon_linkfun <- function(mu, anchor, a = 1, b = 1, lmu = log(mu)) {
   switch(anchor,
     alpha  = log(-lmu),
-    beta   = log(-.log1mexp(a * lmu)),
-    lambda = log(-.log1mexp(b * .log1mexp(a * lmu))),
+    beta   = .cloglogexp(a * lmu),
+    lambda = .cloglogexp(-exp(log(b) + .cloglogexp(a * lmu))),
     stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
   )
 }
@@ -202,8 +202,11 @@
     alpha  = -e * mu,
     beta   = mu * r(e) / a,
     lambda = {
-      lt <- .log1mexp(-e) / b            # log(1 - mu^a) = log s
-      -mu * r(e) * r(-lt) / (a * b) * (1 / -lt)
+      ## with v = exp(-e) and u = -log(1 - v) / b = -log(1 - mu^a); the ratio
+      ## e v / {-(1 - v) log(1 - v)} is taken on the log scale, where v can
+      ## underflow
+      lu <- .cloglogexp(-e)
+      -mu * exp(eta - e - .log1mexp(-e) - lu) * r(exp(lu) / b) / a
     },
     stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
   )
@@ -223,7 +226,7 @@
   da <- if (anchor == "alpha") zero else -lmu / a
   db <- zero
   if (anchor == "lambda") {
-    u <- -.log1mexp(-exp(eta)) / b       # -log(1 - mu^a) > 0
+    u <- -.log1mexpexp(eta) / b          # -log(1 - mu^a) > 0
     db <- -ifelse(u < 1e-8, 1 - u / 2, u / expm1(u)) / (a * b)
     db[!is.na(eta + a + b) & !is.finite(db)] <- 0
   }
@@ -243,8 +246,9 @@
   s <- exp(-eta)
   ## floored at `tiny`, as pos_clamp() does in the template
   out <- switch(anchor,
-    beta   = -.log1mexp(lz / lambda) * s,
-    alpha  = -.log1mexp(.log1mexp(lz / lambda) / beta) * s,
+    log_beta = return(pmax(.cloglogexp(lz / lambda) - eta, log(tiny))),
+    beta   = exp(.cloglogexp(lz / lambda) - eta),
+    alpha  = -.log1mexpexp(.cloglogexp(lz / lambda) - log(beta)) * s,
     lambda = -lz * s,
     stop("anchor ", sQuote(anchor), " has no canonical link.", call. = FALSE)
   )
