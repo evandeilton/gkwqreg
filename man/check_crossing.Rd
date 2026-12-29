@@ -48,7 +48,8 @@ why the two differ).}
 \item{\code{mode}}{\code{"separate"} for independently fitted levels, \code{"implied"} for
 the levels of one fitted distribution.}
 \item{\code{n_crossing}}{Number of rows containing at least one crossing.}
-\item{\code{frac}}{\code{n_crossing} divided by the number of rows.}
+\item{\code{frac}}{share of the rows with a crossing, weighted by the prior
+weights of the fit when \code{newdata} is not given.}
 \item{\code{which}}{Integer row indices of the offending rows, so that the
 covariate values responsible can be inspected.}
 \item{\code{worst}}{Largest decrease observed, on the scale of the response;

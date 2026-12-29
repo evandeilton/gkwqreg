@@ -32,6 +32,19 @@
   the fit was returned with a warning and without standard errors.
 * Rows with zero weight have no effect on the fit, whatever their covariates
   hold. An extreme value there could leave the log-likelihood as `NaN`.
+* `vuong_test()` stops when one model is contained in the other through its
+  covariates, as `y ~ x` in `y ~ x + z`; it returned a p-value that favored the
+  smaller model too often. The help page explains overlapping models.
+* `anova()` checks that covariates, links and offsets are nested, and refuses
+  fits with different responses or weights. A likelihood-ratio statistic that is
+  negative only by optimizer tolerance, common when `delta = 0`, is zero instead
+  of a warning. `boot_lrtest()` stops when the models are not nested.
+* `vcov()`, `confint()`, `marginal_effects()` and `quantile_process()` use the
+  `vcov_type` of `gkwq_control()`, as `summary()` did. This changes the
+  results of fits with `vcov_type = "sandwich"`.
+* With unequal weights, `marginal_effects()`, the parameter and residual
+  summaries of `summary()`, `identifiability_check()`, `check_crossing()` and
+  the starting values use weighted averages. `?gkwqreg` has a section on weights.
 
 # gkwqreg 0.2.4
 

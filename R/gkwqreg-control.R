@@ -133,8 +133,11 @@
 #' pinned at zero.
 #'
 #' @section The covariance matrix:
-#' `vcov_type` sets the estimator that `summary()` reports by default;
-#' [vcov.gkwqreg()] can always be asked for another one after the fact.
+#' `vcov_type` sets the estimator behind the standard errors of the fit: the
+#' default of `summary()`, [vcov.gkwqreg()], the Wald intervals of
+#' [confint.gkwqreg()], [marginal_effects()] and [quantile_process()]. `vcov()`
+#' can always be asked for another one after the fact. The components `se` and
+#' `vcov` of the fit always hold the observed-information version.
 #' `"observed"`, the default, is the inverse observed information,
 #' computed by [stats::optimHess()] on the automatic-differentiation gradient;
 #' `"expected"` is accepted as a synonym and stored as `"observed"`, so that
@@ -191,7 +194,7 @@
 #' @param tiny Strict-positivity floor applied inside the tape to each modeled
 #'   shape parameter after its inverse link. Not the floor used for log-scale
 #'   quantities, which is a fixed constant.
-#' @param vcov_type Default covariance reported by `summary()`: `"observed"`
+#' @param vcov_type Default covariance of the fit (see below): `"observed"`
 #'   inverts the observed information, `"expected"` is a synonym for it, and
 #'   `"sandwich"` builds the empirical sandwich from per-observation scores.
 #' @param hessian Whether to compute the covariance matrix at all. `FALSE` gives

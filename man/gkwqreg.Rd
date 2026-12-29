@@ -74,7 +74,7 @@ an expression that cannot be evaluated is an error.}
 \item{weights}{Optional prior weights \eqn{w_i}, entering the likelihood as
 multipliers of the per-observation log-density; the reported check loss is
 weighted to match. May name a column of \code{data}. Negative weights are an
-error.}
+error. See the section \emph{Weights} for how each method reads them.}
 
 \item{offset}{An optional numeric offset added to the linear predictor of the
 \strong{conditional quantile}, which is the part an offset is normally meant for.
@@ -421,6 +421,23 @@ implicit \code{"gamma"} anchor of the \code{"beta"} family has no canonical link
 \code{"loglog"} is the parameter-free link \eqn{\log(-\log \mu)}, available with
 every anchor. Under the \code{"alpha"} anchor it is the canonical link, and the
 fit is made and reported as \code{"canonical"}.
+}
+
+\section{Weights}{
+
+Prior weights multiply the log-density contributions, and quantities derived
+from the likelihood read them as replication counts: a row of weight
+\eqn{w_i} counts as \eqn{w_i} equal observations in \code{logLik()}, \code{BIC()}, the
+observed information and the standard errors based on it, in
+\code{\link[=vuong_test]{vuong_test()}} and in \code{\link[=coverage_table]{coverage_table()}}. The sandwich covariance (see
+\code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}}), \code{\link[=slope_equality_test]{slope_equality_test()}} and \code{\link[=gkwq_boot]{gkwq_boot()}} treat each row
+as one independent unit instead, as the \pkg{sandwich} package does. That
+suits sampling weights, for which the standard errors from the observed
+information are not valid; there use \code{vcov_type = "sandwich"} in
+\code{\link[=gkwq_control]{gkwq_control()}}, which is unchanged when all weights are multiplied by a
+constant. For counts, expand the rows to get the row-wise methods right.
+Averages over the sample, as in \code{\link[=marginal_effects]{marginal_effects()}} and \code{summary()}, are
+weighted.
 }
 
 \section{The anchor is a modeling choice}{

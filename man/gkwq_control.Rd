@@ -56,7 +56,7 @@ misbehaves.}
 shape parameter after its inverse link. Not the floor used for log-scale
 quantities, which is a fixed constant.}
 
-\item{vcov_type}{Default covariance reported by \code{summary()}: \code{"observed"}
+\item{vcov_type}{Default covariance of the fit (see below): \code{"observed"}
 inverts the observed information, \code{"expected"} is a synonym for it, and
 \code{"sandwich"} builds the empirical sandwich from per-observation scores.}
 
@@ -237,8 +237,11 @@ pinned at zero.
 
 \section{The covariance matrix}{
 
-\code{vcov_type} sets the estimator that \code{summary()} reports by default;
-\code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}} can always be asked for another one after the fact.
+\code{vcov_type} sets the estimator behind the standard errors of the fit: the
+default of \code{summary()}, \code{\link[=vcov.gkwqreg]{vcov.gkwqreg()}}, the Wald intervals of
+\code{\link[=confint.gkwqreg]{confint.gkwqreg()}}, \code{\link[=marginal_effects]{marginal_effects()}} and \code{\link[=quantile_process]{quantile_process()}}. \code{vcov()}
+can always be asked for another one after the fact. The components \code{se} and
+\code{vcov} of the fit always hold the observed-information version.
 \code{"observed"}, the default, is the inverse observed information,
 computed by \code{\link[stats:optimHess]{stats::optimHess()}} on the automatic-differentiation gradient;
 \code{"expected"} is accepted as a synonym and stored as \code{"observed"}, so that

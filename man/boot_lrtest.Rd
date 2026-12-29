@@ -15,7 +15,9 @@ boot_lrtest(
 }
 \arguments{
 \item{null, alternative}{Two \code{"gkwqreg"} fits of the same response at the same
-quantile level, \code{null} nested in \code{alternative}.}
+quantile level, \code{null} nested in \code{alternative}: the same anchor, the same or
+a smaller family, and in every part covariates, links and offsets that
+\code{alternative} can reproduce. An error otherwise.}
 
 \item{R}{Number of bootstrap replicates.}
 

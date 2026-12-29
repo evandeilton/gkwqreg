@@ -400,7 +400,11 @@ slope_equality_test <- function(object, taus, reduced = FALSE) {
   }
   ## slopes are compared in units of the standard deviation of their columns,
   ## which a change of origin or of unit of a covariate leaves alone
-  sdv <- apply(md$X[["mu"]][, sl, drop = FALSE], 2L, stats::sd)
+  w <- md$weights
+  sdv <- apply(md$X[["mu"]][, sl, drop = FALSE], 2L, function(x) {
+    if (all(w == w[1L])) return(stats::sd(x))
+    sqrt(.gkwq_wmean((x - .gkwq_wmean(x, w))^2, w))
+  })
   sdv[!is.finite(sdv) | sdv <= 0] <- 1
   K <- length(taus)
   q <- length(sl)
@@ -586,7 +590,7 @@ heterogeneity_test <- function(object) {
   df <- sum(rk[tested] - 1)
   stat <- 2 * (object$loglik - ll0)
   ## two maxima that coincide differ by optimizer tolerance only
-  if (stat < 0 && stat > -1e-3) stat <- 0
+  if (stat < 0 && stat > -.GKWQ_LR_TOL) stat <- 0
   p <- stats::pchisq(stat, df, lower.tail = FALSE)
   if (stat < 0) {
     warning("the fit has a lower log-likelihood than its null model, so it has ",
@@ -671,7 +675,9 @@ heterogeneity_test <- function(object) {
 #' is Kumaraswamy this is not established.
 #'
 #' @param null,alternative Two `"gkwqreg"` fits of the same response at the same
-#'   quantile level, `null` nested in `alternative`.
+#'   quantile level, `null` nested in `alternative`: the same anchor, the same or
+#'   a smaller family, and in every part covariates, links and offsets that
+#'   `alternative` can reproduce. An error otherwise.
 #' @param R Number of bootstrap replicates.
 #' @param seed Optional seed; the state of the random number generator is
 #'   restored on exit.
@@ -721,6 +727,11 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
       !isTRUE(all.equal(md0$weights, md1$weights))) {
     stop("the two fits do not share the same response and weights.",
          call. = FALSE)
+  }
+  if (isFALSE(.gkwq_model_nested(null, alternative))) {
+    stop("`null` is not nested in `alternative`: its family, covariates, links ",
+         "or offsets are not a restriction of those of `alternative`, or the ",
+         "anchors differ.", call. = FALSE)
   }
   if (!isTRUE(all.equal(md0$weights, rep(1, length(md0$weights))))) {
     stop("boot_lrtest() does not support weighted fits: one simulated response ",
@@ -803,10 +814,10 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
   }
   obs <- 2 * (ll1 - null$loglik)
   ## on the boundary the two maxima coincide up to optimizer tolerance
-  if (obs < 0 && obs > -1e-3) obs <- 0
+  if (obs < 0 && obs > -.GKWQ_LR_TOL) obs <- 0
   if (obs < 0) {
     stop("`alternative` has a lower log-likelihood than `null`: it has not ",
-         "converged, or the models are not nested.", call. = FALSE)
+         "converged, or its bounds exclude `null`.", call. = FALSE)
   }
 
   if (!is.null(seed)) {

@@ -264,10 +264,10 @@ test_that("a likelihood ratio at the boundary is zero, and weights are refused",
   ## needs the same anchor in both
   f1$loglik <- f0$loglik - 1
   expect_equal(unname(boot_lrtest(f0, f1, R = 3, seed = 1)$statistic), 0)
-  fa <- gkwqreg(y ~ x | 1, data = d, family = "kw", anchor = "alpha")
-  fa$npar <- f0$npar + 1L
-  fa$loglik <- f0$loglik - 1
-  expect_error(boot_lrtest(f0, fa, R = 3), "lower log-likelihood")
+  c0 <- gkwqreg(y ~ 1, data = d, family = "kw", anchor = "beta")
+  ca <- gkwqreg(y ~ x, data = d, family = "kw", anchor = "alpha")
+  ca$loglik <- c0$loglik - 1
+  expect_error(boot_lrtest(c0, ca, R = 3), "lower log-likelihood")
   expect_error(boot_lrtest(f0, f1, R = c(5, 6)), "single positive")
   fw <- update(f0, weights = rep(2, nrow(d)))
   fw1 <- fw; fw1$npar <- fw$npar + 1L

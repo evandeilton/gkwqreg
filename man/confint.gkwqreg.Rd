@@ -58,15 +58,15 @@ link derivative as well; use \code{\link[=marginal_effects]{marginal_effects()}}
 \section{The three methods}{
 \tabular{llll}{
    \code{method} \tab Construction \tab Cost \tab Use when \cr
-   \code{"wald"} (default) \tab estimate plus or minus \code{z * se}, from the stored standard errors \tab free \tab the sample is large and the log-likelihood is close to quadratic \cr
+   \code{"wald"} (default) \tab estimate plus or minus \code{z * se}, from the standard errors of \code{vcov(object)} \tab free \tab the sample is large and the log-likelihood is close to quadratic \cr
    \code{"profile"} \tab inversion of the \code{TMB} profile likelihood, one coefficient at a time \tab one profile per coefficient \tab the Wald approximation is suspect and the sample is small \cr
    \code{"boot"} \tab percentile interval from \code{\link[=gkwq_boot]{gkwq_boot()}} \tab \code{R} refits \tab the family may be misspecified, or the profile does not resolve \cr
 }
 
 
-Wald intervals use \code{object$se}, the square roots of the diagonal of the
-stored observed-information inverse, and are therefore always symmetric about
-the estimate. This matters more here than in an ordinary generalized linear
+Wald intervals use the standard errors of \code{vcov(object)}, which follow the
+\code{vcov_type} chosen in \code{\link[=gkwq_control]{gkwq_control()}}, and are therefore always symmetric
+about the estimate. This matters more here than in an ordinary generalized linear
 model: the conditional quantile is not orthogonal to the remaining parameters
 in the Cox-Reid sense, so the profile log-likelihood in a \code{mu} coefficient
 inherits curvature from the nuisance parameters and can be visibly
