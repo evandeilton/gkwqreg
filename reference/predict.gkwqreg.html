@@ -99,7 +99,8 @@ scale" prediction is a quantile, not a mean.</p></dd>
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
 <dd><p>Numeric vector of points in <code>(0,1)</code> at which the density or the
 distribution function is evaluated. Required for <code>type = "density"</code> and
-<code>type = "probability"</code>, and ignored otherwise.</p></dd>
+<code>type = "probability"</code>, and ignored otherwise. For a fit with
+<code>na.action = na.exclude</code> it can have one value per row of the data.</p></dd>
 
 
 <dt id="arg-tau">tau<a class="anchor" aria-label="anchor" href="#arg-tau"></a></dt>

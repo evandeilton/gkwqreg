@@ -185,7 +185,9 @@ of <code>formula</code>, and the two add.</p></dd>
 
 <dt id="arg-na-action">na.action<a class="anchor" aria-label="anchor" href="#arg-na-action"></a></dt>
 <dd><p>How to treat missing values in the model frame; defaults to
-<code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.omit()</a></code>. Responses at exactly 0 or 1 lie outside the support and
+<code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.omit()</a></code>. With <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.exclude()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>
+and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> without <code>newdata</code> return <code>NA</code> in the rows left out, so that
+they line up with <code>data</code>. Responses at exactly 0 or 1 lie outside the support and
 are an error, never silently clamped; that is separate from the <code>eps_y</code>
 guard of <code><a href="gkwq_control.html">gkwq_control()</a></code>, which nudges values that are merely <em>close</em> to
 0 or 1 (but not exactly there) a hair inward for numerical safety.</p></dd>
@@ -302,6 +304,9 @@ contrasts recorded at fit time, all used by <code>predict(newdata =)</code>.</p>
 
 <dt><code>weights</code>, <code>offsets</code></dt>
 <dd><p>the prior weights and the per-part offsets.</p></dd>
+
+<dt><code>na.action</code></dt>
+<dd><p>the rows left out because of missing values, if any.</p></dd>
 
 <dt><code>convergence</code>, <code>message</code>, <code>iterations</code></dt>
 <dd><p>the optimizer's exit code

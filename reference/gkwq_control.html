@@ -102,7 +102,7 @@ non-zero convergence code.</p></dd>
 
 
 <dt id="arg-reltol">reltol<a class="anchor" aria-label="anchor" href="#arg-reltol"></a></dt>
-<dd><p>Relative convergence tolerance on the objective.</p></dd>
+<dd><p>Relative convergence tolerance on the objective, not negative.</p></dd>
 
 
 <dt id="arg-start-method">start_method<a class="anchor" aria-label="anchor" href="#arg-start-method"></a></dt>
@@ -122,7 +122,7 @@ exactly this shape.</p></dd>
 <dt id="arg-eps-y">eps_y<a class="anchor" aria-label="anchor" href="#arg-eps-y"></a></dt>
 <dd><p>Response values are clamped into <code>[eps_y, 1 - eps_y]</code>. Values at
 exactly 0 or 1 lie outside the family's support and are an error, not a
-clamping target.</p></dd>
+clamping target. Both <code>eps_y</code> and <code>eps_mu</code> lie in <code>[0, 0.5)</code>.</p></dd>
 
 
 <dt id="arg-eps-mu">eps_mu<a class="anchor" aria-label="anchor" href="#arg-eps-mu"></a></dt>

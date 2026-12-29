@@ -52,7 +52,8 @@ predict(
 
   Numeric vector of points in `(0,1)` at which the density or the
   distribution function is evaluated. Required for `type = "density"`
-  and `type = "probability"`, and ignored otherwise.
+  and `type = "probability"`, and ignored otherwise. For a fit with
+  `na.action = na.exclude` it can have one value per row of the data.
 
 - tau:
 

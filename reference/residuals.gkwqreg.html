@@ -97,7 +97,8 @@ generic.</p></dd>
     <p>A numeric vector with one element per observation used in the fit,
 in the order of the model frame after <code>subset</code> and <code>na.action</code> have been
 applied, so that its length is <code>nobs(object)</code> rather than the number of
-rows of the original data. Fitting at several levels at once produces a
+rows of the original data. With <code>na.action = na.exclude</code> the rows left out
+are present as <code>NA</code>. Fitting at several levels at once produces a
 <code>"gkwqregs"</code> container instead, whose <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> method returns a matrix
 with one column per level, the columns labeled by the level.</p>
     </div>

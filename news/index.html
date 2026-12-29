@@ -61,6 +61,13 @@
 <li>
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code> and <code><a href="../reference/quantile_process.html">quantile_process()</a></code> use the <code>vcov_type</code> of <code><a href="../reference/gkwq_control.html">gkwq_control()</a></code>, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> did. This changes the results of fits with <code>vcov_type = "sandwich"</code>.</li>
 <li>With unequal weights, <code><a href="../reference/marginal_effects.html">marginal_effects()</a></code>, the parameter and residual summaries of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="../reference/identifiability_check.html">identifiability_check()</a></code>, <code><a href="../reference/check_crossing.html">check_crossing()</a></code> and the starting values use weighted averages. <code><a href="../reference/gkwqreg.html">?gkwqreg</a></code> has a section on weights.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> return <code>NA</code> in the rows left out by <code>na.action = na.exclude</code>, so that they line up with the data.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> accepts <code>subset</code> and <code>weights</code> that name columns of <code>data</code>, and can move to a smaller family after a fit of a larger one. The fits inside a multi-level object carry their own level in the call, so <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> and <code><a href="../reference/compare_families.html">compare_families()</a></code> work on each of them.</li>
+<li>
+<code><a href="../reference/compare_families.html">compare_families()</a></code> shows the error message of a family that could not be fitted.</li>
+<li>All weights equal to zero, weights that are not finite, and values of <code>maxit</code>, <code>reltol</code>, <code>eps_y</code>, <code>eps_mu</code> and <code>tiny</code> out of range are errors.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="gkwqreg-024">gkwqreg 0.2.4<a class="anchor" aria-label="anchor" href="#gkwqreg-024"></a></h2>

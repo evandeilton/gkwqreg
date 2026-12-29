@@ -32,7 +32,11 @@ fitted(object, type = c("quantile", "mean", "parameter"), ...)
 ## Value
 
 For `type = "quantile"` and `type = "mean"`, a numeric vector of length
-`nobs(object)`, aligned with the rows retained after `na.action`. For
+`nobs(object)`, aligned with the rows retained after `na.action`; with
+[`stats::na.exclude()`](https://rdrr.io/r/stats/na.fail.html), the rows
+left out come back as `NA`, as in
+[`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+[`predict()`](https://rdrr.io/r/stats/predict.html). For
 `type = "parameter"`, a data frame with `nobs(object)` rows and the five
 columns `alpha`, `beta`, `gamma`, `delta`, `lambda` in `gkwdist` order.
 

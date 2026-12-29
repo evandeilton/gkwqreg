@@ -126,9 +126,14 @@ gkwqreg(
 - na.action:
 
   How to treat missing values in the model frame; defaults to
-  [`stats::na.omit()`](https://rdrr.io/r/stats/na.fail.html). Responses
-  at exactly 0 or 1 lie outside the support and are an error, never
-  silently clamped; that is separate from the `eps_y` guard of
+  [`stats::na.omit()`](https://rdrr.io/r/stats/na.fail.html). With
+  [`stats::na.exclude()`](https://rdrr.io/r/stats/na.fail.html),
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) without `newdata`
+  return `NA` in the rows left out, so that they line up with `data`.
+  Responses at exactly 0 or 1 lie outside the support and are an error,
+  never silently clamped; that is separate from the `eps_y` guard of
   [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md),
   which nudges values that are merely *close* to 0 or 1 (but not exactly
   there) a hair inward for numerical safety.
@@ -264,6 +269,10 @@ components include
 - `weights`, `offsets`:
 
   the prior weights and the per-part offsets.
+
+- `na.action`:
+
+  the rows left out because of missing values, if any.
 
 - `convergence`, `message`, `iterations`:
 

@@ -74,6 +74,23 @@
   and the starting values use weighted averages.
   [`?gkwqreg`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)
   has a section on weights.
+- [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) return `NA` in the
+  rows left out by `na.action = na.exclude`, so that they line up with
+  the data.
+- [`update()`](https://rdrr.io/r/stats/update.html) accepts `subset` and
+  `weights` that name columns of `data`, and can move to a smaller
+  family after a fit of a larger one. The fits inside a multi-level
+  object carry their own level in the call, so
+  [`update()`](https://rdrr.io/r/stats/update.html) and
+  [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
+  work on each of them.
+- [`compare_families()`](https://evandeilton.github.io/gkwqreg/reference/compare_families.md)
+  shows the error message of a family that could not be fitted.
+- All weights equal to zero, weights that are not finite, and values of
+  `maxit`, `reltol`, `eps_y`, `eps_mu` and `tiny` out of range are
+  errors.
 
 ## gkwqreg 0.2.4
 

@@ -54,7 +54,7 @@ gkwq_control(
 
 - reltol:
 
-  Relative convergence tolerance on the objective.
+  Relative convergence tolerance on the objective, not negative.
 
 - start_method:
 
@@ -76,7 +76,7 @@ gkwq_control(
 
   Response values are clamped into `[eps_y, 1 - eps_y]`. Values at
   exactly 0 or 1 lie outside the family's support and are an error, not
-  a clamping target.
+  a clamping target. Both `eps_y` and `eps_mu` lie in `[0, 0.5)`.
 
 - eps_mu:
 

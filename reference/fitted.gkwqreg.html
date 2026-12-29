@@ -82,7 +82,9 @@ matching applies.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>For <code>type = "quantile"</code> and <code>type = "mean"</code>, a numeric vector of
-length <code>nobs(object)</code>, aligned with the rows retained after <code>na.action</code>.
+length <code>nobs(object)</code>, aligned with the rows retained after <code>na.action</code>;
+with <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.exclude()</a></code>, the rows left out come back as <code>NA</code>, as in
+<code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.
 For <code>type = "parameter"</code>, a data frame with <code>nobs(object)</code> rows and the
 five columns <code>alpha</code>, <code>beta</code>, <code>gamma</code>, <code>delta</code>, <code>lambda</code> in <code>gkwdist</code>
 order.</p>
