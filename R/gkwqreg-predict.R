@@ -328,7 +328,7 @@ predict.gkwqreg <- function(object, newdata = NULL,
       } else {
         ## The same fitted distribution, read at other probabilities.
         out <- vapply(tau, function(t) {
-          gkwq_quantile(t, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
+          .gkwq_q(t, pv$alpha, pv$gamma, pv$delta, pv$lambda, pv$log_beta)
         }, numeric(nrow(pv)))
         if (is.null(dim(out))) out <- matrix(out, nrow = nrow(pv))
         colnames(out) <- paste0("tau=", .gkwq_tau_label(tau))
@@ -336,7 +336,7 @@ predict.gkwqreg <- function(object, newdata = NULL,
       }
     },
     mu = em$mu,
-    parameter = pv,
+    parameter = pv[c("alpha", "beta", "gamma", "delta", "lambda")],
     mean = .gkwq_moment(pv, 1L),
     variance = .gkwq_variance(pv),
     density = .gkwq_at(object, pv, at, elementwise, "density"),
@@ -354,10 +354,11 @@ predict.gkwqreg <- function(object, newdata = NULL,
     if (what == "density") {
       exp(.gkwq_logdens(a, pv$alpha[i], pv$beta[i], pv$gamma[i], pv$delta[i],
                         pv$lambda[i],
-                        delta_is_zero = object$spec$delta_is_zero == 1L))
+                        delta_is_zero = object$spec$delta_is_zero == 1L,
+                        log_beta = pv$log_beta[i]))
     } else {
       exp(.gkwq_logcdf(a, pv$alpha[i], pv$beta[i], pv$gamma[i], pv$delta[i],
-                       pv$lambda[i]))
+                       pv$lambda[i], log_beta = pv$log_beta[i]))
     }
   }
   if (ew) {

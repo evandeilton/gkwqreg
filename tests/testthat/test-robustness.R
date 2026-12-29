@@ -132,6 +132,7 @@ test_that("the log-scale quantile and links agree with the natural scale", {
   lq <- gq(".gkwq_log_quantile"); lf <- gq(".gkwq_mu_linkfun_log")
   lk <- gq(".gkwq_linkfun"); ck <- gq(".gkwq_canon_linkfun")
   P <- as.matrix(expand.grid(c(.6, 2), c(.5, 3), c(1, 1.7), c(0, .8), c(.7, 2)))
+  P <- cbind(P, log(P[, 2]))
   for (t in c(0.05, 0.5, 0.95)) {
     q <- gkwdist::qgkw(t, P[, 1], P[, 2], P[, 3], P[, 4], P[, 5])
     expect_equal(exp(lq(t, P)), as.numeric(q), tolerance = 1e-10)
@@ -155,13 +156,15 @@ test_that("the log-scale quantile and links agree with the natural scale", {
   ## and mu below the smallest double: Q = 0.1^1000
   expect_equal(lf(-2000, "cloglog", 1, spec), -2000)
   expect_equal(lf(-2000, "log", 1, spec), -2000)
-  expect_equal(as.numeric(lq(0.1, cbind(1, 1, 1, 0, 0.001))), 1000 * log(0.1))
+  expect_equal(as.numeric(lq(0.1, cbind(1, 1, 1, 0, 0.001, 0))), 1000 * log(0.1))
   b <- c(0.5, 2, 20)
-  expect_equal(as.numeric(lq(0.1, cbind(1, b, 1, 0, 0.01))),
+  expect_equal(as.numeric(lq(0.1, cbind(1, b, 1, 0, 0.01, log(b)))),
                100 * log(0.1) - log(b), tolerance = 1e-12)
-  ## a very large beta with a moderate z^(1 / lambda)
-  expect_equal(as.numeric(lq(0.5, cbind(2, 1e20, 1, 0, 1))),
-               (log(-log(0.5)) - log(1e20)) / 2, tolerance = 1e-12)
+  ## a very large beta with a moderate z^(1 / lambda), also beyond a double
+  for (lb in c(log(1e20), 2000)) {
+    expect_equal(as.numeric(lq(0.5, cbind(2, exp(lb), 1, 0, 1, lb))),
+                 (log(-log(0.5)) - lb) / 2, tolerance = 1e-12)
+  }
 })
 
 test_that("a larger model below the null one restarts from it", {

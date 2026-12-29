@@ -24,6 +24,21 @@
   ifelse(x > -log(2), log(-expm1(x)), log1p(-exp(x)))
 }
 
+## log(-log(1 - e^x)) for x < 0, and log(1 - exp(-e^s)). Both equal their
+## argument to double precision below -600, where e^x is about to underflow.
+.cloglogexp <- function(x) {
+  ifelse(x < -600, x, log(-.log1mexp(pmax(x, -600))))
+}
+.log1mexpexp <- function(s) {
+  ifelse(s < -600, s, .log1mexp(-exp(pmax(s, -600))))
+}
+
+## log{-log(1 - exp(-e^s))}. For large e^s the inner logarithm is -exp(-e^s),
+## which underflows, and the result is -e^s; for small e^s it is log(-s).
+.logneglog <- function(s) {
+  ifelse(s > log(30), -exp(s), log(-.log1mexpexp(s)))
+}
+
 ## log(z_tau). The elementary cases keep the incomplete beta out of the
 ## computation entirely for kw, ekw and kkw (SPEC 1.2).
 .gkwq_log_z <- function(tau, gamma = 1, delta = 0, z_mode = 3L) {
@@ -33,8 +48,15 @@
   if (z_mode == 2L) {
     return(.log1mexp(log1p(-tau) / (delta + 1)))
   }
-  stats::qbeta(tau, gamma, delta + 1, log.p = FALSE, lower.tail = TRUE) |>
-    log()
+  .gkwq_log_qbeta(tau, gamma, delta + 1)
+}
+
+## log qbeta(tau, p, q). For small p the quantile underflows; the leading term
+## of I_z(p, q) = z^p / {p B(p, q)} then gives its logarithm.
+.gkwq_log_qbeta <- function(tau, p, q) {
+  z <- stats::qbeta(tau, p, q)
+  small <- !is.na(z) & z < 1e-300 & tau > 0
+  ifelse(small, (log(tau) + log(p) + lbeta(p, q)) / p, log(z))
 }
 
 #' The Generalized Kumaraswamy quantile function, in closed form
@@ -148,9 +170,17 @@
 #' @export
 gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
                           lambda = 1) {
-  lz <- log(stats::qbeta(tau, gamma, delta + 1))
-  lw <- .log1mexp(lz / lambda)            # log(1 - z^(1/lambda))
-  lm <- .log1mexp(lw / beta)              # log(mu^alpha)
+  .gkwq_q(tau, alpha, gamma, delta, lambda, log(beta), beta)
+}
+
+## The same with log(beta), which stays finite where beta does not.
+.gkwq_q <- function(tau, alpha, gamma, delta, lambda, log_beta,
+                    beta = exp(log_beta)) {
+  lx <- .gkwq_log_qbeta(tau, gamma, delta + 1) / lambda  # log z^(1/lambda)
+  s <- .cloglogexp(lx) - log_beta                        # log{-log(1 - v)}
+  lm <- ifelse(lx < -600 | s < -600,                     # log(mu^alpha)
+               .log1mexpexp(s),
+               .log1mexp(.log1mexp(lx) / beta))
   exp(lm / alpha)
 }
 
@@ -172,11 +202,12 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   }
   lz <- .gkwq_log_z(tau, gamma, delta, z_mode)
   lmu <- log(mu)
-  lw <- .log1mexp(lz / lambda)            # log(1 - z^(1/lambda))
+  llw <- .cloglogexp(lz / lambda)         # log{-log(1 - z^(1/lambda))}
   switch(anchor,
-    beta   = lw / .log1mexp(alpha * lmu),
-    alpha  = .log1mexp(lw / beta) / lmu,
-    lambda = lz / .log1mexp(beta * .log1mexp(alpha * lmu)),
+    log_beta = llw - .cloglogexp(alpha * lmu),
+    beta   = exp(llw - .cloglogexp(alpha * lmu)),
+    alpha  = .log1mexpexp(llw - log(beta)) / lmu,
+    lambda = lz / .log1mexpexp(log(beta) + .cloglogexp(alpha * lmu)),
     stop("unknown anchor: ", sQuote(anchor), call. = FALSE)
   )
 }
@@ -202,7 +233,8 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 
 ## Reconstruct the full (alpha, beta, gamma, delta, lambda) vector from the
 ## conditional quantile and the non-anchored parameters. Vectorized in every
-## argument; returns an n x 5 matrix in gkwdist's parameter order.
+## argument; returns an n x 6 matrix in gkwdist's parameter order, followed by
+## log_beta, which stays finite when beta overflows.
 ## `eta` is the quantile linear predictor under the canonical link; when given,
 ## the anchored shape comes from it directly and `mu` is not used.
 .gkwq_reconstruct <- function(mu, tau, spec, pars, eta = NULL, tiny = 1e-12) {
@@ -214,27 +246,53 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
   a <- get("alpha"); b <- get("beta"); g <- get("gamma")
   d <- get("delta"); L <- get("lambda")
 
+  ## beta is solved for on the log scale
+  what <- if (spec$anchor == "beta") "log_beta" else spec$anchor
   anchored <- if (is.null(eta)) {
-    .gkwq_anchor_value(spec$anchor, mu, tau, alpha = a, beta = b,
+    .gkwq_anchor_value(what, mu, tau, alpha = a, beta = b,
                        gamma = g, delta = d, lambda = L,
                        z_mode = spec$z_mode)
   } else {
-    .gkwq_canon_anchor(rep_len(eta, n), tau, spec$anchor, alpha = a, beta = b,
+    .gkwq_canon_anchor(rep_len(eta, n), tau, what, alpha = a, beta = b,
                        gamma = g, delta = d, lambda = L, z_mode = spec$z_mode,
                        tiny = tiny)
   }
-  switch(spec$anchor,
-    beta   = b <- anchored,
+  log_b <- log(b)
+  switch(what,
+    log_beta = { log_b <- anchored; b <- exp(anchored) },
     alpha  = a <- anchored,
     lambda = L <- anchored,
     gamma  = g <- anchored
   )
-  cbind(alpha = a, beta = b, gamma = g, delta = d, lambda = L)
+  cbind(alpha = a, beta = b, gamma = g, delta = d, lambda = L, log_beta = log_b)
+}
+
+## The fitted shapes of a fit, with log_beta.
+.gkwq_shapes <- function(object) {
+  pv <- object$parameter_vectors
+  pv$log_beta <- object$log_beta %||% log(pv$beta)
+  pv
+}
+
+## One draw per row of the shapes. The generator is read on the log scale where
+## beta is too large for its natural one.
+.gkwq_draw <- function(pv) {
+  n <- nrow(pv)
+  if (!isTRUE(any(pv$log_beta > 600))) {
+    return(gkwdist::rgkw(n, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda))
+  }
+  ## log of a Beta(gamma, delta + 1) draw as a ratio of gamma variables. The
+  ## first one, G(gamma) = G(gamma + 1) U^(1 / gamma), underflows for a small
+  ## gamma, so it stays on the log scale.
+  lg <- log(stats::rgamma(n, pv$gamma + 1)) + log(stats::runif(n)) / pv$gamma
+  r <- log(stats::rgamma(n, pv$delta + 1)) - lg
+  lz <- ifelse(r > 40, -r, -log1p(exp(pmin(r, 40))))
+  exp(.log1mexpexp(.cloglogexp(lz / pv$lambda) - pv$log_beta) / pv$alpha)
 }
 
 ## ---------------------------------------------------------------------------
-## log Q(tau) for a matrix of shapes in the order alpha, beta, gamma, delta,
-## lambda. It resolves quantiles that round to 0 or 1 on the natural scale.
+## log Q(tau) for a matrix of shapes from .gkwq_reconstruct(). It resolves
+## quantiles that round to 0 or 1 on the natural scale.
 ## ---------------------------------------------------------------------------
 
 .gkwq_log_quantile <- function(tau, P) {
@@ -247,13 +305,10 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
     ## the upper tail gives log z its digits when z is near 1
     ifelse(z > 0.5,
            log1p(-stats::qbeta(tau, q2, g, lower.tail = FALSE)),
-           log(pmax(z, .Machine$double.xmin)))
+           .gkwq_log_qbeta(tau, g, q2))
   }
-  ## log{1 - (1 - w)^(1 / beta)}; each log(1 - exp(.)) step is replaced by its
-  ## limit once its argument is negligible
-  lw <- lz / P[, 5L]
-  li <- ifelse(lw < -40, lw, log(-.log1mexp(lw))) - log(P[, 2L])
-  ifelse(li < -40, li, .log1mexp(-exp(li))) / P[, 1L]
+  ## log{1 - (1 - w)^(1 / beta)} with w = z^(1 / lambda)
+  .log1mexpexp(.cloglogexp(lz / P[, 5L]) - P[, 6L]) / P[, 1L]
 }
 
 ## ---------------------------------------------------------------------------
@@ -265,24 +320,22 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 ## ---------------------------------------------------------------------------
 
 .gkwq_logdens <- function(y, alpha, beta, gamma, delta, lambda,
-                          delta_is_zero = FALSE) {
+                          delta_is_zero = FALSE, log_beta = log(beta)) {
   ly <- log(y)
-  l1mya <- .log1mexp(alpha * ly)                    # log(1 - y^alpha)
-  lw <- beta * l1mya                                # log(1 - v)
-  lv <- .log1mexp(lw)                               # log v
+  l1 <- .cloglogexp(alpha * ly)                     # log{-log(1 - y^alpha)}
+  llw <- log_beta + l1                              # log{-log(1 - v)}
+  lw <- -exp(llw)                                   # log(1 - v)
+  lv <- .log1mexpexp(llw)                           # log v
 
-  out <- log(lambda) + log(alpha) + log(beta) -
-    lbeta(gamma, delta + 1) +
-    (alpha - 1) * ly + (beta - 1) * l1mya + (gamma * lambda - 1) * lv
+  ## lw + exp(l1) is (beta - 1) * log(1 - y^alpha)
+  out <- log(lambda) + log(alpha) + log_beta - lbeta(gamma, delta + 1) +
+    (alpha - 1) * ly + lw + exp(l1) + (gamma * lambda - 1) * lv
 
   ## The delta term is DROPPED, never multiplied by zero: as v -> 1,
   ## log u -> -Inf and 0 * (-Inf) is NaN (hazard H4).
   if (!delta_is_zero) {
-    ## log(1 - v^lambda) via s = log(-lambda log v); below lw = -30, log v =
-    ## -e^lw to 1e-13 relative, so s stays exact after log v underflows.
-    s <- log(lambda) + ifelse(lw < -30, lw, log(-lv))
-    lu <- ifelse(s < -700, s, .log1mexp(-exp(s)))
-    out <- out + delta * lu
+    ## log(1 - v^lambda), exact also where log v underflows
+    out <- out + delta * .log1mexpexp(log(lambda) + .logneglog(llw))
   }
   out
 }
@@ -309,14 +362,24 @@ gkwq_quantile <- function(tau, alpha = 1, beta = 1, gamma = 1, delta = 0,
 ## and log(1-x) is built without cancellation: for x = v^lambda with
 ## v = 1 - e^lw, 1 - x tends to lambda e^lw.
 .gkwq_logcdf <- function(y, alpha, beta, gamma, delta, lambda,
-                         lower.tail = TRUE) {
-  lw <- beta * .log1mexp(alpha * log(y))   # log((1 - y^alpha)^beta)
-  lv <- .log1mexp(lw)                      # log v, v = 1 - (1 - y^alpha)^beta
-  lx <- lambda * lv                        # log x, x = v^lambda
+                         lower.tail = TRUE, log_beta = log(beta)) {
+  llw <- log_beta + .cloglogexp(alpha * log(y))  # log{-log(1 - v)}
   if (lower.tail) {
-    return(.gkwq_lbeta_tail(lx, gamma, delta + 1))
+    ## log x = lambda log v
+    return(.gkwq_lbeta_tail(lambda * .log1mexpexp(llw), gamma, delta + 1))
   }
-  ## lv underflows to exactly 0 once lw < -745; there 1 - x -> lambda e^lw.
-  l1mx <- ifelse(lv < 0, .log1mexp(lx), log(lambda) + lw)
-  .gkwq_lbeta_tail(l1mx, delta + 1, gamma)
+  ## log(1 - x), exact also where log v underflows
+  l1mx <- .log1mexpexp(log(lambda) + .logneglog(llw))
+  q <- rep_len(delta + 1, length(l1mx))
+  ## pbeta() warns where its logarithm underflows to -Inf, handled below
+  upper <- suppressWarnings(.gkwq_lbeta_tail(l1mx, q, gamma))
+  ## For a small x, 1 - x loses the digits of x and the lower tail keeps them.
+  ## Where that tail is 1 up to rounding, which takes a huge delta, the beta
+  ## law of x is a gamma law of -log(1 - x), exact there to order x^2.
+  lower <- suppressWarnings(
+    .gkwq_lbeta_tail(lambda * .log1mexpexp(llw), gamma, q))
+  far <- stats::pgamma(-(q + (gamma - 1) / 2) * l1mx, gamma,
+                       lower.tail = FALSE, log.p = TRUE)
+  out <- ifelse(l1mx > -1e-3 & lower < -1e-8, .log1mexp(lower), upper)
+  ifelse((l1mx > -1e-3 & lower >= -1e-8 & q > 1e5) | upper %in% -Inf, far, out)
 }

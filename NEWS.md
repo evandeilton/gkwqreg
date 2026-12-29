@@ -8,6 +8,21 @@
   of the levels, and stops at a level that the fit has not seen.
 * `terms()` of the quantile part includes the response, so `lmtest::waldtest()`
   works. A response that is also a term of that part is dropped with a warning.
+* The likelihood is right when `y^alpha` or `mu^alpha` is below the smallest
+  double, which happens for a response concentrated around its quantile (a
+  coefficient of variation well below 1%) or for a large `alpha`. The search
+  stopped at that point, below the maximum and with convergence code 0, in every
+  family but `beta` and `mc`. A constant response is now reported as not
+  converged.
+* Fits of `mc`, `gkw` and `bkw` with a small `gamma`, typical of U-shaped
+  responses, use the right quantile of the beta generator when it is below the
+  smallest double. Before, the fitted values of such a fit were not the
+  `tau`-quantile. The log-likelihood of an affected fit can be lower than before.
+* Standard errors of narrow likelihoods are computed with a smaller step, and a
+  failure to compute the information matrix gives a warning.
+* Residuals, `simulate()` and predictions use `log(beta)`, so they stay finite
+  when `beta` is too large for a double. Upper-tail probabilities below 1e-308
+  are no longer cut off.
 
 # gkwqreg 0.2.4
 

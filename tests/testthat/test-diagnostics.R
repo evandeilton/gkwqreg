@@ -175,9 +175,11 @@ test_that("a bound counts only when it lies between the estimate and the stratum
     suppressWarnings(gkwqreg(y ~ x | 1 | 1, data = dd, family = "ekw",
                              anchor = "alpha", control = gkwq_control(...)))
   }
-  ## truth beta = 1, estimate kept above it by a lower bound
-  lo <- fit(d, lower = c(beta = 0.4))
-  expect_identical(lo$at_bound, "beta:(Intercept)")
+  ## truth beta = 1, estimate kept above it by a lower bound. lambda is held at
+  ## its true value: free, it takes up the change and beta runs to infinity
+  L <- c(lambda = log(1.5))
+  lo <- fit(d, lower = c(beta = 0.4, L), upper = L)
+  expect_true("beta:(Intercept)" %in% lo$at_bound)
   il <- identifiability_check(lo)
   expect_true(is.na(il$strata$z))
   expect_equal(il$strata$max_dist, 0.4, tolerance = 1e-6)
@@ -205,8 +207,8 @@ test_that("a bound counts only when it lies between the estimate and the stratum
                              anchor = "alpha", link = c(beta = "inverse"),
                              control = gkwq_control(...)))
   }
-  hi <- inv(d, lower = c(beta = 0.01), upper = c(beta = 1 / 1.5))
-  expect_identical(hi$at_bound, "beta:(Intercept)")
+  hi <- inv(d, lower = c(beta = 0.01, L), upper = c(beta = 1 / 1.5, L))
+  expect_true("beta:(Intercept)" %in% hi$at_bound)
   expect_equal(hi$parameter_vectors$beta[1], 1.5, tolerance = 1e-5)
   expect_true(identifiability_check(hi)$near)
   ## 1 / beta >= 0.5 caps beta at 2 with truth 4: the far side again

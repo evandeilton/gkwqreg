@@ -63,6 +63,25 @@ inline Type log1m_exp(const Type &lx) {
   return logspace_sub(Type(0.0), lx);
 }
 
+// log(-log(1 - e^x)) for x < 0, and its inverse map log(1 - exp(-e^s)).  Both
+// equal their argument to double precision below -600, where e^x is close to
+// the smallest double and its complement carries no information any more.  The
+// arm that is not selected keeps a harmless argument, so its derivative stays
+// finite.
+template <class Type>
+inline Type cloglog_exp(const Type &x) {
+  Type cut = Type(-600.0);
+  Type xc  = CppAD::CondExpLt(x, cut, cut, x);
+  return CppAD::CondExpLt(x, cut, x, log(-neg_clamp(log1m_exp(xc))));
+}
+
+template <class Type>
+inline Type log1m_expexp(const Type &s) {
+  Type cut = Type(-600.0);
+  Type sc  = CppAD::CondExpLt(s, cut, cut, s);
+  return CppAD::CondExpLt(s, cut, s, neg_clamp(log1m_exp(-exp(sc))));
+}
+
 // Clamp to [eps, 1-eps].  CondExp, not an asDouble branch.
 template <class Type>
 inline Type clamp01(const Type &x, const Type &eps) {
@@ -119,13 +138,13 @@ inline Type log_z(const Type &tau, const Type &g, const Type &d, int z_mode) {
   arg[0] = tau;
   arg[1] = g;
   arg[2] = d + Type(1.0);
-  // The only log() in this file that is not already guarded. z_modes 1 and 2
-  // are safe by construction -- log(tau) with tau validated in (0,1), and
-  // log1m_exp of a strictly negative argument. Here qbeta_safe underflows to
-  // exactly 0 once gamma is small enough, and the -Inf that follows does not
-  // stay local: it reaches apply_anchor through lw / lden and takes the whole
-  // gradient with it.
-  return neg_clamp(log(pos_clamp(qbeta_safe(arg), Type(GKWQ_LOG_FLOOR))));
+  Type z = qbeta_safe(arg);
+  // For small gamma, z underflows while log z is an ordinary number.  The
+  // leading term of I_z(gamma, delta+1) = z^gamma / {gamma B(gamma, delta+1)}
+  // gives it to double precision there.
+  Type cut  = Type(1e-300);
+  Type lead = (log(tau) + log(g) + gkwq::lbeta_(g, Type(d + Type(1.0)))) / g;
+  return CppAD::CondExpLt(z, cut, lead, neg_clamp(log(pos_clamp(z, cut))));
 }
 
 // ---------------------------------------------------------------------
@@ -134,9 +153,13 @@ inline Type log_z(const Type &tau, const Type &g, const Type &d, int z_mode) {
 // logarithms, hence strictly positive and finite on the whole interior
 // of the parameter space -- which is why the optimizer needs no box
 // constraints anywhere.
+//
+// beta is carried as lb = log(beta) as well.  Under the beta anchor it grows
+// like mu^(-alpha), beyond the largest double for a response concentrated
+// around its quantile, while the likelihood needs only its logarithm.
 // ---------------------------------------------------------------------
 template <class Type>
-struct GkwPar { Type a, b, g, d, L; };
+struct GkwPar { Type a, b, g, d, L, lb; };
 
 template <class Type>
 inline void apply_anchor(GkwPar<Type> &p, const Type &mu, const Type &tau,
@@ -158,19 +181,17 @@ inline void apply_anchor(GkwPar<Type> &p, const Type &mu, const Type &tau,
 
   switch (anchor_code) {
     case 1: {  // eliminate beta
-      Type lw   = neg_clamp(log1m_exp(lz / p.L));    // log(1 - z^(1/L))
-      Type lden = neg_clamp(log1m_exp(p.a * lmu));   // log(1 - mu^a)
-      p.b = lw / lden;
+      // log(1 - z^(1/L)) / log(1 - mu^a), on the log scale
+      p.lb = cloglog_exp(Type(lz / p.L)) - cloglog_exp(Type(p.a * lmu));
+      p.b  = exp(p.lb);
       break;
     }
     case 2: {  // eliminate alpha
-      Type lw = neg_clamp(log1m_exp(lz / p.L));      // log(1 - z^(1/L))
-      p.a = neg_clamp(log1m_exp(lw / p.b)) / lmu;
+      p.a = log1m_expexp(Type(cloglog_exp(Type(lz / p.L)) - p.lb)) / lmu;
       break;
     }
     case 3: {  // eliminate lambda
-      Type lv = neg_clamp(log1m_exp(p.b * neg_clamp(log1m_exp(p.a * lmu))));
-      p.L = lz / lv;
+      p.L = lz / log1m_expexp(Type(p.lb + cloglog_exp(Type(p.a * lmu))));
       break;
     }
     default:
@@ -195,13 +216,13 @@ inline void apply_canonical(GkwPar<Type> &p, const Type &eta, const Type &lz,
   Type s = exp(-eta);
   switch (anchor_code) {
     case 1: {
-      Type lw = neg_clamp(log1m_exp(lz / p.L));
-      p.b = pos_clamp(-lw * s, tiny);
+      p.lb = pos_clamp(Type(cloglog_exp(Type(lz / p.L)) - eta), Type(log(tiny)));
+      p.b  = exp(p.lb);
       break;
     }
     case 2: {
-      Type lw = neg_clamp(log1m_exp(lz / p.L));
-      p.a = pos_clamp(-neg_clamp(log1m_exp(lw / p.b)) * s, tiny);
+      p.a = pos_clamp(-log1m_expexp(Type(cloglog_exp(Type(lz / p.L)) - p.lb)) * s,
+                      tiny);
       break;
     }
     case 3: {
@@ -216,8 +237,7 @@ inline void apply_canonical(GkwPar<Type> &p, const Type &eta, const Type &lz,
 // log Q(tau) of the assembled law, in the log domain.
 template <class Type>
 inline Type log_quantile(const GkwPar<Type> &p, const Type &lz) {
-  Type lw = neg_clamp(log1m_exp(lz / p.L));            // log(1 - z^(1/L))
-  return neg_clamp(log1m_exp(lw / p.b)) / p.a;
+  return log1m_expexp(Type(cloglog_exp(Type(lz / p.L)) - p.lb)) / p.a;
 }
 
 // ---------------------------------------------------------------------
@@ -239,15 +259,16 @@ template <class Type>
 inline Type log_dgkw(const Type &y, const GkwPar<Type> &p, const Type &lbeta,
                      int delta_is_zero) {
   Type ly    = neg_clamp(log(y));
-  Type l1mya = neg_clamp(log1m_exp(p.a * ly));          // log(1 - y^a)
-  Type lw    = p.b * l1mya;                             // log(1 - v)
-  Type lv    = neg_clamp(log1m_exp(lw));                // log v
+  Type l1    = cloglog_exp(Type(p.a * ly));             // log{-log(1 - y^a)}
+  Type llw   = p.lb + l1;                               // log{-log(1 - v)}
+  Type lw    = -exp(llw);                               // log(1 - v)
+  Type lv    = log1m_expexp(llw);                       // log v
 
-  Type lnorm = log(p.L) + log(p.a) + log(p.b) - lbeta;
+  Type lnorm = log(p.L) + log(p.a) + p.lb - lbeta;
 
   Type ll = lnorm
           + (p.a - Type(1.0)) * ly
-          + (p.b - Type(1.0)) * l1mya
+          + lw + exp(l1)                                // (b - 1) log(1 - y^a)
           + (p.g * p.L - Type(1.0)) * lv;
 
   if (!delta_is_zero) {
@@ -309,7 +330,7 @@ Type objective_function<Type>::operator()() {
   vector<Type> eta5 = (X5.cols() > 0) ? vector<Type>(X5 * beta5 + O5) : O5;
 
   vector<Type> muVec(n), alphaVec(n), betaVec(n), gammaVec(n),
-               deltaVec(n), lambdaVec(n), loglik_i(n);
+               deltaVec(n), lambdaVec(n), logbetaVec(n), loglik_i(n);
 
   Type nll     = Type(0.0);
   Type pinball = Type(0.0);
@@ -368,6 +389,8 @@ Type objective_function<Type>::operator()() {
       }
     }
 
+    p.lb = log(p.b);
+
     // ---- eliminate one parameter in favor of mu ---------------------
     Type lz = hoisted ? lz_const
                       : (needs_lz ? log_z(Type(tau), p.g, p.d, z_mode)
@@ -393,7 +416,7 @@ Type objective_function<Type>::operator()() {
 
     muVec(i)     = mu;
     alphaVec(i)  = p.a;  betaVec(i)   = p.b;  gammaVec(i)  = p.g;
-    deltaVec(i)  = p.d;  lambdaVec(i) = p.L;
+    deltaVec(i)  = p.d;  lambdaVec(i) = p.L;  logbetaVec(i) = p.lb;
 
     // Pinball (check) loss -- the criterion a quantile fit actually
     // targets.  Free here, and the natural way to compare families.
@@ -419,7 +442,7 @@ Type objective_function<Type>::operator()() {
 
   REPORT(muVec);        // <-- the fitted conditional tau-QUANTILES
   REPORT(alphaVec); REPORT(betaVec); REPORT(gammaVec);
-  REPORT(deltaVec);  REPORT(lambdaVec);
+  REPORT(deltaVec);  REPORT(lambdaVec); REPORT(logbetaVec);
   REPORT(loglik_i);
   REPORT(nll); REPORT(deviance); REPORT(aic); REPORT(bic);
   REPORT(pinball);

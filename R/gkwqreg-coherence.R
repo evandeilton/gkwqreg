@@ -836,13 +836,12 @@ boot_lrtest <- function(null, alternative, R = 199L, seed = NULL,
     set.seed(seed)
   }
 
-  pv <- null$parameter_vectors
-  n <- length(md0$y)
+  pv <- .gkwq_shapes(null)
   eps_y <- null$control$eps_y
 
   stat <- rep(NA_real_, R)
   for (r in seq_len(R)) {
-    ys <- gkwdist::rgkw(n, pv$alpha, pv$beta, pv$gamma, pv$delta, pv$lambda)
+    ys <- .gkwq_draw(pv)
     ys <- tryCatch(.gkwq_validate_y(ys, eps_y), error = function(e) NULL)
     if (is.null(ys)) next
     md0$y <- ys
