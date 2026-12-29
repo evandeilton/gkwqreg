@@ -70,6 +70,11 @@ An object of class `"gkwq_coverage"`, a list with
 
   the levels and the label of the grouping.
 
+- `n_dropped`:
+
+  the number of observations with positive weight and no finite \\u_i\\,
+  left out.
+
 ## Details
 
 The function works with the probability integral transform \\u_i = F(y_i

@@ -199,7 +199,8 @@ message is drawn in its place.
 ## References
 
 Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-*Journal of Computational and Graphical Statistics* **5**, 236-244.
+*Journal of Computational and Graphical Statistics* **5**(3), 236-244.
+[doi:10.1080/10618600.1996.10474708](https://doi.org/10.1080/10618600.1996.10474708)
 
 ## See also
 

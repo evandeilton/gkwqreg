@@ -157,8 +157,9 @@ alongside `R`. That ratio is itself a diagnostic: a fit that loses a
 noticeable share of its replicates is telling you that the likelihood
 surface is fragile under mild perturbation of the data, and the
 surviving replicates are then a selected sample rather than a random
-one, so the resulting intervals are optimistic. The function stops
-outright if fewer than two replicates survive.
+one, so the resulting intervals are optimistic. The function warns if
+fewer than 90% of the replicates converge and stops if fewer than two
+do.
 
 ## What the output means
 

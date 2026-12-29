@@ -9,8 +9,8 @@ average. Two families of tools exist.
 **Check-function quantile regression**
 ([`quantreg::rq`](https://rdrr.io/pkg/quantreg/man/rq.html)) is
 distribution-free and indexed by a quantile level `tau`. It is the
-reference method and it stays consistent even when you have no idea what
-the conditional distribution looks like.
+reference method, and it is consistent whatever the conditional
+distribution, provided the form of the quantile equation is correct.
 
 **Distributional regression** (`gkwreg`, `betareg`, `gamlss`) fits a
 full parametric model for the conditional distribution, and can report
@@ -149,8 +149,9 @@ says so when it detects the overlap.
 
 ## Choosing a family
 
-The seven families are genuinely nested, so a likelihood-ratio test
-applies:
+The families form a nesting lattice: a likelihood-ratio test applies
+when one family contains the other and both fits use the same anchor, as
+with `ekw` and `kw`:
 
 ``` r
 
@@ -164,9 +165,10 @@ anova(fit_kw, fit_ekw)
 #> [2,]  5 218.70 -427.41 0.3199      1     0.5716
 ```
 
-For an out-of-sample choice, prefer the pinball loss: it is the
-criterion a quantile estimate actually targets, whereas AIC compares
-likelihoods.
+The `pinball` column below is computed in sample. To choose a family for
+a quantile question, compare `pinball(fit, newdata = )` on held-out
+data: the pinball loss is the criterion a quantile estimate targets,
+whereas AIC compares likelihoods.
 
 ``` r
 
@@ -227,8 +229,9 @@ plot(quantile_process(fits), parts = "mu")
 
 ![](gkwqreg_files/figure-html/procplot-1.png)
 
-The coefficient path shows how the effect of `x` changes across the
-distribution — the picture quantile regression exists to produce.
+The coefficient path shows the slope of `x` on the logit scale at each
+level. It need not be flat even when the shape is constant; see
+[`?quantile_process`](https://evandeilton.github.io/gkwqreg/reference/quantile_process.md).
 
 ## Crossing
 

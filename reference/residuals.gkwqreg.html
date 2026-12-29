@@ -169,11 +169,10 @@ maximum, so the difference is non-negative by construction.
 Using \(\ell_i(y_i)\) instead, which relocates the fitted quantile onto
 the observation, is not equivalent: the density is generally
 maximized at some \(m \neq y_i\), so \(\ell_i(y_i)\) can fall <em>below</em>
-the fitted value and the residual is then floored to zero. On a
-400-observation <code>kw</code> fit that silently zeroed 93 residuals; taking the
-supremum leaves none. There is still no exact null distribution: use
-<code>"quantile"</code> for distributional checking and <code>"deviance"</code> for ranking
-observations by how badly the fitted quantile explains them.</p></dd>
+the fitted value and the residual is then floored to zero.
+The deviance residual has no exact null distribution: use <code>"quantile"</code>
+for distributional checking and <code>"deviance"</code> for ranking observations by
+how badly the fitted quantile explains them.</p></dd>
 
 <dt><code>"response"</code></dt>
 <dd><p><strong>The reference point is the fitted quantile, not the
@@ -231,7 +230,8 @@ scale.</p>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-<em>Journal of Computational and Graphical Statistics</em> <strong>5</strong>, 236-244.</p>
+<em>Journal of Computational and Graphical Statistics</em> <strong>5</strong>(3), 236-244.
+<a href="https://doi.org/10.1080/10618600.1996.10474708" class="external-link">doi:10.1080/10618600.1996.10474708</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

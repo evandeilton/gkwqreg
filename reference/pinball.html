@@ -131,8 +131,8 @@ the likelihood, and still place the quantile of interest worse than a rival
 that fits the bulk less well. <strong>The two criteria can rank families
 differently, and when they do it is not a symptom of anything having gone
 wrong.</strong> In the case study shipped with this package
-(<code><a href="../articles/gkwqreg-case-study.html">vignette("gkwqreg-case-study")</a></code>) AIC ranks family <code>"beta"</code> first while
-out-of-sample check loss ranks it last, behind every Kumaraswamy member. When
+(<code><a href="../articles/gkwqreg-case-study.html">vignette("gkwqreg-case-study")</a></code>) AIC places family <code>"beta"</code> ahead of <code>"kw"</code>,
+<code>"ekw"</code> and <code>"bkw"</code>, although its in-sample check loss is larger than theirs. When
 the inferential target is a quantile, act on the check loss; when it is the
 conditional distribution as a whole, AIC is the relevant criterion. Deciding
 which of the two applies is a modeling decision, not a computational one.</p>
@@ -153,9 +153,11 @@ value remains useful as a description of fit – and it is what
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Koenker, R. and Bassett, G. (1978). Regression quantiles. <em>Econometrica</em>.</p>
+    <p>Koenker, R. and Bassett, G. (1978). Regression quantiles. <em>Econometrica</em>
+<strong>46</strong>(1), 33-50. <a href="https://doi.org/10.2307/1913643" class="external-link">doi:10.2307/1913643</a></p>
 <p>Gneiting, T. (2011). Making and evaluating point forecasts.
-<em>Journal of the American Statistical Association</em>.</p>
+<em>Journal of the American Statistical Association</em> <strong>106</strong>(494), 746-762.
+<a href="https://doi.org/10.1198/jasa.2011.r10138" class="external-link">doi:10.1198/jasa.2011.r10138</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -195,7 +197,7 @@ check loss for every family at once; <code><a href="residuals.gkwqreg.html">resi
 <span class="r-in"><span><span class="co">#&gt; 0.1034218 0.1034218</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## AIC and out-of-sample check loss need not agree.</span></span></span>
-<span class="r-in"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"bkw"</span>, <span class="st">"beta"</span>, <span class="st">"mc"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"beta"</span>, <span class="st">"mc"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">train</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="va">f</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>AIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span>, in_sample <span class="op">=</span> <span class="fu">pinball</span><span class="op">(</span><span class="va">m</span><span class="op">)</span>, out_of_sample <span class="op">=</span> <span class="fu">pinball</span><span class="op">(</span><span class="va">m</span>, newdata <span class="op">=</span> <span class="va">test</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -203,22 +205,20 @@ check loss for every family at once; <code><a href="residuals.gkwqreg.html">resi
 <span class="r-out co"><span class="r-pr">#&gt;</span>            AIC in_sample out_of_sample</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> kw   -291.5234    0.1117        0.1034</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ekw  -480.8364    0.1003        0.0934</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bkw  -478.8364    0.1003        0.0934</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta -484.7745    0.1012        0.0940</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mc   -482.7745    0.1012        0.0940</span>
 <span class="r-in"><span><span class="co">#&gt;            AIC in_sample out_of_sample</span></span></span>
 <span class="r-in"><span><span class="co">#&gt; kw   -291.5234    0.1117        0.1034</span></span></span>
 <span class="r-in"><span><span class="co">#&gt; ekw  -480.8364    0.1003        0.0934</span></span></span>
-<span class="r-in"><span><span class="co">#&gt; bkw  -417.9420    0.1010        0.0938</span></span></span>
 <span class="r-in"><span><span class="co">#&gt; beta -484.7745    0.1012        0.0940</span></span></span>
 <span class="r-in"><span><span class="co">#&gt; mc   -482.7745    0.1012        0.0940</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">tab</span><span class="op">[</span>, <span class="st">"AIC"</span><span class="op">]</span><span class="op">)</span><span class="op">]</span>            <span class="co"># "beta"</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "beta"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">tab</span><span class="op">[</span>, <span class="st">"out_of_sample"</span><span class="op">]</span><span class="op">)</span><span class="op">]</span>  <span class="co"># "ekw"</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "bkw"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ekw"</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## AIC prefers "beta"; the median it delivers is the fourth best of five.</span></span></span>
+<span class="r-in"><span><span class="co">## AIC prefers "beta"; out of sample, "ekw" predicts the median better.</span></span></span>
 <span class="r-in"><span><span class="co">## For a question about the median, "ekw" is the fit to report.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## One value per level from a container of independent fits.</span></span></span>

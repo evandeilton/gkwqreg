@@ -96,11 +96,16 @@ fit whose implied quantiles cannot cross at all (see
 [`check_crossing()`](https://evandeilton.github.io/gkwqreg/reference/check_crossing.md))
 is usually the better answer than a large correction.
 
+## Name shared with quantreg
+
+**quantreg** also exports a `rearrange()`. With both packages attached,
+call `gkwqreg::rearrange()`.
+
 ## References
 
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile
-and probability curves without crossing. *Econometrica* **78**,
-1093-1125.
+and probability curves without crossing. *Econometrica* **78**(3),
+1093-1125. [doi:10.3982/ECTA7880](https://doi.org/10.3982/ECTA7880)
 
 ## See also
 
@@ -131,7 +136,7 @@ c(rows_repaired = cr$n_crossing, of = nrow(R), worst = cr$worst)
 #> rows_repaired            of         worst 
 #>   4.40000e+01   2.01000e+02   6.14687e-03 
 #> rows_repaired            of         worst
-#>  4.400000e+01  2.010000e+02  6.146179e-03
+#>  4.400000e+01  2.010000e+02  6.146870e-03
 
 ## Monotone in tau afterward, row by row, by construction.
 all(apply(R, 1, function(r) all(diff(r) >= 0)))
@@ -147,7 +152,7 @@ identical(which(rowSums(abs(R - Q)) > 0), cr$which)
 ## And it is small -- the largest fitted value moved by sorting.
 max(abs(R - Q))
 #> [1] 0.0100311
-#> 0.0100315
+#> 0.0100311
 
 ## A single fit has nothing to rearrange and says so.
 fit <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw")

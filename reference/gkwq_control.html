@@ -340,7 +340,8 @@ the full matrix should be reported rather than per-part standard errors alone.</
 <p><code>hessian = FALSE</code> skips the <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code> call altogether. The fit then
 carries point estimates, the log-likelihood and fitted quantiles, but no
 <code>vcov</code>, no standard errors and no condition number: <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints <code>NA</code>
-in those columns and <code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code> and <code><a href="confint.gkwqreg.html">confint.gkwqreg()</a></code> raise an error.
+in those columns, <code><a href="vcov.gkwqreg.html">vcov.gkwqreg()</a></code> raises an error and the Wald limits from
+<code><a href="confint.gkwqreg.html">confint.gkwqreg()</a></code> are <code>NA</code>.
 Worth it inside a simulation or bootstrap loop where only the point estimates
 are used.</p>
     </div>

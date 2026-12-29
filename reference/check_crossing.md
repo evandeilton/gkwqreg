@@ -141,16 +141,13 @@ parametric quantile regression over the check-function kind: the
 guarantee holds at every covariate value, in sample and out, at every
 level, without any post-hoc repair. The printed output says so
 explicitly rather than letting a reader mistake it for good luck.
-Verified in this package, ten levels on the same data: `0` of the rows
-cross within a single `gkwqreg` fit, against `4.3` percent of rows for
-[`quantreg::rq`](https://rdrr.io/pkg/quantreg/man/rq.html) fitted level
-by level.
 
 The price of the guarantee is that it is bought with a distributional
 assumption. Under misspecification the single fitted distribution can be
-monotone and wrong, whereas independently fitted levels remain
-consistent for each quantile separately. Monotonicity is a property
-worth having, not a certificate of correctness; check it alongside
+monotone and wrong, whereas check-function fits at separate levels
+remain consistent for each quantile, provided the form of the quantile
+equation is correct. Monotonicity is a property worth having, not a
+certificate of correctness; check it alongside
 [`plot.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/plot.gkwqreg.md)
 panel 5 and
 [`pinball()`](https://evandeilton.github.io/gkwqreg/reference/pinball.md),
@@ -159,8 +156,8 @@ not instead of them.
 ## References
 
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile
-and probability curves without crossing. *Econometrica* **78**,
-1093-1125.
+and probability curves without crossing. *Econometrica* **78**(3),
+1093-1125. [doi:10.3982/ECTA7880](https://doi.org/10.3982/ECTA7880)
 
 ## See also
 
@@ -227,7 +224,7 @@ cr
 #>   Independently fitted levels carry no monotonicity guarantee.
 #>   rearrange() applies the Chernozhukov et al. (2010) fix.
 #>   rows with a crossing: 44 of 201 (21.89%)
-#>   worst violation     : 6.146e-03
+#>   worst violation     : 6.147e-03
 
 ## Where, in tau: the upper levels, which are the least well determined.
 cr$pairs[cr$pairs$n > 0, ]

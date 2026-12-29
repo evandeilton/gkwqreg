@@ -209,12 +209,10 @@ components include
   and `cond_number` refer to the information of the other coefficients,
   while `hessian` stays complete and `npar`, `aic` and `bic` still count
   every coefficient. All four are attempted only when `control$hessian`
-  is `TRUE` (the default); with `control$hessian = FALSE`, or if
-  [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html),
-  [`solve()`](https://rdrr.io/r/base/solve.html) or
-  [`kappa()`](https://rdrr.io/r/base/kappa.html) fails, the fit still
-  returns – `hessian` and `vcov` come back `NULL`, and `se` and
-  `cond_number` come back `NA`, instead of stopping it.
+  is `TRUE` (the default). With `control$hessian = FALSE`, or if the
+  information matrix cannot be computed, `hessian` and `vcov` are `NULL`
+  and `se` and `cond_number` are `NA`. If it is singular, `hessian` is
+  kept, `vcov` is `NULL` and `se` is `NA`.
 
 - `fitted.values`:
 
@@ -294,7 +292,7 @@ components include
   object. `obj` is what makes
   [`estfun.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/estfun.gkwqreg.md)
   and profile-likelihood intervals possible; it holds external pointers,
-  so it is valid only in the session that built it.
+  which TMB rebuilds when a saved fit is reloaded.
 
 - `model`, `x`, `y`:
 
@@ -304,8 +302,7 @@ components include
   [`gkwq_control()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_control.md)
   – values strictly inside `(0,1)` but closer than `eps_y` to an
   endpoint are nudged to `[eps_y, 1 - eps_y]`; values exactly at 0 or 1
-  never reach this step, because `na.action` above already turns those
-  into an error.
+  are an error before this step.
 
 For a vector `tau`, an object of class `"gkwqregs"` with components
 `fits` (a named list of `"gkwqreg"` objects, one per level), `taus`,
@@ -475,12 +472,12 @@ anchor and the only one solved numerically.
 [`gkwq_anchors()`](https://evandeilton.github.io/gkwqreg/reference/gkwq_anchors.md)
 lists the admissible anchors for a family, the default first.
 
-Two identifiability facts are enforced rather than left to the user.
-When \\\delta=0\\ with \\\gamma\\ free, \\I_u(\gamma,1)=u^{\gamma}\\ and
-only the product \\\gamma\lambda\\ is identified, so a
-\\\lambda\\-anchor there is refused with an error. And `family = "gkw"`
-is weakly identified in *any* parametrization, with information-matrix
-condition numbers of order \\10^{8}\\ to \\10^{11}\\; it warns, and
+Two identifiability facts matter. When \\\delta=0\\ with \\\gamma\\
+free, \\I_u(\gamma,1)=u^{\gamma}\\ and only the product
+\\\gamma\lambda\\ is identified; no available family has that
+combination. And `family = "gkw"` is weakly identified in *any*
+parametrization, with information-matrix condition numbers of order
+\\10^{8}\\ to \\10^{11}\\; it warns, and
 [`summary()`](https://rdrr.io/r/base/summary.html) prints the condition
 number so the warning can be checked.
 
@@ -638,19 +635,21 @@ error rather than silently dispatch mean semantics on a quantile object.
 
 ## References
 
-Carrasco, J. M. F., Ferrari, S. L. P. and Cordeiro, G. M. (2010). A
-generalized Kumaraswamy distribution.
+Carrasco, J. M. F., Ferrari, S. L. P. and Cordeiro, G. M. (2010). A new
+generalized Kumaraswamy distribution. arXiv:1004.0911.
+[doi:10.48550/arXiv.1004.0911](https://doi.org/10.48550/arXiv.1004.0911)
 
 Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile
-and probability curves without crossing. *Econometrica* **78**,
-1093-1125.
+and probability curves without crossing. *Econometrica* **78**(3),
+1093-1125. [doi:10.3982/ECTA7880](https://doi.org/10.3982/ECTA7880)
 
 Cox, D. R. and Reid, N. (1987). Parameter orthogonality and approximate
 conditional inference. *Journal of the Royal Statistical Society B*
-**49**, 1-39.
+**49**(1), 1-18.
+[doi:10.1111/j.2517-6161.1987.tb01422.x](https://doi.org/10.1111/j.2517-6161.1987.tb01422.x)
 
 Koenker, R. and Bassett, G. (1978). Regression quantiles. *Econometrica*
-**46**, 33-50.
+**46**(1), 33-50. [doi:10.2307/1913643](https://doi.org/10.2307/1913643)
 
 Mitnik, P. A. and Baek, S. (2013). The Kumaraswamy distribution:
 median-dispersion re-parameterizations. *Statistical Papers* **54**,
@@ -858,8 +857,9 @@ round(coef(fits), 3)   # one column per level: the estimated quantile process
 #> mu:(Intercept)    -1.454 -0.736 0.028 0.817 1.594
 #> mu:x1              0.771  0.880 1.053 1.287 1.558
 #> alpha:(Intercept)  0.660  0.665 0.664 0.655 0.641
-## The slope on x1 growing with tau is heteroskedasticity that a mean
-## regression would average away.
+## The slope on x1 changes with tau although alpha is constant: on the logit
+## scale this is not by itself evidence of heteroskedasticity. See
+## ?quantile_process.
 ## Independently fitted levels are not ordered by construction; here none
 ## cross, but nothing guaranteed that, which is exactly what this reports:
 check_crossing(fits)

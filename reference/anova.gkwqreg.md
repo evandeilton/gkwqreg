@@ -3,12 +3,11 @@
 Compares two or more fitted quantile regressions that stand in a nesting
 relation, by the classical likelihood-ratio test, and tabulates the
 result in the idiom of
-[`stats::anova()`](https://rdrr.io/r/stats/anova.html). Because the
-seven Generalized Kumaraswamy families are genuine parameter
-restrictions of one another, choosing among them is here an ordinary
-hypothesis test. It does not require the Vuong machinery that a
-collection of mutually non-nested families would force upon it, and
-which packages built on such a collection have no way to avoid.
+[`stats::anova()`](https://rdrr.io/r/stats/anova.html). The Generalized
+Kumaraswamy families form a nesting lattice: when one family contains
+the other and both fits use the same anchor, choosing between them is an
+ordinary hypothesis test. Other pairs need
+[`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md).
 
 ## Usage
 
@@ -106,7 +105,7 @@ covariates, links and offsets of the smaller fit within those of the
 larger one. Fits that do not keep their model frame (`model = FALSE`)
 are checked by family only, with a warning.
 
-## The families are genuinely nested
+## The nesting lattice
 
 Every family is the five-parameter `gkw` distribution with some of its
 parameters held at neutral values, so each is a restriction of the ones
@@ -144,10 +143,9 @@ and \\LR\\ is the same quantity it always was.
 Two consequences are worth stating. First, a larger family cannot attain
 a smaller maximum log-likelihood than a family nested inside it, so the
 `logLik` column is non-decreasing down the table as a matter of
-mathematics, not of luck; the package's test suite checks that
-invariant. A `logLik` that *falls* as `Df` rises is therefore not
-evidence about the data but evidence that one of the fits has not
-reached its maximum, and the offending fit should be refitted or
+mathematics, not of luck. A `logLik` that *falls* as `Df` rises is
+therefore not evidence about the data but evidence that one of the fits
+has not reached its maximum, and the offending fit should be refitted or
 discarded. Second, not every pair of families is nested: `"kw"` and
 `"mc"`, for instance, restrict disjoint sets of parameters and neither
 contains the other. Such a pair belongs to
@@ -222,6 +220,18 @@ different, non-nested families that happen to land on the same `Df` are
 caught the same way. `Chisq` itself is still reported: with zero degrees
 of freedom there is no p-value to compute, but the raw log-likelihood
 difference remains visible for inspection.
+
+## References
+
+Chernoff, H. (1954). On the distribution of the likelihood ratio. *The
+Annals of Mathematical Statistics* **25**(3), 573-578.
+[doi:10.1214/aoms/1177728725](https://doi.org/10.1214/aoms/1177728725)
+
+Self, S. G. and Liang, K.-Y. (1987). Asymptotic properties of maximum
+likelihood estimators and likelihood ratio tests under nonstandard
+conditions. *Journal of the American Statistical Association*
+**82**(398), 605-610.
+[doi:10.1080/01621459.1987.10478472](https://doi.org/10.1080/01621459.1987.10478472)
 
 ## See also
 

@@ -84,9 +84,9 @@ proportion, an index — and you care about its upper tail rather than its
 average. Two families of tools exist.</p>
 <p><strong>Check-function quantile regression</strong>
 (<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code>) is distribution-free and indexed by a
-quantile level <code>tau</code>. It is the reference method and it stays
-consistent even when you have no idea what the conditional distribution
-looks like.</p>
+quantile level <code>tau</code>. It is the reference method, and it is
+consistent whatever the conditional distribution, provided the form of
+the quantile equation is correct.</p>
 <p><strong>Distributional regression</strong> (<code>gkwreg</code>,
 <code>betareg</code>, <code>gamlss</code>) fits a full parametric model
 for the conditional distribution, and can report quantiles afterward by
@@ -207,8 +207,9 @@ the overlap.</p>
 <div class="section level2">
 <h2 id="choosing-a-family">Choosing a family<a class="anchor" aria-label="anchor" href="#choosing-a-family"></a>
 </h2>
-<p>The seven families are genuinely nested, so a likelihood-ratio test
-applies:</p>
+<p>The families form a nesting lattice: a likelihood-ratio test applies
+when one family contains the other and both fits use the same anchor, as
+with <code>ekw</code> and <code>kw</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_kw</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">z</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span>
 <span><span class="va">fit_ekw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">z</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"ekw"</span><span class="op">)</span></span>
@@ -218,8 +219,10 @@ applies:</p>
 <span><span class="co">#&gt;      Df logLik     AIC  Chisq Chi Df Pr(&gt;Chisq)</span></span>
 <span><span class="co">#&gt; [1,]  4 218.54 -429.09                         </span></span>
 <span><span class="co">#&gt; [2,]  5 218.70 -427.41 0.3199      1     0.5716</span></span></code></pre></div>
-<p>For an out-of-sample choice, prefer the pinball loss: it is the
-criterion a quantile estimate actually targets, whereas AIC compares
+<p>The <code>pinball</code> column below is computed in sample. To
+choose a family for a quantile question, compare
+<code>pinball(fit, newdata = )</code> on held-out data: the pinball loss
+is the criterion a quantile estimate targets, whereas AIC compares
 likelihoods.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compare_families.html">compare_families</a></span><span class="op">(</span><span class="va">fit_kw</span>, families <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"bkw"</span>, <span class="st">"beta"</span><span class="op">)</span><span class="op">)</span></span>
@@ -267,9 +270,9 @@ object.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/quantile_process.html">quantile_process</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>, parts <span class="op">=</span> <span class="st">"mu"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gkwqreg_files/figure-html/procplot-1.png" class="r-plt" alt="" width="672"></p>
-<p>The coefficient path shows how the effect of <code>x</code> changes
-across the distribution — the picture quantile regression exists to
-produce.</p>
+<p>The coefficient path shows the slope of <code>x</code> on the logit
+scale at each level. It need not be flat even when the shape is
+constant; see <code><a href="../reference/quantile_process.html">?quantile_process</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="crossing">Crossing<a class="anchor" aria-label="anchor" href="#crossing"></a>

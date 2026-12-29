@@ -323,12 +323,12 @@ than per-part standard errors alone.
 altogether. The fit then carries point estimates, the log-likelihood and
 fitted quantiles, but no `vcov`, no standard errors and no condition
 number: [`summary()`](https://rdrr.io/r/base/summary.html) prints `NA`
-in those columns and
+in those columns,
 [`vcov.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/vcov.gkwqreg.md)
-and
+raises an error and the Wald limits from
 [`confint.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/confint.gkwqreg.md)
-raise an error. Worth it inside a simulation or bootstrap loop where
-only the point estimates are used.
+are `NA`. Worth it inside a simulation or bootstrap loop where only the
+point estimates are used.
 
 ## See also
 

@@ -139,7 +139,7 @@ Anchored parameter: beta (computed from the quantile, not estimated)
 Log-likelihood: 230.6 on 4 Df   AIC: -453.2   BIC: -435.7
 Pinball loss: 0.02995   Pseudo-R1: 0.1603
 Empirical coverage: 0.895 (target 0.9)
-Covariance: observed   Information condition number: 19.45</code></pre>
+Covariance: observed   Information condition number: 2.862</code></pre>
 <p>The true values were <code>0.20</code>, <code>1.60</code>, <code>-0.50</code>; every estimate is within about one standard error. Line by line:</p>
 <table class="table">
 <colgroup>
@@ -172,7 +172,7 @@ Covariance: observed   Information condition number: 19.45</code></pre>
 </tr>
 <tr>
 <td><code>Information condition number</code></td>
-<td>Conditioning. Small (here 19) is healthy; above <code>1e8</code> means the standard errors are unreliable</td>
+<td>Conditioning. Small (here 2.9) is healthy; above <code>1e8</code> means the standard errors are unreliable</td>
 </tr>
 </tbody>
 </table>
@@ -201,7 +201,7 @@ dQ(tau|x)/dx_j, logit link
 <p>Three numbers, all in the summary above, plus one plot:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">access</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>        <span class="co"># 0.8950  -- should be ~ tau</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">cond_number</span>                        <span class="co"># 19.5    -- small is good</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">cond_number</span>                        <span class="co"># 2.86    -- small is good</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"tau-sign"</span><span class="op">)</span><span class="op">)</span><span class="co"># -0.0050 -- should be ~ 0</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>          <span class="co"># Q-Q, observed-vs-fitted, calibration</span></span></code></pre></div>
@@ -256,7 +256,7 @@ dQ(tau|x)/dx_j, logit link
 <div class="section level2">
 <h2 id="the-seven-families">The seven families<a class="anchor" aria-label="anchor" href="#the-seven-families"></a>
 </h2>
-<p>They form a nesting <strong>lattice</strong>, not a single chain, so a likelihood-ratio test applies along a chain of containments. <code>kw</code> sits inside all of <code>ekw</code>, <code>kkw</code>, <code>bkw</code> and <code>gkw</code>; <code>ekw</code> inside <code>kkw</code> and <code>gkw</code>; <code>beta</code> inside <code>mc</code>, <code>bkw</code> and <code>gkw</code>. But <code>ekw</code> and <code>bkw</code> contain neither each other, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> returns <code>NA</code> with a warning for any such pair rather than reporting a test that does not apply.</p>
+<p>They form a nesting <strong>lattice</strong>, not a single chain, so a likelihood-ratio test applies along a chain of containments, between fits with the same anchor. <code>kw</code> sits inside all of <code>ekw</code>, <code>kkw</code>, <code>bkw</code> and <code>gkw</code>; <code>ekw</code> inside <code>kkw</code> and <code>gkw</code>; <code>beta</code> inside <code>mc</code>, <code>bkw</code> and <code>gkw</code>. But neither of <code>ekw</code> and <code>bkw</code> contains the other, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> returns <code>NA</code> with a warning for any such pair. <code>beta</code> has an anchor that no other family has, so compare it with <code><a href="reference/vuong_test.html">vuong_test()</a></code>.</p>
 <table class="table">
 <thead><tr>
 <th>family</th>
@@ -314,8 +314,8 @@ dQ(tau|x)/dx_j, logit link
 <span><span class="co">#&gt;   family anchor df   logLik       AIC       BIC    pinball converged</span></span>
 <span><span class="co">#&gt; 1     kw   beta  4 230.6209 -453.2418 -435.6540 0.02995121      TRUE</span></span>
 <span><span class="co">#&gt; 2    ekw   beta  5 230.8573 -451.7146 -429.7299 0.02995948      TRUE</span></span>
-<span><span class="co">#&gt; 3   beta  gamma  4 210.5077 -413.0155 -395.4278 0.03196525      TRUE</span></span></code></pre></div>
-<p>Compare on <code>pinball</code> when choosing out of sample: the pinball loss is what a quantile estimate actually targets.</p>
+<span><span class="co">#&gt; 3   beta  gamma  4 210.5077 -413.0155 -395.4278 0.03196527      TRUE</span></span></code></pre></div>
+<p>The <code>pinball</code> column is computed in sample. To choose a family for a quantile question, compare <code>pinball(fit, newdata = )</code> on held-out data.</p>
 </div>
 <div class="section level2">
 <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a>
@@ -324,7 +324,8 @@ dQ(tau|x)/dx_j, logit link
 <p>It stops being one as soon as the quantile varies with covariates while a nuisance parameter is held constant. Anchoring on β then asserts <em>“α constant, βᵢ = f(μᵢ, α)”</em>; anchoring on α asserts the reverse. The two anchors then fit genuinely different models: on simulated data they can differ substantially in both log-likelihood and in the coefficient of interest, as <code><a href="articles/gkwqreg-anchor.html">vignette("gkwqreg-anchor")</a></code> demonstrates live, under “The finding that matters”.</p>
 <p>Two anchors give non-nested models of equal dimension. Compare them with <code><a href="reference/vuong_test.html">vuong_test()</a></code>, never with <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> — which refuses:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fa</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.9</span>, family <span class="op">=</span> <span class="st">"kw"</span>, anchor <span class="op">=</span> <span class="st">"alpha"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fa</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">access</span> <span class="op">~</span> <span class="va">income</span> <span class="op">+</span> <span class="va">region</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.9</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span>
+<span>              anchor <span class="op">=</span> <span class="st">"alpha"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fa</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error: models with different anchors cannot be compared by a likelihood-ratio</span></span>
 <span><span class="co">#&gt; test: they are non-nested models of equal dimension. Compare them by AIC, BIC</span></span>
@@ -336,27 +337,29 @@ dQ(tau|x)/dx_j, logit link
 <h2 id="across-quantile-levels">Across quantile levels<a class="anchor" aria-label="anchor" href="#across-quantile-levels"></a>
 </h2>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.9</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">access</span> <span class="op">~</span> <span class="va">income</span> <span class="op">+</span> <span class="va">region</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
+<span>                tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.9</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="reference/quantile_process.html">quantile_process</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span><span class="op">)</span>     <span class="co"># coefficient paths, in the idiom of plot.rqs</span></span>
 <span><span class="fu"><a href="reference/check_crossing.html">check_crossing</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>             <span class="co"># crossing across independent fits</span></span>
+<span><span class="fu"><a href="reference/check_crossing.html">check_crossing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>              <span class="co"># levels read off a single fit</span></span>
 <span><span class="fu"><a href="reference/rearrange.html">rearrange</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>                  <span class="co"># Chernozhukov et al. (2010) monotonization</span></span></code></pre></div>
 <p>A single fit cannot cross, and the printed output says why:</p>
-<pre><code>  rows with a crossing: 0 of 300 (0.00%)
+<pre><code>  rows with a crossing: 0 of 600 (0.00%)
   Zero crossings is guaranteed here, not luck: these are quantiles of
   a single proper distribution function.</code></pre>
-<p>That guarantee is what a parametric fit buys over independently fitted levels — and the price is paid under misspecification, where check-function quantile regression stays consistent and this does not.</p>
+<p>That guarantee is what a parametric fit buys over independently fitted levels — and the price is paid under misspecification, where check-function quantile regression stays consistent, provided the form of its quantile equation is correct, and this does not.</p>
 </div>
 <div class="section level2">
 <h2 id="prior-art-stated-plainly">Prior art, stated plainly<a class="anchor" aria-label="anchor" href="#prior-art-stated-plainly"></a>
 </h2>
-<p>The <code>kw</code> slice of this package <strong>is</strong> the Kumaraswamy quantile reparametrization of <strong>Mitnik and Baek (2013)</strong>, which the <a href="https://cran.r-project.org/package=unitquantreg" class="external-link"><code>unitquantreg</code></a> package implements as its <code>kum</code> family. The general formula here contains that result exactly as its two-parameter slice, and the test suite checks the identity.</p>
-<p>What is new is the extension to the four- and five-parameter members, and the fact that they are <strong>nested</strong>: <code>unitquantreg</code>’s thirteen families are mutually non-nested and need Vuong tests, while here <code>kw ⊂ ekw ⊂ gkw</code> are genuine nestings compared by ordinary LR tests.</p>
+<p>The <code>kw</code> slice of this package <strong>is</strong> the Kumaraswamy quantile reparametrization of <strong>Mitnik and Baek (2013)</strong>, which the <a href="https://cran.r-project.org/package=unitquantreg" class="external-link"><code>unitquantreg</code></a> package implements as its <code>kum</code> family. The general formula here contains that result exactly as its two-parameter slice.</p>
+<p>What is new is the extension to the four- and five-parameter members, and the fact that many of them are <strong>nested</strong>: <code>unitquantreg</code>’s thirteen families are mutually non-nested and need Vuong tests, while here <code>kw ⊂ ekw ⊂ gkw</code> are compared by ordinary likelihood-ratio tests.</p>
 </div>
 <div class="section level2">
 <h2 id="where-this-is-not-the-right-tool">Where this is not the right tool<a class="anchor" aria-label="anchor" href="#where-this-is-not-the-right-tool"></a>
 </h2>
 <ul>
-<li>Under <strong>misspecification</strong> of the family, <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code> stays consistent for the conditional quantile and this does not. That is the central trade-off of parametric quantile regression.</li>
+<li>Under <strong>misspecification</strong> of the family, <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code> stays consistent for the conditional quantile, provided the form of the quantile equation is correct, and this does not. That is the central trade-off of parametric quantile regression.</li>
 <li>For a <strong>single quantile</strong> from a wide catalog of two-parameter families, with no need for nested family selection or regressions on the shape, <code>unitquantreg</code> is simpler and established — it is <code>tau</code>-indexed exactly as this package is. <code>cdfquantreg</code> covers location and median models, which are not <code>tau</code>-indexed at all.</li>
 <li>For <strong>smooth or additive</strong> quantile effects, <code>qgam</code> is the right tool.</li>
 <li>The five-parameter <code>gkw</code> is weakly identified in any parametrization; the package warns and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> reports the information matrix’s condition number.</li>
@@ -371,12 +374,11 @@ dQ(tau|x)/dx_j, logit link
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-comparison"</span><span class="op">)</span>    <span class="co"># versus quantreg, unitquantreg, betareg</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-case-study"</span><span class="op">)</span>    <span class="co"># upper-quantile body-fat modeling</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"gkwqreg-design"</span><span class="op">)</span>        <span class="co"># the vocabulary and the four design decisions</span></span></code></pre></div>
-<p>The last one is worth knowing about. It defines the terms this package commits to (<em>anchor</em>, <em>saturated</em>, <em>part</em>, <em>quantile level</em>) and records the four decisions a reader is most likely to question — including why the package ships its own incomplete-beta derivatives instead of using TMB’s <code>qbeta</code>, whose shape derivatives are silently <strong>zero</strong> at whole-number shapes. It demonstrates that failure, and this package’s fix, live.</p>
+<p>The last one is worth knowing about. It defines the terms this package commits to (<em>anchor</em>, <em>saturated</em>, <em>part</em>, <em>quantile level</em>) and records the four decisions a reader is most likely to question — including why the package ships its own incomplete-beta derivatives instead of using TMB’s <code>qbeta</code>, whose shape derivatives were zero at some whole-number shapes before TMB 1.9.27. It checks the package’s derivatives live.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Every DOI below was resolved against the registration agency’s own record.</p>
 <p><strong>The distribution</strong></p>
 <ul>
 <li>Kumaraswamy, P. (1980). A generalized probability density function for double-bounded random processes. <em>Journal of Hydrology</em> <strong>46</strong>(1–2), 79–88. <a href="https://doi.org/10.1016/0022-1694(80)90036-0" class="external-link">doi:10.1016/0022-1694(80)90036-0</a>

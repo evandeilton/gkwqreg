@@ -309,7 +309,7 @@ less dependent on a choice you have no strong grounds to make.</p>
 <div class="section level2">
 <h2 id="identifiability">Identifiability<a class="anchor" aria-label="anchor" href="#identifiability"></a>
 </h2>
-<p>Three separate facts, each enforced in code.</p>
+<p>Three separate facts bear on what can be estimated.</p>
 <div class="section level3">
 <h3 id="tau-is-fixed-never-estimated">
 <code>tau</code> is fixed, never estimated<a class="anchor" aria-label="anchor" href="#tau-is-fixed-never-estimated"></a>
@@ -340,13 +340,8 @@ model.</p>
 inadmissible whenever <span class="math inline">\delta=0</span> with
 <span class="math inline">\gamma</span> free, because the quantile
 coefficients themselves become unidentified. The default <span class="math inline">\beta</span>-anchor is immune.</p>
-<p>No family shipped with the package reaches that combination: every
-one that fixes <span class="math inline">\delta=0</span> —
-<code>kw</code> and <code>ekw</code> — also fixes <span class="math inline">\gamma=1</span>. The guard sits in the family
-registry so that the rule stays enforced if a <code>fixed=</code>
-argument is ever added, and the test suite exercises it against a
-synthetic specification rather than a real family. It is a rule the
-registry keeps, not one a user can currently trip.</p>
+<p>No available family has that combination: every one that fixes <span class="math inline">\delta=0</span> (<code>kw</code> and
+<code>ekw</code>) also fixes <span class="math inline">\gamma=1</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="the-full-gkw-model-is-weakly-identified">The full <code>gkw</code> model is weakly identified<a class="anchor" aria-label="anchor" href="#the-full-gkw-model-is-weakly-identified"></a>
@@ -362,22 +357,16 @@ for yourself. More parameters is not automatically better.</p>
 </h2>
 <p>Four of the seven families need <span class="math inline">z_\tau=\texttt{qbeta}(\tau,\gamma,\delta+1)</span>
 inside the automatic-differentiation tape, differentiated with respect
-to its shape arguments. TMB ships exactly that, and its shape
-derivatives are silently wrong: at
-<code>TMB/include/tiny_ad/beta/toms708.cpp:341</code> the second shape
-is reduced by its integer part and, when the remainder is exactly zero,
-a <strong>literal</strong> is assigned to an AD variable, severing the
-derivative chain. The consequence is that <code>d/ddelta</code> comes
-back as exactly <code>0</code> whenever <span class="math inline">\delta+1</span> is a whole number at or above a
-branch-dependent threshold — and an optimizer reading a zero gradient
-leaves <span class="math inline">\delta</span> where it started and
-reports convergence.</p>
-<p><code>gkwqreg</code> therefore ships its own incomplete-beta atomic
+to its shape arguments. In TMB before 1.9.27, the derivative of its
+<code>qbeta</code> with respect to <span class="math inline">\delta</span> was exactly <code>0</code> at some
+whole-number values of <span class="math inline">\delta+1</span>,
+without a warning, and an optimizer reading a zero gradient leaves <span class="math inline">\delta</span> where it started and reports
+convergence.</p>
+<p><code>gkwqreg</code> ships its own incomplete-beta atomic
 (<code>inst/include/gkwq_atomic.hpp</code>), with <span class="math inline">\partial I/\partial p</span> and <span class="math inline">\partial I/\partial q</span> from a series
-expansion. <code><a href="../articles/gkwqreg-design.html">vignette("gkwqreg-design")</a></code> sets out the
-reasoning and demonstrates the corrected derivatives live; the unit test
-that pins them is <code>V10</code> in
-<code>tests/testthat/test-gradient.R</code>.</p>
+expansion, which is correct with any version of TMB.
+<code><a href="../articles/gkwqreg-design.html">vignette("gkwqreg-design")</a></code> sets out the reasoning and
+checks the derivatives live.</p>
 <p>Families <code>kw</code>, <code>ekw</code> and <code>kkw</code> never
 touch that code path at all: for them <span class="math inline">z_\tau</span> is either <span class="math inline">\tau</span> itself or the elementary <span class="math inline">1-(1-\tau)^{1/(\delta+1)}</span>.</p>
 </div>

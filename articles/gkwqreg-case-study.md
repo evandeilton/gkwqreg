@@ -113,7 +113,7 @@ One additional year of age shifts the conditional 0.9-quantile of
 android fat by the amount in the `effect` column — directly
 interpretable, unlike the log-odds coefficient.
 
-## Choosing a family: two criteria that disagree
+## Choosing a family: AIC and pinball loss
 
 ``` r
 
@@ -128,9 +128,8 @@ cmp
 #> 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE
 ```
 
-This is worth dwelling on, because it is the situation the documentation
-warns about. **AIC ranks `beta` first while the pinball loss ranks it
-last**, behind every Kumaraswamy member. The two disagree because they
+**AIC places `beta` ahead of `kw`, `ekw` and `bkw`, but its in-sample
+pinball loss is the largest of the five.** The two disagree because they
 measure different things: AIC scores the whole conditional density, the
 pinball loss scores only the quantile being estimated. A family can
 describe the bulk of the distribution well — which is what buys it the
@@ -145,7 +144,7 @@ rewards flexibility:
 
 set.seed(1)
 folds <- sample(rep(1:5, length.out = nrow(bodyfat)))
-cv <- sapply(c("kw", "ekw", "bkw", "beta"), function(fam) {
+cv <- sapply(c("kw", "ekw", "kkw", "bkw", "beta"), function(fam) {
   mean(sapply(1:5, function(k) {
     tr <- bodyfat[folds != k, ]; te <- bodyfat[folds == k, ]
     f <- suppressWarnings(try(gkwqreg(android ~ age + ipaq + sex, data = tr,
@@ -155,11 +154,14 @@ cv <- sapply(c("kw", "ekw", "bkw", "beta"), function(fam) {
   }), na.rm = TRUE)
 })
 round(cv, 6)
-#>       kw      ekw      bkw     beta 
-#> 0.014742 0.014257 0.014252 0.014583
+#>       kw      ekw      kkw      bkw     beta 
+#> 0.014742 0.014257 0.014203 0.014252 0.014583
 ```
 
-Five-fold cross-validated pinball loss is the number to act on.
+Five-fold cross-validated pinball loss is the number to act on. Here it
+puts `kkw` first, as AIC does. Below the first place the rankings
+differ: `beta` is second by AIC and fourth in cross-validation, ahead of
+`kw` only.
 
 ## Where the model fits badly
 

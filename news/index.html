@@ -42,6 +42,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gkwqreg-development-version">gkwqreg (development version)<a class="anchor" aria-label="anchor" href="#gkwqreg-development-version"></a></h2>
 <ul><li>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits return a table with one row per fit. Before, they returned the value of the first fit only.</li>
+<li>
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and every function that takes <code>newdata</code> evaluate the terms <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, <code>ns()</code> and <code>bs()</code> with the basis of the fit. Before, the basis was computed again from the new rows and the predictions were wrong, mostly without a warning. Coefficients and in-sample results are unaffected.</li>
 <li>
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> works with <code>factor(k)</code> in the formula when <code>newdata</code> has only some of the levels, and stops at a level that the fit has not seen.</li>
@@ -139,10 +141,10 @@
 </ul></div>
 <div class="section level3">
 <h3 id="numerical-notes-0-1-0">Numerical notes<a class="anchor" aria-label="anchor" href="#numerical-notes-0-1-0"></a></h3>
-<ul><li>Ships its own incomplete-beta atomic (<code>inst/include/gkwq_atomic.hpp</code>). TMB’s <code>qbeta</code> reports shape derivatives of exactly zero at whole-number shapes, because <code>tiny_ad/beta/toms708.cpp:341</code> assigns a literal to an AD variable; an optimizer reading that gradient leaves <code>delta</code> at its starting value and reports convergence. See <code><a href="../articles/gkwqreg-design.html">vignette("gkwqreg-design")</a></code>, which demonstrates both the failure and the fix.</li>
+<ul><li>Ships its own incomplete-beta atomic (<code>inst/include/gkwq_atomic.hpp</code>). In TMB before 1.9.27, the shape derivatives of <code>qbeta</code> are zero at some whole-number shapes; an optimizer reading that gradient leaves <code>delta</code> at its starting value and reports convergence. <code><a href="../articles/gkwqreg-design.html">vignette("gkwqreg-design")</a></code> checks the package’s derivatives.</li>
 <li>One TMB template for all seven families, compiled at install time. No C++ toolchain is needed at run time and no template is compiled during <code>R CMD check</code>.</li>
 <li>The log-likelihood is a log-domain cascade, never routed through <code><a href="https://evandeilton.github.io/gkwdist/reference/dgkw.html" class="external-link">gkwdist::dgkw</a></code>, which returns <code>-Inf</code> for responses within about <code>1e-10</code> of 1 where the true log-density is finite.</li>
-<li>No branch on <code>asDouble()</code> of anything parameter-dependent. Such a branch is frozen into the tape at the starting values, so the gradient the optimizer later reads belongs to a different function. Test <code>V9</code> checks the gradient far from the taping point.</li>
+<li>No branch on <code>asDouble()</code> of anything parameter-dependent. Such a branch is frozen into the tape at the starting values, so the gradient the optimizer later reads belongs to a different function.</li>
 <li>Observed information from <code>optimHess</code> on the AD gradient, never <code>obj$he()</code> and never the naive <code>J'HJ</code> sandwich of the unreparametrized Hessian.</li>
 <li>Weights and offsets are applied inside the likelihood.</li>
 </ul></div>

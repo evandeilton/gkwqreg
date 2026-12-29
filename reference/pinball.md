@@ -96,11 +96,12 @@ criteria can rank families differently, and when they do it is not a
 symptom of anything having gone wrong.** In the case study shipped with
 this package
 ([`vignette("gkwqreg-case-study")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-case-study.md))
-AIC ranks family `"beta"` first while out-of-sample check loss ranks it
-last, behind every Kumaraswamy member. When the inferential target is a
-quantile, act on the check loss; when it is the conditional distribution
-as a whole, AIC is the relevant criterion. Deciding which of the two
-applies is a modeling decision, not a computational one.
+AIC places family `"beta"` ahead of `"kw"`, `"ekw"` and `"bkw"`,
+although its in-sample check loss is larger than theirs. When the
+inferential target is a quantile, act on the check loss; when it is the
+conditional distribution as a whole, AIC is the relevant criterion.
+Deciding which of the two applies is a modeling decision, not a
+computational one.
 
 ## Why out of sample
 
@@ -118,11 +119,12 @@ not be the basis for choosing between families.
 
 ## References
 
-Koenker, R. and Bassett, G. (1978). Regression quantiles.
-*Econometrica*.
+Koenker, R. and Bassett, G. (1978). Regression quantiles. *Econometrica*
+**46**(1), 33-50. [doi:10.2307/1913643](https://doi.org/10.2307/1913643)
 
 Gneiting, T. (2011). Making and evaluating point forecasts. *Journal of
-the American Statistical Association*.
+the American Statistical Association* **106**(494), 746-762.
+[doi:10.1198/jasa.2011.r10138](https://doi.org/10.1198/jasa.2011.r10138)
 
 ## See also
 
@@ -166,7 +168,7 @@ c(pinball(fit, newdata = test), mean(e * (0.5 - (e < 0))))
 #> 0.1034218 0.1034218
 
 ## AIC and out-of-sample check loss need not agree.
-tab <- t(sapply(c("kw", "ekw", "bkw", "beta", "mc"), function(f) {
+tab <- t(sapply(c("kw", "ekw", "beta", "mc"), function(f) {
   m <- suppressWarnings(gkwqreg(y ~ x, data = train, tau = 0.5, family = f))
   c(AIC = AIC(m), in_sample = pinball(m), out_of_sample = pinball(m, newdata = test))
 }))
@@ -174,22 +176,20 @@ round(tab, 4)
 #>            AIC in_sample out_of_sample
 #> kw   -291.5234    0.1117        0.1034
 #> ekw  -480.8364    0.1003        0.0934
-#> bkw  -478.8364    0.1003        0.0934
 #> beta -484.7745    0.1012        0.0940
 #> mc   -482.7745    0.1012        0.0940
 #>            AIC in_sample out_of_sample
 #> kw   -291.5234    0.1117        0.1034
 #> ekw  -480.8364    0.1003        0.0934
-#> bkw  -417.9420    0.1010        0.0938
 #> beta -484.7745    0.1012        0.0940
 #> mc   -482.7745    0.1012        0.0940
 
 rownames(tab)[which.min(tab[, "AIC"])]            # "beta"
 #> [1] "beta"
 rownames(tab)[which.min(tab[, "out_of_sample"])]  # "ekw"
-#> [1] "bkw"
+#> [1] "ekw"
 
-## AIC prefers "beta"; the median it delivers is the fourth best of five.
+## AIC prefers "beta"; out of sample, "ekw" predicts the median better.
 ## For a question about the median, "ekw" is the fit to report.
 
 ## One value per level from a container of independent fits.

@@ -173,9 +173,8 @@ likelihood per <code>tau</code>, with a parameter that <em>is</em> the
 </h2>
 <p>The <code>kw</code> slice of this package <strong>is</strong> the
 Kumaraswamy quantile reparametrization of Mitnik and Baek (2013), which
-<code>unitquantreg</code> implements as its <code>kum</code> family.
-That is not a similarity to be glossed over — it is the strongest
-validation the construction has, so the package tests it.</p>
+<code>unitquantreg</code> implements as its <code>kum</code> family. The
+identity is a strong validation of the construction.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://andrmenezes.github.io/unitquantreg/" class="external-link">unitquantreg</a></span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">400</span></span>
@@ -229,16 +228,16 @@ validation the construction has, so the package tests it.</p>
 </tr>
 </tbody>
 </table>
-<p>On the author’s machine the two agree to between <code>1.2e-08</code>
-and <code>4.4e-06</code>. They are the same estimator, implemented
-independently — one by hand-derived C++ gradients, one by automatic
-differentiation through a general five-parameter template.</p>
+<p>The two agree closely; the last column gives the largest absolute
+difference. They are the same estimator, implemented independently — one
+by hand-derived C++ gradients, one by automatic differentiation through
+a general five-parameter template.</p>
 <p><strong>What is new here</strong> is not the <code>kw</code> case. It
-is the extension to the four- and five-parameter members — for which no
-quantile regression appears in print — and the fact that they are
-<strong>nested</strong>, so family selection is an ordinary
-likelihood-ratio test. <code>unitquantreg</code>’s thirteen families are
-mutually non-nested and require Vuong tests.</p>
+is the extension to the four- and five-parameter members, and the fact
+that many of them are <strong>nested</strong>, so family selection along
+a chain is an ordinary likelihood-ratio test.
+<code>unitquantreg</code>’s thirteen families are mutually non-nested
+and require Vuong tests.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>  <span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">400</span>; <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>; <span class="va">mu</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.4</span> <span class="op">+</span> <span class="fl">1.1</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span></span>
@@ -305,19 +304,19 @@ rises reports the failure rather than a test.</p>
 </tr>
 </tbody>
 </table>
-<p>The two are close, as they should be: with the family correctly
-specified, the parametric fit has little to gain in sample and loses
-nothing. Its advantages lie elsewhere — standard errors from a
-likelihood, nested model comparison, a full conditional distribution,
-and quantiles that never cross within one fit. Fits made separately at
-several levels can cross, as in any quantile regression;
+<p>At the lower two levels the two losses are close. At
+<code>tau = 0.75</code> the parametric fit is lower: the simulated
+quantile is curved in <code>x</code>, and <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> fits a
+straight line. The other advantages of the parametric fit are standard
+errors from a likelihood, nested model comparison, a full conditional
+distribution, and quantiles that never cross within one fit. Fits made
+separately at several levels can cross, as in any quantile regression;
 <code><a href="../reference/check_crossing.html">check_crossing()</a></code> reports it.</p>
 </div>
 <div class="section level2">
 <h2 id="against-quantreg-under-misspecification">Against <code>quantreg</code>, under misspecification<a class="anchor" aria-label="anchor" href="#against-quantreg-under-misspecification"></a>
 </h2>
-<p>This is where the honest comparison lives, and it must not be buried.
-Generate from a two-component beta mixture, which is bimodal and lies
+<p>Generate from a two-component beta mixture, which is bimodal and lies
 outside the Generalized Kumaraswamy family entirely.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">600</span></span>
@@ -373,12 +372,14 @@ outside the Generalized Kumaraswamy family entirely.</p>
 </tr>
 </tbody>
 </table>
-<p>Under a distribution the family cannot represent, check-function
-quantile regression remains consistent for the conditional quantile and
-the parametric fit does not. That is the central trade-off of parametric
-quantile regression, and it is the reason <code>quantreg</code> remains
-the right default when you know nothing about the conditional
-distribution.</p>
+<p>Check-function quantile regression is consistent for the conditional
+quantile whatever the distribution, provided the form of the quantile
+equation is correct; the parametric fit also needs the right family. In
+this mixture the conditional quantile is not linear in <code>x</code>,
+so both fits are approximations. This is the central trade-off of
+parametric quantile regression, and it is the reason
+<code>quantreg</code> remains the right default when you know nothing
+about the conditional distribution.</p>
 <p>The reverse holds too: when the family is right, the parametric fit
 uses information the check function throws away, and it gives you a
 likelihood to do inference with.</p>
@@ -394,10 +395,7 @@ above.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://zeileis.codeberg.page/betareg/" class="external-link">betareg</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"GasolineYield"</span>, package <span class="op">=</span> <span class="st">"betareg"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## `batch` has ten levels against 32 observations. Both packages will fit that,</span></span>
-<span><span class="co">## but the information matrix is then barely positive definite and gkwqreg</span></span>
-<span><span class="co">## reports NA for the standard errors rather than pretending otherwise, which</span></span>
-<span><span class="co">## makes it the wrong model for a comparison about standard errors.</span></span>
+<span><span class="co">## The comparison uses `temp` alone, to keep it short.</span></span>
 <span><span class="va">bq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/betareg/man/betareg.html" class="external-link">betareg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span><span class="op">)</span></span>
 <span><span class="va">gq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fl">0.9</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span>
 <span></span>

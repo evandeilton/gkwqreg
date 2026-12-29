@@ -2,6 +2,10 @@
 
 ## gkwqreg (development version)
 
+- [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits return a
+  table with one row per fit. Before, they returned the value of the
+  first fit only.
 - [`predict()`](https://rdrr.io/r/stats/predict.html) and every function
   that takes `newdata` evaluate the terms
   [`poly()`](https://rdrr.io/r/stats/poly.html),
@@ -278,12 +282,11 @@ Generalized Kumaraswamy families.
 ### Numerical notes
 
 - Ships its own incomplete-beta atomic (`inst/include/gkwq_atomic.hpp`).
-  TMB’s `qbeta` reports shape derivatives of exactly zero at
-  whole-number shapes, because `tiny_ad/beta/toms708.cpp:341` assigns a
-  literal to an AD variable; an optimizer reading that gradient leaves
-  `delta` at its starting value and reports convergence. See
-  [`vignette("gkwqreg-design")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-design.md),
-  which demonstrates both the failure and the fix.
+  In TMB before 1.9.27, the shape derivatives of `qbeta` are zero at
+  some whole-number shapes; an optimizer reading that gradient leaves
+  `delta` at its starting value and reports convergence.
+  [`vignette("gkwqreg-design")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-design.md)
+  checks the package’s derivatives.
 - One TMB template for all seven families, compiled at install time. No
   C++ toolchain is needed at run time and no template is compiled during
   `R CMD check`.
@@ -293,8 +296,7 @@ Generalized Kumaraswamy families.
   true log-density is finite.
 - No branch on `asDouble()` of anything parameter-dependent. Such a
   branch is frozen into the tape at the starting values, so the gradient
-  the optimizer later reads belongs to a different function. Test `V9`
-  checks the gradient far from the taping point.
+  the optimizer later reads belongs to a different function.
 - Observed information from `optimHess` on the AD gradient, never
   `obj$he()` and never the naive `J'HJ` sandwich of the unreparametrized
   Hessian.

@@ -135,11 +135,10 @@ data-generating one.
   relocates the fitted quantile onto the observation, is not equivalent:
   the density is generally maximized at some \\m \neq y_i\\, so
   \\\ell_i(y_i)\\ can fall *below* the fitted value and the residual is
-  then floored to zero. On a 400-observation `kw` fit that silently
-  zeroed 93 residuals; taking the supremum leaves none. There is still
-  no exact null distribution: use `"quantile"` for distributional
-  checking and `"deviance"` for ranking observations by how badly the
-  fitted quantile explains them.
+  then floored to zero. The deviance residual has no exact null
+  distribution: use `"quantile"` for distributional checking and
+  `"deviance"` for ranking observations by how badly the fitted quantile
+  explains them.
 
 - `"response"`:
 
@@ -202,7 +201,8 @@ plots conventionally drawn on the exponential scale.
 ## References
 
 Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile residuals.
-*Journal of Computational and Graphical Statistics* **5**, 236-244.
+*Journal of Computational and Graphical Statistics* **5**(3), 236-244.
+[doi:10.1080/10618600.1996.10474708](https://doi.org/10.1080/10618600.1996.10474708)
 
 ## See also
 

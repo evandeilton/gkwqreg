@@ -253,10 +253,10 @@ identified fit. With coefficients on a bound (see <code>at_bound</code>), <code>
 and <code>cond_number</code> refer to the information of the other coefficients,
 while <code>hessian</code> stays complete and <code>npar</code>, <code>aic</code> and <code>bic</code> still count
 every coefficient. All four are attempted only when <code>control$hessian</code> is
-<code>TRUE</code> (the default); with <code>control$hessian = FALSE</code>, or if
-<code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code>, <code><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve()</a></code> or <code><a href="https://rdrr.io/r/base/kappa.html" class="external-link">kappa()</a></code> fails, the fit still
-returns – <code>hessian</code> and <code>vcov</code> come back <code>NULL</code>, and <code>se</code> and
-<code>cond_number</code> come back <code>NA</code>, instead of stopping it.</p></dd>
+<code>TRUE</code> (the default). With <code>control$hessian = FALSE</code>, or if the
+information matrix cannot be computed, <code>hessian</code> and <code>vcov</code> are <code>NULL</code>
+and <code>se</code> and <code>cond_number</code> are <code>NA</code>. If it is singular, <code>hessian</code> is
+kept, <code>vcov</code> is <code>NULL</code> and <code>se</code> is <code>NA</code>.</p></dd>
 
 <dt><code>fitted.values</code></dt>
 <dd><p>the fitted conditional \(\tau\)-quantiles
@@ -322,15 +322,14 @@ warning at fit time and a note in <code><a href="https://rdrr.io/r/base/summary.
 <dd><p>the control object, the starting values
 actually used, and the TMB object. <code>obj</code> is what makes
 <code><a href="estfun.gkwqreg.html">estfun.gkwqreg()</a></code> and profile-likelihood intervals possible; it holds
-external pointers, so it is valid only in the session that built it.</p></dd>
+external pointers, which TMB rebuilds when a saved fit is reloaded.</p></dd>
 
 <dt><code>model</code>, <code>x</code>, <code>y</code></dt>
 <dd><p>present only when the matching argument was <code>TRUE</code>:
 the model frame, the list of design matrices, and the response after the
 <code>eps_y</code> guard of <code><a href="gkwq_control.html">gkwq_control()</a></code> – values strictly inside <code>(0,1)</code> but
 closer than <code>eps_y</code> to an endpoint are nudged to <code>[eps_y, 1 - eps_y]</code>;
-values exactly at 0 or 1 never reach this step, because <code>na.action</code>
-above already turns those into an error.</p></dd>
+values exactly at 0 or 1 are an error before this step.</p></dd>
 
 
 </dl><p>For a vector <code>tau</code>, an object of class <code>"gkwqregs"</code> with components <code>fits</code> (a
@@ -457,10 +456,10 @@ pairs by AIC, BIC or <code><a href="vuong_test.html">vuong_test()</a></code>.</p
 leaving \(\gamma\) as the only admissible anchor and the only one solved
 numerically. <code><a href="gkwq_anchors.html">gkwq_anchors()</a></code> lists the admissible anchors for a family, the
 default first.</p>
-<p>Two identifiability facts are enforced rather than left to the user. When
+<p>Two identifiability facts matter. When
 \(\delta=0\) with \(\gamma\) free, \(I_u(\gamma,1)=u^{\gamma}\) and only
-the product \(\gamma\lambda\) is identified, so a \(\lambda\)-anchor there
-is refused with an error. And <code>family = "gkw"</code> is weakly identified in <em>any</em>
+the product \(\gamma\lambda\) is identified; no available family has that
+combination. And <code>family = "gkw"</code> is weakly identified in <em>any</em>
 parametrization, with information-matrix condition numbers of order
 \(10^{8}\) to \(10^{11}\); it warns, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints the condition
 number so the warning can be checked.</p>
@@ -590,14 +589,16 @@ object.</p>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Carrasco, J. M. F., Ferrari, S. L. P. and Cordeiro, G. M. (2010).
-A generalized Kumaraswamy distribution.</p>
+A new generalized Kumaraswamy distribution. arXiv:1004.0911.
+<a href="https://doi.org/10.48550/arXiv.1004.0911" class="external-link">doi:10.48550/arXiv.1004.0911</a></p>
 <p>Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-probability curves without crossing. <em>Econometrica</em> <strong>78</strong>, 1093-1125.</p>
+probability curves without crossing. <em>Econometrica</em> <strong>78</strong>(3), 1093-1125.
+<a href="https://doi.org/10.3982/ECTA7880" class="external-link">doi:10.3982/ECTA7880</a></p>
 <p>Cox, D. R. and Reid, N. (1987). Parameter orthogonality and approximate
-conditional inference. <em>Journal of the Royal Statistical Society B</em> <strong>49</strong>,
-1-39.</p>
+conditional inference. <em>Journal of the Royal Statistical Society B</em>
+<strong>49</strong>(1), 1-18. <a href="https://doi.org/10.1111/j.2517-6161.1987.tb01422.x" class="external-link">doi:10.1111/j.2517-6161.1987.tb01422.x</a></p>
 <p>Koenker, R. and Bassett, G. (1978). Regression quantiles. <em>Econometrica</em>
-<strong>46</strong>, 33-50.</p>
+<strong>46</strong>(1), 33-50. <a href="https://doi.org/10.2307/1913643" class="external-link">doi:10.2307/1913643</a></p>
 <p>Mitnik, P. A. and Baek, S. (2013). The Kumaraswamy distribution:
 median-dispersion re-parameterizations. <em>Statistical Papers</em> <strong>54</strong>, 177-192.
 <a href="https://doi.org/10.1007/s00362-011-0417-y" class="external-link">doi:10.1007/s00362-011-0417-y</a></p>
@@ -779,8 +780,9 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-out co"><span class="r-pr">#&gt;</span> mu:(Intercept)    -1.454 -0.736 0.028 0.817 1.594</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mu:x1              0.771  0.880 1.053 1.287 1.558</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha:(Intercept)  0.660  0.665 0.664 0.655 0.641</span>
-<span class="r-in"><span><span class="co">## The slope on x1 growing with tau is heteroskedasticity that a mean</span></span></span>
-<span class="r-in"><span><span class="co">## regression would average away.</span></span></span>
+<span class="r-in"><span><span class="co">## The slope on x1 changes with tau although alpha is constant: on the logit</span></span></span>
+<span class="r-in"><span><span class="co">## scale this is not by itself evidence of heteroskedasticity. See</span></span></span>
+<span class="r-in"><span><span class="co">## ?quantile_process.</span></span></span>
 <span class="r-in"><span><span class="co">## Independently fitted levels are not ordered by construction; here none</span></span></span>
 <span class="r-in"><span><span class="co">## cross, but nothing guaranteed that, which is exactly what this reports:</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="check_crossing.html">check_crossing</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></span>

@@ -75,12 +75,15 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
 
 - ...:
 
-  For [`update()`](https://rdrr.io/r/stats/update.html), further named
-  arguments replacing those of the original call; `NULL` restores a
-  default. Their values are stored in the new call. `subset`, `weights`
-  and `offset` are read in `data` first, and are stored as expressions
-  when they name its columns; one that also uses local objects is stored
-  as a one-sided formula that carries them. Unused by the other methods.
+  For [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html), further fits at the same
+  quantile level. For [`update()`](https://rdrr.io/r/stats/update.html),
+  further named arguments replacing those of the original call; `NULL`
+  restores a default. Their values are stored in the new call. `subset`,
+  `weights` and `offset` are read in `data` first, and are stored as
+  expressions when they name its columns; one that also uses local
+  objects is stored as a one-sided formula that carries them. Unused by
+  the other methods.
 
 - k:
 
@@ -147,7 +150,10 @@ summary(object, level = 0.95, vcov_type = NULL, ...)
   number of observations used in the fit.
 
 - [`AIC()`](https://rdrr.io/r/stats/AIC.html),
-  [`BIC()`](https://rdrr.io/r/stats/AIC.html): a single number.
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html): a single number; with
+  several fits, a data frame with one row per fit, as in
+  [`stats::AIC()`](https://rdrr.io/r/stats/AIC.html). Fits at different
+  quantile levels are an error when the first one is a `"gkwqreg"` fit.
 
 - [`family()`](https://rdrr.io/r/stats/family.html): an object of class
   `"gkwq_family"`, a list with components `family`, `anchor`, `tau`,
@@ -277,7 +283,7 @@ gkwq_parts("kw")                    # the part contract this fit obeys
 #> [1] "mu"    "alpha"
 formula(fit)
 #> y ~ x1 + x2 | x1
-#> <environment: 0x559c27a88e28>
+#> <environment: 0x556c562709b0>
 
 ## -- fit statistics, all at this one quantile level ----------------------
 c(logLik = as.numeric(logLik(fit)), df = attr(logLik(fit), "df"),

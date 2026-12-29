@@ -204,7 +204,7 @@ a choice you have no strong grounds to make.
 
 ## Identifiability
 
-Three separate facts, each enforced in code.
+Three separate facts bear on what can be estimated.
 
 ### `tau` is fixed, never estimated
 
@@ -238,12 +238,8 @@ The \lambda-anchor is therefore inadmissible whenever \delta=0 with
 \gamma free, because the quantile coefficients themselves become
 unidentified. The default \beta-anchor is immune.
 
-No family shipped with the package reaches that combination: every one
-that fixes \delta=0 — `kw` and `ekw` — also fixes \gamma=1. The guard
-sits in the family registry so that the rule stays enforced if a
-`fixed=` argument is ever added, and the test suite exercises it against
-a synthetic specification rather than a real family. It is a rule the
-registry keeps, not one a user can currently trip.
+No available family has that combination: every one that fixes \delta=0
+(`kw` and `ekw`) also fixes \gamma=1.
 
 ### The full `gkw` model is weakly identified
 
@@ -258,22 +254,17 @@ automatically better.
 Four of the seven families need
 z\_\tau=\texttt{qbeta}(\tau,\gamma,\delta+1) inside the
 automatic-differentiation tape, differentiated with respect to its shape
-arguments. TMB ships exactly that, and its shape derivatives are
-silently wrong: at `TMB/include/tiny_ad/beta/toms708.cpp:341` the second
-shape is reduced by its integer part and, when the remainder is exactly
-zero, a **literal** is assigned to an AD variable, severing the
-derivative chain. The consequence is that `d/ddelta` comes back as
-exactly `0` whenever \delta+1 is a whole number at or above a
-branch-dependent threshold — and an optimizer reading a zero gradient
+arguments. In TMB before 1.9.27, the derivative of its `qbeta` with
+respect to \delta was exactly `0` at some whole-number values of
+\delta+1, without a warning, and an optimizer reading a zero gradient
 leaves \delta where it started and reports convergence.
 
-`gkwqreg` therefore ships its own incomplete-beta atomic
+`gkwqreg` ships its own incomplete-beta atomic
 (`inst/include/gkwq_atomic.hpp`), with \partial I/\partial p and
-\partial I/\partial q from a series expansion.
+\partial I/\partial q from a series expansion, which is correct with any
+version of TMB.
 [`vignette("gkwqreg-design")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-design.md)
-sets out the reasoning and demonstrates the corrected derivatives live;
-the unit test that pins them is `V10` in
-`tests/testthat/test-gradient.R`.
+sets out the reasoning and checks the derivatives live.
 
 Families `kw`, `ekw` and `kkw` never touch that code path at all: for
 them z\_\tau is either \tau itself or the elementary

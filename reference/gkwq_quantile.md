@@ -81,12 +81,9 @@ where a bounded-response model needs it most: when \\\beta\\ is large
 the inner complement approaches one, a regime the default `beta` anchor
 visits routinely.
 
-Checked against
-[`gkwdist::qgkw`](https://evandeilton.github.io/gkwdist/reference/qgkw.html)
-over a 1701-point parameter grid – seven levels of \\\tau\\ spanning
-0.01 to 0.99, with each of the five parameters taking three values – the
-largest absolute discrepancy is `0`: the two agree to the last bit at
-every point checked.
+It agrees with
+[`gkwdist::qgkw()`](https://evandeilton.github.io/gkwdist/reference/qgkw.html)
+to machine precision.
 
 ## See also
 
@@ -134,9 +131,9 @@ g <- expand.grid(t = c(.01, .1, .25, .5, .75, .9, .99), a = c(.5, 1, 2.5),
                  b = c(.7, 1.5, 3), gm = c(.8, 1, 2), d = c(0, .5, 2),
                  L = c(.6, 1, 2))
 max(abs(gkwq_quantile(g$t, g$a, g$b, g$gm, g$d, g$L) -
-        gkwdist::qgkw(g$t, g$a, g$b, g$gm, g$d, g$L)))
-#> [1] 5.551115e-16
-## [1] 0
+        gkwdist::qgkw(g$t, g$a, g$b, g$gm, g$d, g$L))) < 1e-14
+#> [1] TRUE
+## [1] TRUE
 
 ## The identity that anchoring inverts. Fix a level and a target quantile,
 ## then choose beta so that Q(tau) hits the target exactly. This is the

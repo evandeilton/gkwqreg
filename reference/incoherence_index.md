@@ -72,9 +72,10 @@ print(x, digits = 4, ...)
 
 An object of class `"gkwq_incoherence"`: a list with components `iota`
 (the index), `iota2` (its square), `se` and `conf.int` (for \\\iota\\),
-`profile` (a data frame with one row per level: `tau`, `omega` and the
-level index `iota_k`, the same ratio computed at that level alone),
-`taus`, `link`, `anchor`, `tau` (the level of the fit) and `single_law`.
+`level` (the confidence level of `conf.int`), `profile` (a data frame
+with one row per level: `tau`, `omega` and the level index `iota_k`, the
+same ratio computed at that level alone), `taus`, `link`, `family`,
+`anchor`, `tau` (the level of the fit) and `single_law`.
 
 ## Details
 

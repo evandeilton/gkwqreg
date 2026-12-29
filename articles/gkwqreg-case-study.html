@@ -183,7 +183,7 @@ android fat by the amount in the <code>effect</code> column — directly
 interpretable, unlike the log-odds coefficient.</p>
 </div>
 <div class="section level2">
-<h2 id="choosing-a-family-two-criteria-that-disagree">Choosing a family: two criteria that disagree<a class="anchor" aria-label="anchor" href="#choosing-a-family-two-criteria-that-disagree"></a>
+<h2 id="choosing-a-family-aic-and-pinball-loss">Choosing a family: AIC and pinball loss<a class="anchor" aria-label="anchor" href="#choosing-a-family-aic-and-pinball-loss"></a>
 </h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
@@ -195,22 +195,21 @@ interpretable, unlike the log-odds coefficient.</p>
 <span><span class="co">#&gt; 3     kw   beta  6 286.9896 -561.9792 -539.7966 0.01432384      TRUE</span></span>
 <span><span class="co">#&gt; 4    ekw   beta  7 287.9018 -561.8037 -535.9240 0.01396189      TRUE</span></span>
 <span><span class="co">#&gt; 5    bkw   beta  8 288.0123 -560.0246 -530.4478 0.01394496      TRUE</span></span></code></pre></div>
-<p>This is worth dwelling on, because it is the situation the
-documentation warns about. <strong>AIC ranks <code>beta</code> first
-while the pinball loss ranks it last</strong>, behind every Kumaraswamy
-member. The two disagree because they measure different things: AIC
-scores the whole conditional density, the pinball loss scores only the
-quantile being estimated. A family can describe the bulk of the
-distribution well — which is what buys it the likelihood — and still
-place the 0.9-quantile worse than a rival that fits the bulk less
-well.</p>
+<p><strong>AIC places <code>beta</code> ahead of <code>kw</code>,
+<code>ekw</code> and <code>bkw</code>, but its in-sample pinball loss is
+the largest of the five.</strong> The two disagree because they measure
+different things: AIC scores the whole conditional density, the pinball
+loss scores only the quantile being estimated. A family can describe the
+bulk of the distribution well — which is what buys it the likelihood —
+and still place the 0.9-quantile worse than a rival that fits the bulk
+less well.</p>
 <p>For a quantile question the pinball loss is the criterion that
 matches the goal — but it must be computed <strong>out of
 sample</strong>, or it simply rewards flexibility:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">bodyfat</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">cv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"bkw"</span>, <span class="st">"beta"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">fam</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">cv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kw"</span>, <span class="st">"ekw"</span>, <span class="st">"kkw"</span>, <span class="st">"bkw"</span>, <span class="st">"beta"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">fam</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">tr</span> <span class="op">&lt;-</span> <span class="va">bodyfat</span><span class="op">[</span><span class="va">folds</span> <span class="op">!=</span> <span class="va">k</span>, <span class="op">]</span>; <span class="va">te</span> <span class="op">&lt;-</span> <span class="va">bodyfat</span><span class="op">[</span><span class="va">folds</span> <span class="op">==</span> <span class="va">k</span>, <span class="op">]</span></span>
 <span>    <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">android</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">ipaq</span> <span class="op">+</span> <span class="va">sex</span>, data <span class="op">=</span> <span class="va">tr</span>,</span>
@@ -220,9 +219,12 @@ sample</strong>, or it simply rewards flexibility:</p>
 <span>  <span class="op">}</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cv</span>, <span class="fl">6</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       kw      ekw      bkw     beta </span></span>
-<span><span class="co">#&gt; 0.014742 0.014257 0.014252 0.014583</span></span></code></pre></div>
-<p>Five-fold cross-validated pinball loss is the number to act on.</p>
+<span><span class="co">#&gt;       kw      ekw      kkw      bkw     beta </span></span>
+<span><span class="co">#&gt; 0.014742 0.014257 0.014203 0.014252 0.014583</span></span></code></pre></div>
+<p>Five-fold cross-validated pinball loss is the number to act on. Here
+it puts <code>kkw</code> first, as AIC does. Below the first place the
+rankings differ: <code>beta</code> is second by AIC and fourth in
+cross-validation, ahead of <code>kw</code> only.</p>
 </div>
 <div class="section level2">
 <h2 id="where-the-model-fits-badly">Where the model fits badly<a class="anchor" aria-label="anchor" href="#where-the-model-fits-badly"></a>

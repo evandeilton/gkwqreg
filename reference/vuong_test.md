@@ -214,7 +214,8 @@ A fit that did not report convergence is accepted with a warning.
 ## References
 
 Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
-non-nested hypotheses. *Econometrica* **57**, 307-333.
+non-nested hypotheses. *Econometrica* **57**(2), 307-333.
+[doi:10.2307/1912557](https://doi.org/10.2307/1912557)
 
 ## See also
 

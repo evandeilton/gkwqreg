@@ -178,20 +178,20 @@ tautology dressed up as a result. It is precisely the argument for parametric
 quantile regression over the check-function kind: the guarantee holds at every
 covariate value, in sample and out, at every level, without any post-hoc repair.
 The printed output says so explicitly rather than letting a reader mistake it
-for good luck. Verified in this package, ten levels on the same data: <code>0</code> of
-the rows cross within a single <code>gkwqreg</code> fit, against <code>4.3</code> percent of rows for
-<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq</a></code> fitted level by level.</p>
+for good luck.</p>
 <p>The price of the guarantee is that it is bought with a distributional
 assumption. Under misspecification the single fitted distribution can be
-monotone and wrong, whereas independently fitted levels remain consistent for
-each quantile separately. Monotonicity is a property worth having, not a
+monotone and wrong, whereas check-function fits at separate levels remain
+consistent for each quantile, provided the form of the quantile equation is
+correct. Monotonicity is a property worth having, not a
 certificate of correctness; check it alongside <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a></code> panel 5 and
 <code><a href="pinball.html">pinball()</a></code>, not instead of them.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Chernozhukov, V., Fernandez-Val, I. and Galichon, A. (2010). Quantile and
-probability curves without crossing. <em>Econometrica</em> <strong>78</strong>, 1093-1125.</p>
+probability curves without crossing. <em>Econometrica</em> <strong>78</strong>(3), 1093-1125.
+<a href="https://doi.org/10.3982/ECTA7880" class="external-link">doi:10.3982/ECTA7880</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -255,7 +255,7 @@ with a <code>tau</code> argument for reading other levels off one fitted distrib
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Independently fitted levels carry no monotonicity guarantee.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rearrange() applies the Chernozhukov et al. (2010) fix.</span>
 <span class="r-in"><span><span class="co">#&gt;   rows with a crossing: 44 of 201 (21.89%)</span></span></span>
-<span class="r-in"><span><span class="co">#&gt;   worst violation     : 6.146e-03</span></span></span>
+<span class="r-in"><span><span class="co">#&gt;   worst violation     : 6.147e-03</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Where, in tau: the upper levels, which are the least well determined.</span></span></span>
 <span class="r-in"><span><span class="va">cr</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="va">cr</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">n</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span></span>

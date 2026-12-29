@@ -38,9 +38,8 @@ this package. One likelihood per `tau`, with a parameter that *is* the
 
 The `kw` slice of this package **is** the Kumaraswamy quantile
 reparametrization of Mitnik and Baek (2013), which `unitquantreg`
-implements as its `kum` family. That is not a similarity to be glossed
-over — it is the strongest validation the construction has, so the
-package tests it.
+implements as its `kum` family. The identity is a strong validation of
+the construction.
 
 ``` r
 
@@ -68,16 +67,16 @@ knitr::kable(out, digits = c(2, 5, 5, 5, 5, 10))
 | 0.50 |    0.35985 |    1.06737 |  0.35985 |  1.06737 | 3.664e-07 |
 | 0.75 |    1.25924 |    1.36879 |  1.25924 |  1.36879 | 1.663e-07 |
 
-On the author’s machine the two agree to between `1.2e-08` and
-`4.4e-06`. They are the same estimator, implemented independently — one
+The two agree closely; the last column gives the largest absolute
+difference. They are the same estimator, implemented independently — one
 by hand-derived C++ gradients, one by automatic differentiation through
 a general five-parameter template.
 
 **What is new here** is not the `kw` case. It is the extension to the
-four- and five-parameter members — for which no quantile regression
-appears in print — and the fact that they are **nested**, so family
-selection is an ordinary likelihood-ratio test. `unitquantreg`’s
-thirteen families are mutually non-nested and require Vuong tests.
+four- and five-parameter members, and the fact that many of them are
+**nested**, so family selection along a chain is an ordinary
+likelihood-ratio test. `unitquantreg`’s thirteen families are mutually
+non-nested and require Vuong tests.
 
 ``` r
 
@@ -131,9 +130,10 @@ knitr::kable(res, digits = 6)
 | 0.50 | 0.080418 | 0.080974 |
 | 0.75 | 0.056009 | 0.061722 |
 
-The two are close, as they should be: with the family correctly
-specified, the parametric fit has little to gain in sample and loses
-nothing. Its advantages lie elsewhere — standard errors from a
+At the lower two levels the two losses are close. At `tau = 0.75` the
+parametric fit is lower: the simulated quantile is curved in `x`, and
+[`rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) fits a straight line.
+The other advantages of the parametric fit are standard errors from a
 likelihood, nested model comparison, a full conditional distribution,
 and quantiles that never cross within one fit. Fits made separately at
 several levels can cross, as in any quantile regression;
@@ -142,7 +142,6 @@ reports it.
 
 ## Against `quantreg`, under misspecification
 
-This is where the honest comparison lives, and it must not be buried.
 Generate from a two-component beta mixture, which is bimodal and lies
 outside the Generalized Kumaraswamy family entirely.
 
@@ -177,11 +176,13 @@ knitr::kable(mis, digits = 5)
 | 0.75 | 0.09697 | 0.09419 |
 | 0.90 | 0.04324 | 0.04263 |
 
-Under a distribution the family cannot represent, check-function
-quantile regression remains consistent for the conditional quantile and
-the parametric fit does not. That is the central trade-off of parametric
-quantile regression, and it is the reason `quantreg` remains the right
-default when you know nothing about the conditional distribution.
+Check-function quantile regression is consistent for the conditional
+quantile whatever the distribution, provided the form of the quantile
+equation is correct; the parametric fit also needs the right family. In
+this mixture the conditional quantile is not linear in `x`, so both fits
+are approximations. This is the central trade-off of parametric quantile
+regression, and it is the reason `quantreg` remains the right default
+when you know nothing about the conditional distribution.
 
 The reverse holds too: when the family is right, the parametric fit uses
 information the check function throws away, and it gives you a
@@ -198,10 +199,7 @@ which is meaning (2) above.
 library(betareg)
 data("GasolineYield", package = "betareg")
 
-## `batch` has ten levels against 32 observations. Both packages will fit that,
-## but the information matrix is then barely positive definite and gkwqreg
-## reports NA for the standard errors rather than pretending otherwise, which
-## makes it the wrong model for a comparison about standard errors.
+## The comparison uses `temp` alone, to keep it short.
 bq <- betareg(yield ~ temp, data = GasolineYield)
 gq <- gkwqreg(yield ~ temp, data = GasolineYield, tau = 0.9, family = "kw")
 

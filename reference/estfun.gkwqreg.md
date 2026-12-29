@@ -96,7 +96,7 @@ fit <- gkwqreg(y ~ x1 + x2 | x1, data = dat, tau = 0.5, family = "kw")
 S <- estfun.gkwqreg(fit)
 dim(S)                          # 300 x 5: one row per observation
 #> [1] 300   5
-round(colSums(S), 6)            # all zero to 1e-4: a stationary point
+round(colSums(S), 6)            # close to zero: a stationary point
 #>    mu:(Intercept)             mu:x1            mu:x21 alpha:(Intercept) 
 #>          0.000966          0.000154          0.000618         -0.000211 
 #>          alpha:x1 
