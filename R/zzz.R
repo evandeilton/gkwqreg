@@ -1,6 +1,6 @@
 ## Register estfun() and bread() for the sandwich package's generics only when
 ## sandwich is actually installed. It sits in Suggests, so we cannot import its
-## generics unconditionally, but making sandwich::vcovHC(), sandwich::vcovCL()
+## generics unconditionally, but making sandwich::sandwich(), sandwich::vcovCL()
 ## and lmtest::coeftest() work out of the box is worth the small dance.
 .onLoad <- function(libname, pkgname) {
   if (requireNamespace("sandwich", quietly = TRUE)) {

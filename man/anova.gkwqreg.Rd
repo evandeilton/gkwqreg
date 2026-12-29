@@ -164,8 +164,9 @@ Fits with different responses or different weights are refused as well.
 other, so no null hypothesis relates them; and \eqn{p_1 - p_0 = 0} leaves no
 degrees of freedom against which to refer a statistic. The difference in
 log-likelihood between them can nonetheless be substantial, because the
-anchor is a modeling choice and not a relabeling whenever the nuisance
-parameters are unsaturated (see \code{\link[=gkwqreg]{gkwqreg()}}). The correct instrument is
+anchor is in general a modeling choice. It is a relabeling when the nuisance
+parameters have a free value at every distinct covariate pattern (see
+\code{\link[=gkwqreg]{gkwqreg()}}). The correct instrument is
 \code{\link[=vuong_test]{vuong_test()}}, which is built for models of equal dimension that do not
 nest; AIC and BIC are also legitimate.
 

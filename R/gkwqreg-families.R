@@ -147,8 +147,8 @@
 #' The Kumaraswamy family, for instance, has parameters
 #' \eqn{(\alpha, \beta)}. Anchoring on \eqn{\beta}, its default, leaves
 #' `mu | alpha`; anchoring on \eqn{\alpha} leaves `mu | beta`. These are
-#' different models, not different labels for one model, unless every remaining
-#' part is regressed on the same covariates as `mu`.
+#' different models, not different labels for one model, unless the remaining
+#' parameters have a free value at every distinct covariate pattern.
 #'
 #' @section Omitted and excess parts:
 #' Trailing parts that are omitted default to `~ 1`, an intercept only, so
@@ -332,8 +332,8 @@ gkwq_parts <- function(family = "kw", anchor = NULL) {
 #' range restriction recurs.
 #'
 #' @section The anchor is a modeling choice:
-#' When every free parameter is regressed on the same covariates as \eqn{\mu},
-#' the choice of anchor leaves the likelihood unchanged and is a genuine
+#' When the free parameters take their own value at every distinct covariate
+#' pattern, as with a factor, the choice of anchor leaves the likelihood unchanged and is a genuine
 #' reparametrization. It ceases to be innocuous as soon as \eqn{\mu} varies with
 #' covariates while a free parameter is held constant, because the anchor then
 #' decides which parameter absorbs that variation. Two anchors applied to the

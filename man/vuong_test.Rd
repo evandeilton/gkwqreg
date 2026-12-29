@@ -111,9 +111,9 @@ whether the data support the preference at all.
 \item a large p-value: the data do not discriminate between the two. This is a
 genuine third conclusion and not a failure to establish a preference: it
 states that both models sit at the same Kullback-Leibler distance from the
-truth as far as these data can tell. For an anchor comparison it is the
-expected outcome once the nuisance parameters are saturated, and the
-example below shows exactly that.
+truth as far as these data can tell. For an anchor comparison it is a
+possible outcome once the nuisance parameters are regressed on the
+covariates of the quantile, as in the example below.
 }
 
 The \code{print()} method states the verdict at the conventional five percent
@@ -208,18 +208,17 @@ identical(vuong_test(f_beta, f_alpha)$statistic,
           vuong_test(f_beta, f_alpha, correction = FALSE)$statistic)
 ## [1] TRUE
 
-## Saturating the nuisance parameter -- regressing alpha, respectively beta,
-## on the same covariate as the quantile -- makes the anchor choice almost
-## immaterial, which is the recommended practice when theory does not
-## dictate an anchor.
+## Regressing the nuisance parameter -- alpha, respectively beta -- on the
+## same covariate as the quantile makes the anchor choice matter much less,
+## which is the recommended practice when theory does not dictate an anchor.
 s_beta  <- gkwqreg(y ~ x | x, data = d, tau = 0.9, family = "kw")
 s_alpha <- gkwqreg(y ~ x | x, data = d, tau = 0.9, family = "kw",
                    anchor = "alpha")
 vuong_test(s_beta, s_alpha)
 ##   z = 1.62, p-value = 0.1052
 ##   neither model is favored
-## The evidence has evaporated. Saturation has turned two different models
-## into two parametrizations of very nearly the same one.
+## The data no longer tell the two models apart. They remain different,
+## because x is continuous.
 
 ## Non-nested families work the same way. "kw" restricts alpha and beta while
 ## "beta" restricts them away entirely, so neither contains the other.

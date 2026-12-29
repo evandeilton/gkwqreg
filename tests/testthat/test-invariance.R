@@ -1,6 +1,6 @@
-## V5, V6, V7 -- the three invariance properties. Together they encode the
-## design study's central finding: the anchor is a modeling choice, and it is a
-## pure reparametrization exactly when the nuisance parameters are saturated.
+## V5, V6, V7 -- the three invariance properties. The anchor is a modeling
+## choice, and a pure reparametrization when the nuisance parameters have a free
+## value at every distinct covariate pattern.
 
 test_that("V5: tau does not enter an intercept-only likelihood", {
   ## The profile likelihood in tau is exactly flat: for any tau' some parameter
@@ -13,13 +13,18 @@ test_that("V5: tau does not enter an intercept-only likelihood", {
 })
 
 test_that("V6: under saturation every anchor gives the same likelihood", {
-  ## mu intercept-only, nuisance intercept-only: the nuisance is saturated
-  ## relative to mu's predictor, so the anchors are a bijection.
+  ## a single covariate pattern: the anchors are a bijection
   d <- sim_kw(n = 400)
   lls <- vapply(c("beta", "alpha"), function(a) {
     gkwqreg(y ~ 1, data = d, tau = 0.5, family = "kw", anchor = a)$loglik
   }, numeric(1))
   expect_equal(unname(diff(lls)), 0, tolerance = 1e-6)
+  ## a factor in the nuisance part, one free value per pattern
+  d$g <- cut(d$x, 3)
+  lls <- vapply(c("beta", "alpha"), function(a) {
+    gkwqreg(y ~ g | g, data = d, tau = 0.5, family = "kw", anchor = a)$loglik
+  }, numeric(1))
+  expect_equal(unname(diff(lls)), 0, tolerance = 1e-5)
 })
 
 test_that("V7: with a covariate and homogeneous nuisance the anchors DIVERGE", {
@@ -34,15 +39,19 @@ test_that("V7: with a covariate and homogeneous nuisance the anchors DIVERGE", {
   expect_equal(fb$npar, fa$npar)   # same dimension, so NOT nested
 })
 
-test_that("saturating the nuisance restores agreement between anchors", {
-  ## The practical recommendation, as a test: regress the nuisance on the same
-  ## covariates as mu and the coefficient of interest stops depending on the
-  ## anchor.
+test_that("a nuisance regressed on x brings the two anchors closer", {
+  ## The practical recommendation, as a test: with the nuisance on the same
+  ## covariates as mu, the coefficient of interest hardly depends on the anchor.
   d <- sim_kw(n = 500)
   fb <- gkwqreg(y ~ x | x, data = d, tau = 0.5, family = "kw", anchor = "beta")
   fa <- gkwqreg(y ~ x | x, data = d, tau = 0.5, family = "kw", anchor = "alpha")
-  expect_equal(unname(fb$coef_list$mu[2]), unname(fa$coef_list$mu[2]),
-               tolerance = 0.05)
+  gap <- function(b, a) {
+    c(slope = abs(b$coef_list$mu[[2L]] - a$coef_list$mu[[2L]]),
+      loglik = abs(b$loglik - a$loglik))
+  }
+  hb <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", anchor = "beta")
+  ha <- gkwqreg(y ~ x, data = d, tau = 0.5, family = "kw", anchor = "alpha")
+  expect_lt(max(gap(fb, fa) / gap(hb, ha)), 0.2)
 })
 
 test_that("anova() refuses to compare different taus or anchors", {

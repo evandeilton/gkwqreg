@@ -2,9 +2,8 @@
 ## quantile.
 
 test_that("V13: coefficients recover the data-generating truth", {
-  ## The design study's pilot: 200 replicates at n = 400 gave bias below 0.004
-  ## with 100% convergence. Here a smaller version, with tolerances scaled to
-  ## the Monte Carlo error of the replicate count.
+  ## 40 replicates at n = 400, with tolerances scaled to the Monte Carlo error
+  ## of the replicate count.
   skip_on_cran()
   R <- 40L; n <- 400L; tau <- 0.5
   est <- t(vapply(seq_len(R), function(r) {

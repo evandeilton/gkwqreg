@@ -55,15 +55,19 @@
   fitted.
 * All weights equal to zero, weights that are not finite, and values of `maxit`,
   `reltol`, `eps_y`, `eps_mu` and `tiny` out of range are errors.
+* The documentation states when two anchors give the same model: when the
+  nuisance parameters have a free value at every distinct covariate pattern.
+  Regressing them on the same continuous covariates as the quantile brings the
+  two models closer but does not make them equal.
 
 # gkwqreg 0.2.4
 
 * The log-likelihood keeps its precision when `delta` is very large, and so do
-  its derivatives, except in the `beta` family, where they can still be
-  non-finite. The error in the value was about 0.001 per observation at
-  `delta = 1e11` and several units above 1e14, so a search that ran off to such
-  values could report a likelihood it did not have. Fits with moderate parameter
-  values are unaffected.
+  its derivatives, although they can still be non-finite at extreme values,
+  above all in the `beta` and `bkw` families. The error in the value was about
+  0.001 per observation at `delta = 1e11` and several units above 1e14, so a
+  search that ran off to such values could report a likelihood it did not have.
+  Fits with moderate parameter values are unaffected.
 * The default starting values lead to a lower maximum of the likelihood much
   less often. Fits of `kkw`, `gkw` and `mc` now search from the usual start and
   from two fixed points, and keep the best result; `bkw` and `beta` search once,

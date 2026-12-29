@@ -446,20 +446,23 @@ weighted.
 \section{The anchor is a modeling choice}{
 
 \code{anchor} names the parameter eliminated in favor of the conditional quantile.
-It looks like a reparametrization and, when every remaining parameter is
-regressed on at least the covariates used for \code{mu}, it is one: the likelihood
-is identical whichever anchor is chosen. It stops being one as soon as \code{mu}
-varies with covariates while a nuisance parameter is held constant. Anchoring
-on \code{beta} then asserts "\code{alpha} constant, \code{beta_i = f(mu_i, alpha)}";
+It looks like a reparametrization and, when the remaining parameters have a
+free value at every distinct covariate pattern, as with a factor, it is one:
+the likelihood is identical whichever anchor is chosen. With the \code{"canonical"}
+link, which depends on the anchor, \code{mu} needs a free value at every pattern
+too. The anchor stops being a reparametrization as soon as \code{mu} varies with
+covariates while a nuisance parameter is held constant. Anchoring on \code{beta}
+then asserts "\code{alpha} constant, \code{beta_i = f(mu_i, alpha)}";
 anchoring on \code{alpha} asserts the reverse, and the two trace different paths
-through parameter space. In the design study the two differed by 131 in
-log-likelihood and by 41\% in the coefficient of interest.
+through parameter space. The two can differ by more than 100 in
+log-likelihood and visibly in the coefficient of interest, as
+\code{vignette("gkwqreg-anchor")} shows with simulated data.
 
 Two anchors on the same data give non-nested models of equal dimension:
 compare them by AIC, BIC or Vuong's test, \strong{not} by a likelihood-ratio test.
 \code{\link[=anova.gkwqreg]{anova.gkwqreg()}} refuses the comparison rather than printing a number that
 would mean nothing. Regressing the nuisance parameters on the same covariates
-as \code{mu} makes the fit largely anchor-insensitive, and is recommended whenever
+as \code{mu} makes the fit much less sensitive to the anchor, and is recommended whenever
 theory does not dictate an anchor.
 
 The two closed-form solves also fail in \strong{opposite tails}: the
@@ -581,8 +584,9 @@ c(beta = as.numeric(logLik(fb)), alpha = as.numeric(logLik(fa)))
 ## models, so compare them by AIC/BIC or a Vuong test, never by an LR test.
 vuong_test(fb, fa)
 
-## Saturating the nuisance part makes the choice nearly immaterial, which is
-## the recommended default when theory does not dictate an anchor:
+## Regressing the nuisance part on the same covariates makes the choice matter
+## much less, which is the recommended default when theory does not dictate
+## an anchor:
 fbs <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",
                anchor = "beta")
 fas <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",

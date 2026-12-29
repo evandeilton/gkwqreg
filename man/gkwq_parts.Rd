@@ -46,8 +46,8 @@ receives no formula part. See \code{\link[=gkwq_anchors]{gkwq_anchors()}}.
 The Kumaraswamy family, for instance, has parameters
 \eqn{(\alpha, \beta)}. Anchoring on \eqn{\beta}, its default, leaves
 \code{mu | alpha}; anchoring on \eqn{\alpha} leaves \code{mu | beta}. These are
-different models, not different labels for one model, unless every remaining
-part is regressed on the same covariates as \code{mu}.
+different models, not different labels for one model, unless the remaining
+parameters have a free value at every distinct covariate pattern.
 }
 \section{Omitted and excess parts}{
 

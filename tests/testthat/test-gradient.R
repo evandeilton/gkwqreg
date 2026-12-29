@@ -1,5 +1,5 @@
-## V8, V9, V10 -- differentiation. V9 and V10 are the tests that would have
-## caught the two AD defects found during the design study.
+## V8, V9, V10 -- differentiation: the anchor Jacobian, the gradient away from
+## the taping point and the derivatives of the incomplete beta.
 
 test_that("V8: the anchor Jacobian matches a hand-derived analytic form", {
   ## The expected value is derived by hand, not recomputed the way the code

@@ -32,7 +32,9 @@
 //  mathematical quantity -- I_x(p,q) = 1 - I_{1-x}(q,p) is an exact
 //  identity -- and the stopping rule merely truncates a convergent
 //  series.  Freezing either into the tape changes the arithmetic path,
-//  not the value or its derivative.
+//  not the value or its first derivative.  Second derivatives taken from
+//  the tape (obj$he()) can lose accuracy, so the information matrix is
+//  computed by differencing the gradient instead.
 // =====================================================================
 #ifndef GKWQ_ATOMIC_HPP
 #define GKWQ_ATOMIC_HPP
@@ -166,9 +168,9 @@ inline void ibeta_series_scaled(const T &x, const T &lx, const T &l1mx,
     dSq += dTq;
     // Algorithmic stopping rule for a convergent series; see header note.
     // The derivative terms decay more slowly than T_k, so they are checked too.
-    if (fabs(asDouble(Tk))  < tol * fabs(asDouble(S)) &&
-        fabs(asDouble(dTp)) <= tol * fabs(asDouble(dSp)) &&
-        fabs(asDouble(dTq)) <= tol * fabs(asDouble(dSq))) {
+    if (std::fabs(asDouble(Tk))  < tol * std::fabs(asDouble(S)) &&
+        std::fabs(asDouble(dTp)) <= tol * std::fabs(asDouble(dSp)) &&
+        std::fabs(asDouble(dTq)) <= tol * std::fabs(asDouble(dSq))) {
       done = true;
       break;
     }
@@ -262,12 +264,12 @@ inline double gamma_solve_double(double mu, double q, double tau) {
     return std::numeric_limits<double>::quiet_NaN();
 
   for (int it = 0; it < 200; it++) {
-    double mid = sqrt(lo * hi);                   // geometric bisection
+    double mid = std::sqrt(lo * hi);                   // geometric bisection
     double fm  = Rf_pbeta(mu, mid, q, 1, 0) - tau;
     if (fm > 0.0) { lo = mid; } else { hi = mid; }
     if (hi / lo - 1.0 < 1e-14) break;
   }
-  return sqrt(lo * hi);
+  return std::sqrt(lo * hi);
 }
 
 }  // namespace gkwq
