@@ -42,8 +42,9 @@ prepends the heading.
 Compares two or more fitted quantile regressions that stand in a nesting
 relation, by the classical likelihood-ratio test, and tabulates the result in
 the idiom of \code{\link[stats:anova]{stats::anova()}}. The Generalized Kumaraswamy families form a
-nesting lattice: when one family contains the other, choosing between them is
-an ordinary hypothesis test. Other pairs need \code{\link[=vuong_test]{vuong_test()}}.
+nesting lattice: when one family contains the other and both fits use the same
+anchor, choosing between them is an ordinary hypothesis test. Other pairs need
+\code{\link[=vuong_test]{vuong_test()}}.
 }
 \details{
 Write \eqn{\ell(\hat\theta)} for the maximized log-likelihood of a fit and
@@ -71,7 +72,7 @@ and offsets of the smaller fit within those of the larger one. Fits that do
 not keep their model frame (\code{model = FALSE}) are checked by family only, with
 a warning.
 }
-\section{The families are genuinely nested}{
+\section{The nesting lattice}{
 
 Every family is the five-parameter \code{gkw} distribution with some of its
 parameters held at neutral values, so each is a restriction of the ones

@@ -75,9 +75,10 @@
 #'     Using \eqn{\ell_i(y_i)} instead, which relocates the fitted quantile onto
 #'     the observation, is not equivalent: the density is generally
 #'     maximized at some \eqn{m \neq y_i}, so \eqn{\ell_i(y_i)} can fall *below*
-#'     the fitted value and the residual is then floored to zero. There is still no exact null distribution: use
-#'     `"quantile"` for distributional checking and `"deviance"` for ranking
-#'     observations by how badly the fitted quantile explains them.}
+#'     the fitted value and the residual is then floored to zero.
+#'     The deviance residual has no exact null distribution: use `"quantile"`
+#'     for distributional checking and `"deviance"` for ranking observations by
+#'     how badly the fitted quantile explains them.}
 #'   \item{`"response"`}{**The reference point is the fitted quantile, not the
 #'     fitted mean.** In mean-regression packages `type = "response"` returns
 #'     \eqn{y_i - E(Y \mid x_i)}; here it returns \eqn{y_i - Q(\tau \mid x_i)}.

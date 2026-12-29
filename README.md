@@ -210,10 +210,11 @@ vignette("gkwqreg-design")     # the vocabulary and the design decisions
 ## The seven families
 
 They form a nesting **lattice**, not a single chain, so a likelihood-ratio test applies
-along a chain of containments. `kw` sits inside all of `ekw`, `kkw`, `bkw` and `gkw`;
-`ekw` inside `kkw` and `gkw`; `beta` inside `mc`, `bkw` and `gkw`. But neither of
-`ekw` and `bkw` contains the other, and `anova()` returns `NA` with a warning for any such pair
-rather than reporting a test that does not apply.
+along a chain of containments, between fits with the same anchor. `kw` sits inside all of
+`ekw`, `kkw`, `bkw` and `gkw`; `ekw` inside `kkw` and `gkw`; `beta` inside `mc`, `bkw` and
+`gkw`. But neither of `ekw` and `bkw` contains the other, and `anova()` returns `NA` with a
+warning for any such pair. `beta` has an anchor that no other family has, so compare it
+with `vuong_test()`.
 
 | family | free parameters | constraints | default anchor |
 |---|---|---|---|
@@ -230,7 +231,7 @@ compare_families(fit, families = c("kw", "ekw", "beta"))
 #>   family anchor df   logLik       AIC       BIC    pinball converged
 #> 1     kw   beta  4 230.6209 -453.2418 -435.6540 0.02995121      TRUE
 #> 2    ekw   beta  5 230.8573 -451.7146 -429.7299 0.02995948      TRUE
-#> 3   beta  gamma  4 210.5077 -413.0155 -395.4278 0.03196525      TRUE
+#> 3   beta  gamma  4 210.5077 -413.0155 -395.4278 0.03196527      TRUE
 ```
 
 The `pinball` column is computed in sample. To choose a family for a quantile question,
@@ -298,8 +299,8 @@ package implements as its `kum` family. The general formula here contains that r
 exactly as its two-parameter slice.
 
 What is new is the extension to the four- and five-parameter members, and the fact that
-they are **nested**: `unitquantreg`'s thirteen families are mutually non-nested and need
-Vuong tests, while here `kw ⊂ ekw ⊂ gkw` are genuine nestings compared by ordinary LR
+many of them are **nested**: `unitquantreg`'s thirteen families are mutually non-nested and
+need Vuong tests, while here `kw ⊂ ekw ⊂ gkw` are compared by ordinary likelihood-ratio
 tests.
 
 ## Where this is not the right tool

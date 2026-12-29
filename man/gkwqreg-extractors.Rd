@@ -98,7 +98,8 @@ adjustment described for the \code{k} argument's BIC penalty -- so it can
 differ from \code{nobs(object)}, which always counts rows.
 \item \code{nobs()}: a single integer, the number of observations used in the fit.
 \item \code{AIC()}, \code{BIC()}: a single number; with several fits, a data frame with one
-row per fit, as in \code{\link[stats:AIC]{stats::AIC()}}.
+row per fit, as in \code{\link[stats:AIC]{stats::AIC()}}. Fits at different quantile levels are an
+error when the first one is a \code{"gkwqreg"} fit.
 \item \code{family()}: an object of class \code{"gkwq_family"}, a list with components
 \code{family}, \code{anchor}, \code{tau}, \code{parts} and \code{link}, with a \code{print} method.
 \item \code{formula()}: the multi-part model formula as supplied.

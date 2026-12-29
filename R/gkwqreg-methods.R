@@ -96,7 +96,8 @@
 #'   differ from `nobs(object)`, which always counts rows.
 #' * `nobs()`: a single integer, the number of observations used in the fit.
 #' * `AIC()`, `BIC()`: a single number; with several fits, a data frame with one
-#'   row per fit, as in [stats::AIC()].
+#'   row per fit, as in [stats::AIC()]. Fits at different quantile levels are an
+#'   error when the first one is a `"gkwqreg"` fit.
 #' * `family()`: an object of class `"gkwq_family"`, a list with components
 #'   `family`, `anchor`, `tau`, `parts` and `link`, with a `print` method.
 #' * `formula()`: the multi-part model formula as supplied.

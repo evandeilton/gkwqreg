@@ -1,19 +1,11 @@
 // =====================================================================
 //  gkwq_atomic.hpp -- incomplete-beta atomics for gkwqreg
 //
-//  Why this file exists at all: TMB ships qbeta() with reverse-mode
-//  shape derivatives, and they are silently wrong.  The second shape
-//  argument is reduced by its integer part in
-//  TMB/include/tiny_ad/beta/toms708.cpp:337-342
-//
-//      n = (int) trunc(b0);  b0 -= n;
-//      if (b0 == 0.) { --n; b0 = 1.; }
-//
-//  and that last statement assigns a LITERAL to an AD variable, cutting
-//  the derivative chain.  TMB's qbeta atomic takes its shape partials
-//  from that same pbeta, so it inherits the defect: d/dshape2 comes back
-//  as exactly 0 whenever shape2 is a whole number at or above a
-//  branch-dependent threshold.
+//  In TMB before 1.9.27, the derivative of qbeta() with respect to its
+//  second shape was exactly 0 at some whole-number values of that shape,
+//  without a warning: the shape was reduced by its integer part and, when
+//  the remainder was zero, a literal was assigned to an AD variable, which
+//  cut the derivative chain.
 //
 //  So we supply our own dI/dp and dI/dq from the series expansion of the
 //  regularized incomplete beta, and build two atomics on top of them:

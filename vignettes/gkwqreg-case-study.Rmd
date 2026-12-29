@@ -109,8 +109,8 @@ round(cv, 6)
 ```
 
 Five-fold cross-validated pinball loss is the number to act on. Here it puts `kkw` first, as
-AIC does. The two criteria disagree on `beta`: second by AIC, fourth in cross-validation,
-ahead of `kw` only.
+AIC does. Below the first place the rankings differ: `beta` is second by AIC and fourth in
+cross-validation, ahead of `kw` only.
 
 ## Where the model fits badly
 

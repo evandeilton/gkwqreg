@@ -195,11 +195,10 @@ Kumaraswamy families.
 
 ## Numerical notes
 
-* Ships its own incomplete-beta atomic (`inst/include/gkwq_atomic.hpp`). TMB's `qbeta`
-  reports shape derivatives of exactly zero at whole-number shapes, because
-  `tiny_ad/beta/toms708.cpp:341` assigns a literal to an AD variable; an optimizer reading
-  that gradient leaves `delta` at its starting value and reports convergence. See
-  `vignette("gkwqreg-design")`, which demonstrates both the failure and the fix.
+* Ships its own incomplete-beta atomic (`inst/include/gkwq_atomic.hpp`). In TMB before
+  1.9.27, the shape derivatives of `qbeta` are zero at some whole-number shapes; an
+  optimizer reading that gradient leaves `delta` at its starting value and reports
+  convergence. `vignette("gkwqreg-design")` checks the package's derivatives.
 * One TMB template for all seven families, compiled at install time. No C++ toolchain is
   needed at run time and no template is compiled during `R CMD check`.
 * The log-likelihood is a log-domain cascade, never routed through `gkwdist::dgkw`, which
@@ -207,7 +206,7 @@ Kumaraswamy families.
   finite.
 * No branch on `asDouble()` of anything parameter-dependent. Such a branch is frozen into
   the tape at the starting values, so the gradient the optimizer later reads belongs to a
-  different function. Test `V9` checks the gradient far from the taping point.
+  different function.
 * Observed information from `optimHess` on the AD gradient, never `obj$he()` and never the
   naive `J'HJ` sandwich of the unreparametrized Hessian.
 * Weights and offsets are applied inside the likelihood.
