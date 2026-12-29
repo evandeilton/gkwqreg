@@ -531,19 +531,22 @@ weighted.</p>
 
 
 <p><code>anchor</code> names the parameter eliminated in favor of the conditional quantile.
-It looks like a reparametrization and, when every remaining parameter is
-regressed on at least the covariates used for <code>mu</code>, it is one: the likelihood
-is identical whichever anchor is chosen. It stops being one as soon as <code>mu</code>
-varies with covariates while a nuisance parameter is held constant. Anchoring
-on <code>beta</code> then asserts "<code>alpha</code> constant, <code>beta_i = f(mu_i, alpha)</code>";
+It looks like a reparametrization and, when the remaining parameters have a
+free value at every distinct covariate pattern, as with a factor, it is one:
+the likelihood is identical whichever anchor is chosen. With the <code>"canonical"</code>
+link, which depends on the anchor, <code>mu</code> needs a free value at every pattern
+too. The anchor stops being a reparametrization as soon as <code>mu</code> varies with
+covariates while a nuisance parameter is held constant. Anchoring on <code>beta</code>
+then asserts "<code>alpha</code> constant, <code>beta_i = f(mu_i, alpha)</code>";
 anchoring on <code>alpha</code> asserts the reverse, and the two trace different paths
-through parameter space. In the design study the two differed by 131 in
-log-likelihood and by 41% in the coefficient of interest.</p>
+through parameter space. The two can differ by more than 100 in
+log-likelihood and visibly in the coefficient of interest, as
+<code><a href="../articles/gkwqreg-anchor.html">vignette("gkwqreg-anchor")</a></code> shows with simulated data.</p>
 <p>Two anchors on the same data give non-nested models of equal dimension:
 compare them by AIC, BIC or Vuong's test, <strong>not</strong> by a likelihood-ratio test.
 <code><a href="anova.gkwqreg.html">anova.gkwqreg()</a></code> refuses the comparison rather than printing a number that
 would mean nothing. Regressing the nuisance parameters on the same covariates
-as <code>mu</code> makes the fit largely anchor-insensitive, and is recommended whenever
+as <code>mu</code> makes the fit much less sensitive to the anchor, and is recommended whenever
 theory does not dictate an anchor.</p>
 <p>The two closed-form solves also fail in <strong>opposite tails</strong>: the
 \(\beta\)-solve overflows as \(\mu\to0\) and the
@@ -755,8 +758,9 @@ quantile-specific tooling; <code><a href="plot.gkwqreg.html">plot.gkwqreg()</a><
 <span class="r-out co"><span class="r-pr">#&gt;</span>   z = 6.602, p-value = 4.064e-11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model 1 is favored</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Saturating the nuisance part makes the choice nearly immaterial, which is</span></span></span>
-<span class="r-in"><span><span class="co">## the recommended default when theory does not dictate an anchor:</span></span></span>
+<span class="r-in"><span><span class="co">## Regressing the nuisance part on the same covariates makes the choice matter</span></span></span>
+<span class="r-in"><span><span class="co">## much less, which is the recommended default when theory does not dictate</span></span></span>
+<span class="r-in"><span><span class="co">## an anchor:</span></span></span>
 <span class="r-in"><span><span class="va">fbs</span> <span class="op">&lt;-</span> <span class="fu">gkwqreg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>
 <span class="r-in"><span>               anchor <span class="op">=</span> <span class="st">"beta"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fas</span> <span class="op">&lt;-</span> <span class="fu">gkwqreg</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>

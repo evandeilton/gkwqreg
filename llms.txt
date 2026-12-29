@@ -257,8 +257,8 @@ what a quantile estimate actually targets.
 
 `anchor` names the parameter eliminated in favor of the conditional
 quantile. It looks like a reparametrization, and when the nuisance
-parameters are regressed on at least the covariates used for the
-quantile, it is one — the likelihood is identical either way.
+parameters have a free value at every distinct covariate pattern, as
+with a factor, it is one — the likelihood is identical either way.
 
 It stops being one as soon as the quantile varies with covariates while
 a nuisance parameter is held constant. Anchoring on β then asserts *“α
@@ -285,8 +285,8 @@ vuong_test(fit, fa)
 ```
 
 The practical advice: regress the nuisance parameters on the same
-covariates as the quantile (`y ~ x | x`) and the fit becomes largely
-anchor-insensitive.
+covariates as the quantile (`y ~ x | x`) and the fit becomes much less
+sensitive to the anchor.
 
 ## Across quantile levels
 

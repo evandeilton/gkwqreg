@@ -108,11 +108,12 @@ nor the conditional quantile. Modelable in its own right; *nuisance*
 names its role in this parametrization, not its importance. *Avoid*:
 shape parameter, dispersion, precision, ancillary.
 
-**Saturated.** Said of the nuisance parameters when each is regressed on
-at least the covariates used for the conditional quantile. Under
-saturation, and only then, the anchor choice is a pure reparametrization
-with identical likelihood. *Avoid*: full model, unrestricted, fully
-specified.
+**Saturated.** Said of the nuisance parameters when their designs give
+every distinct covariate pattern of the model its own value, as a factor
+or a full interaction of factors does. Under saturation the anchor
+choice is a pure reparametrization with identical likelihood. A nuisance
+parameter regressed on the same *continuous* covariates as the quantile
+is not saturated. *Avoid*: full model, unrestricted, fully specified.
 
 ### The family
 
@@ -210,7 +211,7 @@ tell them apart:
 
 rows <- lapply(list(`y ~ 1     (nuisance constant)`  = y ~ 1,
                     `y ~ x     (nuisance constant)`  = y ~ x,
-                    `y ~ x | x (nuisance saturated)` = y ~ x | x),
+                    `y ~ x | x (nuisance on x)`      = y ~ x | x),
   function(f) {
     b <- gkwqreg(f, data = d, tau = 0.5, family = "kw", anchor = "beta")
     a <- gkwqreg(f, data = d, tau = 0.5, family = "kw", anchor = "alpha")
@@ -221,23 +222,28 @@ rows <- lapply(list(`y ~ 1     (nuisance constant)`  = y ~ 1,
 knitr::kable(do.call(rbind, rows))
 ```
 
-|                                 | logLik_beta | logLik_alpha |     gap |
-|:--------------------------------|------------:|-------------:|--------:|
-| y ~ 1 (nuisance constant)       |      13.687 |       13.687 |   0.000 |
-| y ~ x (nuisance constant)       |     187.668 |       83.937 | 104.000 |
-| y ~ x \| x (nuisance saturated) |     188.054 |      188.230 |   0.177 |
+|                            | logLik_beta | logLik_alpha |     gap |
+|:---------------------------|------------:|-------------:|--------:|
+| y ~ 1 (nuisance constant)  |      13.687 |       13.687 |   0.000 |
+| y ~ x (nuisance constant)  |     187.668 |       83.937 | 104.000 |
+| y ~ x \| x (nuisance on x) |     188.054 |      188.230 |   0.177 |
 
 Read the `gap` column. It is zero in the first row, where the quantile
 has no covariates and the nuisance is trivially saturated. It is
 enormous in the second, where the quantile varies with `x` while `alpha`
-is held constant. It collapses again in the third, once `alpha` is
-regressed on the same covariate — not to exactly zero, because the two
-fits still stop at slightly different points on a very flat surface, but
-to a difference of no practical consequence.
+is held constant. It is much smaller in the third, once `alpha` is
+regressed on the same covariate, but it is not zero: when `alpha` is
+log-linear in a continuous `x` and the quantile is logit-linear in it,
+the implied `beta` is not log-linear, so the two anchors remain
+different models, close to each other here.
 
 **The rule.** The anchor is a pure reparametrization — a bijection with
-identical likelihood — *if and only if* the nuisance parameters are
-saturated relative to the predictor of the conditional quantile.
+identical likelihood — when the nuisance parameters are saturated: given
+the conditional quantile, each value of one shape then corresponds to
+exactly one value of the other, pattern by pattern. Regressing the
+nuisance parameters on the same continuous covariates brings the two
+models closer but does not make them equal, and the difference in
+log-likelihood that remains generally grows with the sample size.
 
 **Consequences the package enforces.** `anchor` is an argument of
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md),
@@ -258,7 +264,7 @@ anova(fb, fa)
 
 `vuong_test(fb, fa)` is the right tool. And the practical advice, which
 the third row above is the evidence for: regress the nuisance parameters
-on the same covariates as the quantile, and the answer stops depending
+on the same covariates as the quantile, and the answer depends much less
 on a choice you have no grounds to make.
 
 **The alternative we rejected** was hiding the anchor as an
@@ -435,7 +441,7 @@ vapply(c("kw", "ekw", "gkw"), function(f) {
   suppressWarnings(gkwqreg(y ~ x, data = d, tau = 0.5, family = f))$cond_number
 }, numeric(1))
 #>           kw          ekw          gkw 
-#> 5.487684e+00 8.873321e+01 8.150809e+10
+#> 5.487684e+00 8.873321e+01 9.185169e+10
 ```
 
 ------------------------------------------------------------------------

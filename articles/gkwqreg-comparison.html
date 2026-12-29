@@ -309,7 +309,9 @@ rises reports the failure rather than a test.</p>
 specified, the parametric fit has little to gain in sample and loses
 nothing. Its advantages lie elsewhere — standard errors from a
 likelihood, nested model comparison, a full conditional distribution,
-and no crossing.</p>
+and quantiles that never cross within one fit. Fits made separately at
+several levels can cross, as in any quantile regression;
+<code><a href="../reference/check_crossing.html">check_crossing()</a></code> reports it.</p>
 </div>
 <div class="section level2">
 <h2 id="against-quantreg-under-misspecification">Against <code>quantreg</code>, under misspecification<a class="anchor" aria-label="anchor" href="#against-quantreg-under-misspecification"></a>

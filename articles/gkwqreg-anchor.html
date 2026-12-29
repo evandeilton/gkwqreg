@@ -242,8 +242,8 @@ with a covariate in the quantile, and fit the same data three ways.</p>
 <ul>
 <li>
 <strong>Row 1</strong>: the quantile is intercept-only and the
-nuisance parameter is constant. The nuisance is <em>saturated relative
-to the quantile’s predictor</em>, and the two anchors give the same
+nuisance parameter is constant. The nuisance is <em>saturated</em>: the
+data have a single covariate pattern. The two anchors give the same
 likelihood to numerical precision. Here the anchor genuinely is a
 reparametrization.</li>
 <li>
@@ -254,15 +254,24 @@ a large margin, and so does the coefficient of interest. These are
 model.</li>
 <li>
 <strong>Row 3</strong>: the nuisance is regressed on the same
-covariate. The gap collapses and the coefficient of interest agrees
-closely.</li>
+covariate. The gap is much smaller and the coefficient of interest
+agrees closely, but these are still two models: with a continuous
+<code>x</code>, a log-linear <span class="math inline">\alpha</span> and
+a logit-linear quantile imply a <span class="math inline">\beta</span>
+that is not log-linear.</li>
 </ul>
 <div class="section level3">
 <h3 id="the-rule">The rule<a class="anchor" aria-label="anchor" href="#the-rule"></a>
 </h3>
 <p>The anchor is a pure reparametrization — a bijection with identical
-likelihood — <strong>if and only if the nuisance parameters are
-saturated relative to the predictor of the quantile.</strong></p>
+likelihood — <strong>when the nuisance parameters are saturated, that
+is, free to take their own value at every distinct covariate
+pattern</strong>, as with a factor or a full interaction of factors.
+With the <code>"canonical"</code> link, which depends on the anchor, the
+quantile needs its own value at every pattern too. Regressing the
+nuisance parameters on the same continuous covariates brings the two
+models closer but does not make them equal, and the difference in
+log-likelihood that remains generally grows with the sample size.</p>
 <p>Anchoring on <span class="math inline">\beta</span> asserts “<span class="math inline">\alpha</span> constant, <span class="math inline">\beta_i = f(\mu_i,\alpha)</span>”. Anchoring on
 <span class="math inline">\alpha</span> asserts the reverse. Those trace
 different paths through <span class="math inline">(\alpha_i,\beta_i)</span> space, and the data can
@@ -293,8 +302,8 @@ package refuses to run one:</p>
 <span><span class="co">#&gt;   model 1 is favored</span></span></code></pre></div>
 <p><strong>The practical recommendation</strong>: unless theory dictates
 an anchor, regress the remaining parameters on the same covariates as
-the quantile. Row 3 above is the evidence — it makes the answer largely
-independent of a choice you have no strong grounds to make.</p>
+the quantile. Row 3 above is the evidence — it makes the answer much
+less dependent on a choice you have no strong grounds to make.</p>
 </div>
 </div>
 <div class="section level2">

@@ -56,8 +56,8 @@ rules fix the meaning of every part.
 The Kumaraswamy family, for instance, has parameters \\(\alpha,
 \beta)\\. Anchoring on \\\beta\\, its default, leaves `mu | alpha`;
 anchoring on \\\alpha\\ leaves `mu | beta`. These are different models,
-not different labels for one model, unless every remaining part is
-regressed on the same covariates as `mu`.
+not different labels for one model, unless the remaining parameters have
+a free value at every distinct covariate pattern.
 
 ## Omitted and excess parts
 

@@ -117,13 +117,13 @@ range restriction recurs.
 
 ## The anchor is a modeling choice
 
-When every free parameter is regressed on the same covariates as
-\\\mu\\, the choice of anchor leaves the likelihood unchanged and is a
-genuine reparametrization. It ceases to be innocuous as soon as \\\mu\\
-varies with covariates while a free parameter is held constant, because
-the anchor then decides which parameter absorbs that variation. Two
-anchors applied to the same data give non-nested models of equal
-dimension: compare them by AIC, BIC or
+When the free parameters take their own value at every distinct
+covariate pattern, as with a factor, the choice of anchor leaves the
+likelihood unchanged and is a genuine reparametrization. It ceases to be
+innocuous as soon as \\\mu\\ varies with covariates while a free
+parameter is held constant, because the anchor then decides which
+parameter absorbs that variation. Two anchors applied to the same data
+give non-nested models of equal dimension: compare them by AIC, BIC or
 [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md),
 never by a likelihood-ratio test. See
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)

@@ -135,7 +135,10 @@ The two are close, as they should be: with the family correctly
 specified, the parametric fit has little to gain in sample and loses
 nothing. Its advantages lie elsewhere — standard errors from a
 likelihood, nested model comparison, a full conditional distribution,
-and no crossing.
+and quantiles that never cross within one fit. Fits made separately at
+several levels can cross, as in any quantile regression;
+[`check_crossing()`](https://evandeilton.github.io/gkwqreg/reference/check_crossing.md)
+reports it.
 
 ## Against `quantreg`, under misspecification
 

@@ -217,8 +217,9 @@ significant result; see <code><a href="lrtest.html">lrtest()</a></code>.</p>
 other, so no null hypothesis relates them; and \(p_1 - p_0 = 0\) leaves no
 degrees of freedom against which to refer a statistic. The difference in
 log-likelihood between them can nonetheless be substantial, because the
-anchor is a modeling choice and not a relabeling whenever the nuisance
-parameters are unsaturated (see <code><a href="gkwqreg.html">gkwqreg()</a></code>). The correct instrument is
+anchor is in general a modeling choice. It is a relabeling when the nuisance
+parameters have a free value at every distinct covariate pattern (see
+<code><a href="gkwqreg.html">gkwqreg()</a></code>). The correct instrument is
 <code><a href="vuong_test.html">vuong_test()</a></code>, which is built for models of equal dimension that do not
 nest; AIC and BIC are also legitimate.</p>
 <p>A third case is warned about rather than refused. If two fits of <em>equal</em>

@@ -171,9 +171,9 @@ whether the data support the preference at all.</p><ul><li><p>\(Z &gt; 0\) with 
 <li><p>a large p-value: the data do not discriminate between the two. This is a
 genuine third conclusion and not a failure to establish a preference: it
 states that both models sit at the same Kullback-Leibler distance from the
-truth as far as these data can tell. For an anchor comparison it is the
-expected outcome once the nuisance parameters are saturated, and the
-example below shows exactly that.</p></li>
+truth as far as these data can tell. For an anchor comparison it is a
+possible outcome once the nuisance parameters are regressed on the
+covariates of the quantile, as in the example below.</p></li>
 </ul><p>The <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method states the verdict at the conventional five percent
 level.</p>
     </div>
@@ -283,10 +283,9 @@ why two anchors are two models.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-in"><span><span class="co">## [1] TRUE</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Saturating the nuisance parameter -- regressing alpha, respectively beta,</span></span></span>
-<span class="r-in"><span><span class="co">## on the same covariate as the quantile -- makes the anchor choice almost</span></span></span>
-<span class="r-in"><span><span class="co">## immaterial, which is the recommended practice when theory does not</span></span></span>
-<span class="r-in"><span><span class="co">## dictate an anchor.</span></span></span>
+<span class="r-in"><span><span class="co">## Regressing the nuisance parameter -- alpha, respectively beta -- on the</span></span></span>
+<span class="r-in"><span><span class="co">## same covariate as the quantile makes the anchor choice matter much less,</span></span></span>
+<span class="r-in"><span><span class="co">## which is the recommended practice when theory does not dictate an anchor.</span></span></span>
 <span class="r-in"><span><span class="va">s_beta</span>  <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.9</span>, family <span class="op">=</span> <span class="st">"kw"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">s_alpha</span> <span class="op">&lt;-</span> <span class="fu"><a href="gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.9</span>, family <span class="op">=</span> <span class="st">"kw"</span>,</span></span>
 <span class="r-in"><span>                   anchor <span class="op">=</span> <span class="st">"alpha"</span><span class="op">)</span></span></span>
@@ -301,8 +300,8 @@ why two anchors are two models.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   neither model is favored</span>
 <span class="r-in"><span><span class="co">##   z = 1.62, p-value = 0.1052</span></span></span>
 <span class="r-in"><span><span class="co">##   neither model is favored</span></span></span>
-<span class="r-in"><span><span class="co">## The evidence has evaporated. Saturation has turned two different models</span></span></span>
-<span class="r-in"><span><span class="co">## into two parametrizations of very nearly the same one.</span></span></span>
+<span class="r-in"><span><span class="co">## The data no longer tell the two models apart. They remain different,</span></span></span>
+<span class="r-in"><span><span class="co">## because x is continuous.</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Non-nested families work the same way. "kw" restricts alpha and beta while</span></span></span>
 <span class="r-in"><span><span class="co">## "beta" restricts them away entirely, so neither contains the other.</span></span></span>

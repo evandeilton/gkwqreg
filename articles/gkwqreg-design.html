@@ -170,11 +170,13 @@ neither the anchor nor the conditional quantile. Modelable in its own
 right; <em>nuisance</em> names its role in this parametrization, not its
 importance. <em>Avoid</em>: shape parameter, dispersion, precision,
 ancillary.</p>
-<p><strong>Saturated.</strong> Said of the nuisance parameters when each
-is regressed on at least the covariates used for the conditional
-quantile. Under saturation, and only then, the anchor choice is a pure
-reparametrization with identical likelihood. <em>Avoid</em>: full model,
-unrestricted, fully specified.</p>
+<p><strong>Saturated.</strong> Said of the nuisance parameters when
+their designs give every distinct covariate pattern of the model its own
+value, as a factor or a full interaction of factors does. Under
+saturation the anchor choice is a pure reparametrization with identical
+likelihood. A nuisance parameter regressed on the same
+<em>continuous</em> covariates as the quantile is not saturated.
+<em>Avoid</em>: full model, unrestricted, fully specified.</p>
 </div>
 <div class="section level3">
 <h3 id="the-family">The family<a class="anchor" aria-label="anchor" href="#the-family"></a>
@@ -265,7 +267,7 @@ through parameter space, and the data can tell them apart:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>`y ~ 1     (nuisance constant)`  <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>,</span>
 <span>                    `y ~ x     (nuisance constant)`  <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">x</span>,</span>
-<span>                    `y ~ x | x (nuisance saturated)` <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span><span class="op">)</span>,</span>
+<span>                    `y ~ x | x (nuisance on x)`      <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span><span class="op">)</span>,</span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span>, anchor <span class="op">=</span> <span class="st">"beta"</span><span class="op">)</span></span>
 <span>    <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"kw"</span>, anchor <span class="op">=</span> <span class="st">"alpha"</span><span class="op">)</span></span>
@@ -274,13 +276,7 @@ through parameter space, and the data can tell them apart:</p>
 <span>               gap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">b</span><span class="op">$</span><span class="va">loglik</span> <span class="op">-</span> <span class="va">a</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">rows</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<table style="width:100%;" class="table">
-<colgroup>
-<col width="52%">
-<col width="17%">
-<col width="18%">
-<col width="11%">
-</colgroup>
+<table class="table">
 <thead><tr class="header">
 <th align="left"></th>
 <th align="right">logLik_beta</th>
@@ -301,7 +297,7 @@ through parameter space, and the data can tell them apart:</p>
 <td align="right">104.000</td>
 </tr>
 <tr class="odd">
-<td align="left">y ~ x | x (nuisance saturated)</td>
+<td align="left">y ~ x | x (nuisance on x)</td>
 <td align="right">188.054</td>
 <td align="right">188.230</td>
 <td align="right">0.177</td>
@@ -311,15 +307,20 @@ through parameter space, and the data can tell them apart:</p>
 <p>Read the <code>gap</code> column. It is zero in the first row, where
 the quantile has no covariates and the nuisance is trivially saturated.
 It is enormous in the second, where the quantile varies with
-<code>x</code> while <code>alpha</code> is held constant. It collapses
-again in the third, once <code>alpha</code> is regressed on the same
-covariate — not to exactly zero, because the two fits still stop at
-slightly different points on a very flat surface, but to a difference of
-no practical consequence.</p>
+<code>x</code> while <code>alpha</code> is held constant. It is much
+smaller in the third, once <code>alpha</code> is regressed on the same
+covariate, but it is not zero: when <code>alpha</code> is log-linear in
+a continuous <code>x</code> and the quantile is logit-linear in it, the
+implied <code>beta</code> is not log-linear, so the two anchors remain
+different models, close to each other here.</p>
 <p><strong>The rule.</strong> The anchor is a pure reparametrization — a
-bijection with identical likelihood — <em>if and only if</em> the
-nuisance parameters are saturated relative to the predictor of the
-conditional quantile.</p>
+bijection with identical likelihood — when the nuisance parameters are
+saturated: given the conditional quantile, each value of one shape then
+corresponds to exactly one value of the other, pattern by pattern.
+Regressing the nuisance parameters on the same continuous covariates
+brings the two models closer but does not make them equal, and the
+difference in log-likelihood that remains generally grows with the
+sample size.</p>
 <p><strong>Consequences the package enforces.</strong>
 <code>anchor</code> is an argument of <code><a href="../reference/gkwqreg.html">gkwqreg()</a></code>, defaulted
 per family and printed by <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>. Two anchors give
@@ -334,7 +335,7 @@ test does not apply and <code><a href="https://rdrr.io/r/stats/anova.html" class
 <p><code>vuong_test(fb, fa)</code> is the right tool. And the practical
 advice, which the third row above is the evidence for: regress the
 nuisance parameters on the same covariates as the quantile, and the
-answer stops depending on a choice you have no grounds to make.</p>
+answer depends much less on a choice you have no grounds to make.</p>
 <p><strong>The alternative we rejected</strong> was hiding the anchor as
 an implementation detail and choosing it for the user. That would have
 been defensible if it were a reparametrization. It is not.</p>
@@ -531,7 +532,7 @@ so a weakly identified fit is visible rather than silent:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="../reference/gkwqreg.html">gkwqreg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">d</span>, tau <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">cond_number</span></span>
 <span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           kw          ekw          gkw </span></span>
-<span><span class="co">#&gt; 5.487684e+00 8.873321e+01 8.150809e+10</span></span></code></pre></div>
+<span><span class="co">#&gt; 5.487684e+00 8.873321e+01 9.185169e+10</span></span></code></pre></div>
 <hr>
 </div>
 </div>

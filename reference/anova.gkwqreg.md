@@ -204,8 +204,9 @@ Fits with different responses or different weights are refused as well.
 other, so no null hypothesis relates them; and \\p_1 - p_0 = 0\\ leaves
 no degrees of freedom against which to refer a statistic. The difference
 in log-likelihood between them can nonetheless be substantial, because
-the anchor is a modeling choice and not a relabeling whenever the
-nuisance parameters are unsaturated (see
+the anchor is in general a modeling choice. It is a relabeling when the
+nuisance parameters have a free value at every distinct covariate
+pattern (see
 [`gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/gkwqreg.md)).
 The correct instrument is
 [`vuong_test()`](https://evandeilton.github.io/gkwqreg/reference/vuong_test.md),

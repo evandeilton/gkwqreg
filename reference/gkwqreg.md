@@ -569,15 +569,19 @@ and [`summary()`](https://rdrr.io/r/base/summary.html), are weighted.
 ## The anchor is a modeling choice
 
 `anchor` names the parameter eliminated in favor of the conditional
-quantile. It looks like a reparametrization and, when every remaining
-parameter is regressed on at least the covariates used for `mu`, it is
-one: the likelihood is identical whichever anchor is chosen. It stops
-being one as soon as `mu` varies with covariates while a nuisance
-parameter is held constant. Anchoring on `beta` then asserts "`alpha`
-constant, `beta_i = f(mu_i, alpha)`"; anchoring on `alpha` asserts the
-reverse, and the two trace different paths through parameter space. In
-the design study the two differed by 131 in log-likelihood and by 41% in
-the coefficient of interest.
+quantile. It looks like a reparametrization and, when the remaining
+parameters have a free value at every distinct covariate pattern, as
+with a factor, it is one: the likelihood is identical whichever anchor
+is chosen. With the `"canonical"` link, which depends on the anchor,
+`mu` needs a free value at every pattern too. The anchor stops being a
+reparametrization as soon as `mu` varies with covariates while a
+nuisance parameter is held constant. Anchoring on `beta` then asserts
+"`alpha` constant, `beta_i = f(mu_i, alpha)`"; anchoring on `alpha`
+asserts the reverse, and the two trace different paths through parameter
+space. The two can differ by more than 100 in log-likelihood and visibly
+in the coefficient of interest, as
+[`vignette("gkwqreg-anchor")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-anchor.md)
+shows with simulated data.
 
 Two anchors on the same data give non-nested models of equal dimension:
 compare them by AIC, BIC or Vuong's test, **not** by a likelihood-ratio
@@ -585,7 +589,7 @@ test.
 [`anova.gkwqreg()`](https://evandeilton.github.io/gkwqreg/reference/anova.gkwqreg.md)
 refuses the comparison rather than printing a number that would mean
 nothing. Regressing the nuisance parameters on the same covariates as
-`mu` makes the fit largely anchor-insensitive, and is recommended
+`mu` makes the fit much less sensitive to the anchor, and is recommended
 whenever theory does not dictate an anchor.
 
 The two closed-form solves also fail in **opposite tails**: the
@@ -833,8 +837,9 @@ vuong_test(fb, fa)
 #>   z = 6.602, p-value = 4.064e-11
 #>   model 1 is favored
 
-## Saturating the nuisance part makes the choice nearly immaterial, which is
-## the recommended default when theory does not dictate an anchor:
+## Regressing the nuisance part on the same covariates makes the choice matter
+## much less, which is the recommended default when theory does not dictate
+## an anchor:
 fbs <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",
                anchor = "beta")
 fas <- gkwqreg(y ~ x1 | x1, data = dat, tau = 0.5, family = "kw",

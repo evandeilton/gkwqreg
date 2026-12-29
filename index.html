@@ -320,7 +320,7 @@ dQ(tau|x)/dx_j, logit link
 <div class="section level2">
 <h2 id="the-anchor-is-a-modeling-choice">The anchor is a modeling choice<a class="anchor" aria-label="anchor" href="#the-anchor-is-a-modeling-choice"></a>
 </h2>
-<p><code>anchor</code> names the parameter eliminated in favor of the conditional quantile. It looks like a reparametrization, and when the nuisance parameters are regressed on at least the covariates used for the quantile, it is one — the likelihood is identical either way.</p>
+<p><code>anchor</code> names the parameter eliminated in favor of the conditional quantile. It looks like a reparametrization, and when the nuisance parameters have a free value at every distinct covariate pattern, as with a factor, it is one — the likelihood is identical either way.</p>
 <p>It stops being one as soon as the quantile varies with covariates while a nuisance parameter is held constant. Anchoring on β then asserts <em>“α constant, βᵢ = f(μᵢ, α)”</em>; anchoring on α asserts the reverse. The two anchors then fit genuinely different models: on simulated data they can differ substantially in both log-likelihood and in the coefficient of interest, as <code><a href="articles/gkwqreg-anchor.html">vignette("gkwqreg-anchor")</a></code> demonstrates live, under “The finding that matters”.</p>
 <p>Two anchors give non-nested models of equal dimension. Compare them with <code><a href="reference/vuong_test.html">vuong_test()</a></code>, never with <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> — which refuses:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -330,7 +330,7 @@ dQ(tau|x)/dx_j, logit link
 <span><span class="co">#&gt; test: they are non-nested models of equal dimension. Compare them by AIC, BIC</span></span>
 <span><span class="co">#&gt; or a Vuong test instead. Anchors seen: beta, alpha.</span></span>
 <span><span class="fu"><a href="reference/vuong_test.html">vuong_test</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fa</span><span class="op">)</span></span></code></pre></div>
-<p>The practical advice: regress the nuisance parameters on the same covariates as the quantile (<code>y ~ x | x</code>) and the fit becomes largely anchor-insensitive.</p>
+<p>The practical advice: regress the nuisance parameters on the same covariates as the quantile (<code>y ~ x | x</code>) and the fit becomes much less sensitive to the anchor.</p>
 </div>
 <div class="section level2">
 <h2 id="across-quantile-levels">Across quantile levels<a class="anchor" aria-label="anchor" href="#across-quantile-levels"></a>

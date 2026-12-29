@@ -218,11 +218,12 @@ all(apply(R, 1, function(r) all(diff(r) >= 0)))
 
 ## Modeling the shape as well
 
-Section 1.5 of the design notes recommends regressing the nuisance
-parameter on the same covariates as the quantile whenever theory does
-not dictate an anchor. Doing so makes the fit robust to the anchor
-choice, and here it also tests whether the *spread* of android fat
-varies with age:
+When theory does not dictate an anchor, regressing the nuisance
+parameter on covariates of the quantile makes the fit less sensitive to
+the anchor choice (see
+[`vignette("gkwqreg-anchor")`](https://evandeilton.github.io/gkwqreg/articles/gkwqreg-anchor.md)).
+Here age alone is used, which also tests whether the *spread* of android
+fat varies with age:
 
 ``` r
 
@@ -242,16 +243,21 @@ anova(fit, fit_het)
 
 fa <- gkwqreg(android ~ age + ipaq + sex | age, data = bodyfat,
               tau = 0.9, family = "kw", anchor = "alpha")
-rbind(beta_anchor  = coef(fit_het)[c("mu:age", "mu:sexmale")],
-      alpha_anchor = coef(fa)[c("mu:age", "mu:sexmale")])
-#>                   mu:age mu:sexmale
-#> beta_anchor  0.003873428 -0.1938823
-#> alpha_anchor 0.004073733 -0.1801923
+rbind(beta_anchor  = c(coef(fit_het)[c("mu:age", "mu:sexmale")],
+                       logLik = as.numeric(logLik(fit_het))),
+      alpha_anchor = c(coef(fa)[c("mu:age", "mu:sexmale")],
+                       logLik = as.numeric(logLik(fa))))
+#>                   mu:age mu:sexmale   logLik
+#> beta_anchor  0.003873428 -0.1938823 321.8511
+#> alpha_anchor 0.004073733 -0.1801923 326.0374
 ```
 
-With the nuisance parameter saturated, the two anchors agree closely —
-which is exactly the point of the recommendation: it removes the
-dependence on a choice you have no strong grounds to make.
+With `alpha`, or `beta`, regressed on age, the age coefficients under
+the two anchors are much closer, those of `sexmale` are not, and the
+difference in log-likelihood falls from about 22 to about 4. The two
+fits are still different models, because age is continuous and `ipaq`
+and `sex` are left out of the nuisance part, so the choice matters less
+but does not disappear.
 
 ## Robust standard errors
 
@@ -285,5 +291,5 @@ The workflow this vignette follows is the one to reuse:
 4.  Read effects on the response scale with
     [`marginal_effects()`](https://evandeilton.github.io/gkwqreg/reference/marginal_effects.md).
 5.  Check calibration with panel 5, not just the Q-Q plot.
-6.  Saturate the nuisance parameters, and confirm the anchor no longer
-    matters.
+6.  Regress the nuisance parameters on the covariates, and check how
+    much the anchor still matters.
